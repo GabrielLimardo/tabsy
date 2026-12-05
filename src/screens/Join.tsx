@@ -1,0 +1,29 @@
+import { useEffect, useState } from 'react';
+import { go } from '../app/router';
+import { useSession, useStore } from '../app/store';
+import { Empty, Loading, TopBar } from '../ui/ui';
+
+/** Link de invitación: suma la cuenta al grupo y lleva a elegir "quién sos". */
+export function Join({ groupId }: { groupId: string }) {
+  const { repo } = useStore();
+  const session = useSession();
+  const [error, setError] = useState('');
+  useEffect(() => {
+    repo
+      .join(groupId, session.uid)
+      .then(() => go(`/g/${groupId}`, true))
+      .catch((e: Error) => setError(e.message));
+  }, [repo, groupId, session.uid]);
+  return (
+    <>
+      <TopBar onBack="/" />
+      {error ? (
+        <Empty icon="⚠" title="No pudimos sumarte al grupo">
+          {error}
+        </Empty>
+      ) : (
+        <Loading />
+      )}
+    </>
+  );
+}

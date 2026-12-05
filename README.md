@@ -1,0 +1,72 @@
+# Cuentas Claras
+
+Gastos compartidos (estilo Tricount) que funcionan igual **en el navegador y en el móvil** (PWA instalable),
+con **historial de cada cambio**: quién agregó, editó o borró qué, cuándo, y el antes → después.
+
+## Qué tiene (fase 1)
+
+- **Grupos** con emoji y moneda; en la pantalla de inicio ves **tu saldo en cada grupo** y el total (te deben / debés / neto).
+- **Lo último editado**: cada grupo muestra el último cambio ("Imman · Super · hace 5 min") y un punto si hay
+  cambios de otros desde tu última visita. Pestaña **Actividad** general y por grupo, con los campos cambiados.
+- **Gastos**: gasto / ingreso / transferencia, categoría, nota, fecha, **varios pagadores**, reparto en partes iguales,
+  por partes, por importes o **por porcentaje**, con vista previa de cuánto le toca a cada uno. Todos marcados por defecto.
+- **Sugerencia de títulos** ya usados (evita "Trasnfer") y **Duplicar** un gasto (p. ej. el alquiler del mes pasado).
+- **Detalle del gasto** con "Creado por… / Última edición de…" y el historial de ese gasto.
+- **Borrar con Deshacer** (borrado lógico; se puede restaurar).
+- **Saldos** con barras, **"Pagué yo" vs "Mi parte"** separados, y **liquidación con el mínimo de pagos**
+  (botón "Registrar pago" y "Compartir resumen").
+- **Invitar por link**, elegir "¿quién sos?" en el grupo, editar participantes, archivar, **exportar CSV**.
+- Búsqueda y filtro por persona.
+
+## Modos de datos
+
+| Modo | Cuándo | Qué pasa |
+|---|---|---|
+| **Local** | Sin `.env.local` | Todo queda en el `localStorage` de ese navegador. Útil para probar. |
+| **Nube (Firebase)** | Con `.env.local` | Login con Google, sincronización en vivo entre dispositivos, funciona sin conexión. |
+
+### Activar la nube (una vez)
+
+1. En <https://console.firebase.google.com> creá un proyecto (o usá uno existente).
+2. **Authentication → Sign-in method →** activá **Google**.
+3. **Firestore Database →** crear base de datos (modo producción).
+4. **Configuración del proyecto → Tus apps →** agregá una **app web** y copiá los valores a `.env.local`
+   (partí de `.env.example`).
+5. Publicá las reglas de seguridad y la web:
+   ```powershell
+   npm install -g firebase-tools
+   firebase login
+   firebase use --add
+   npm run build
+   firebase deploy
+   ```
+   Queda en `https://<tu-proyecto>.web.app`. Agregá ese dominio en **Authentication → Settings → Authorized domains** si no aparece.
+
+Reglas (`firestore.rules`): solo los miembros ven un grupo; quien tiene el link puede **sumarse a sí mismo** y nada más;
+el historial (`activity`) es de solo agregar (nadie lo puede reescribir ni borrar) y cada evento va firmado con el uid de quien lo hizo.
+
+## Desarrollo
+
+```powershell
+npm install
+npm run dev      # http://localhost:5173 (y la IP de la red local para abrirlo desde el móvil)
+npm test         # tests unitarios (saldos, reparto, liquidación, historial, backend local)
+npm run build    # chequeo de tipos + build de producción en dist/
+```
+
+> El `.npmrc` del proyecto fuerza `script-shell=cmd.exe` porque el `.npmrc` global de esta PC tiene `/bin/bash`,
+> que no existe en Windows y rompe `npm run`/`npx`.
+
+## Estructura
+
+```
+src/domain/   lógica pura y testeada: dinero en céntimos, reparto, saldos, liquidación, diff para el historial
+src/data/     ops.ts (qué escribir: gasto + evento de actividad), localRepo.ts, firebaseRepo.ts
+src/app/      store (suscripciones en vivo), router por hash, "visto hasta" por dispositivo
+src/screens/  Inicio, Grupo (Gastos/Saldos/Actividad), Gasto, Formulario, Grupo nuevo/editar, Actividad, Perfil, Unirse
+```
+
+## Próximas fases
+
+- **Fase 2:** gastos recurrentes automáticos, foto del ticket con lectura automática (OCR), estadísticas por mes y categoría.
+- **Fase 3:** links de pago (Bizum/PayPal/IBAN), recordatorios, varias monedas con tipo de cambio, notificaciones push.

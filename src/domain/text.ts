@@ -1,0 +1,59 @@
+import type { Expense } from './types';
+
+/** "hace 5 min", "ayer 18:40", "12 nov" — para el feed de actividad. */
+export function timeAgo(at: number, now = Date.now()): string {
+  const diff = Math.max(0, now - at);
+  const min = Math.floor(diff / 60_000);
+  if (min < 1) return 'ahora';
+  if (min < 60) return `hace ${min} min`;
+  const h = Math.floor(min / 60);
+  if (h < 24 && new Date(at).getDate() === new Date(now).getDate()) return `hace ${h} h`;
+  const d = new Date(at);
+  const hm = d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+  const yesterday = new Date(now);
+  yesterday.setDate(yesterday.getDate() - 1);
+  if (d.toDateString() === yesterday.toDateString()) return `ayer ${hm}`;
+  const sameYear = d.getFullYear() === new Date(now).getFullYear();
+  return d.toLocaleDateString('es-ES', { day: 'numeric', month: 'short', ...(sameYear ? {} : { year: 'numeric' }) });
+}
+
+export function formatDay(isoDate: string): string {
+  const [y, m, d] = isoDate.split('-').map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+}
+
+export function todayIso(now = new Date()): string {
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}`;
+}
+
+const normalize = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+
+/**
+ * Títulos ya usados en el grupo que empiezan o contienen lo escrito, los más usados primero.
+ * Evita errores tipo "Trasnfer" y deja reusar categoría e importe habitual.
+ */
+export function suggestTitles(expenses: Expense[], typed: string, limit = 5): { title: string; category: string; count: number }[] {
+  const q = normalize(typed);
+  if (!q) return [];
+  const byTitle = new Map<string, { title: string; category: string; count: number; last: number }>();
+  for (const e of expenses) {
+    if (e.deleted) continue;
+    const key = normalize(e.title);
+    const cur = byTitle.get(key);
+    if (cur) {
+      cur.count++;
+      if (e.createdAt > cur.last) Object.assign(cur, { title: e.title, category: e.category, last: e.createdAt });
+    } else byTitle.set(key, { title: e.title, category: e.category, count: 1, last: e.createdAt });
+  }
+  return [...byTitle.entries()]
+    .filter(([k]) => k !== q && (k.startsWith(q) || k.includes(q)))
+    .sort(([ka, a], [kb, b]) => Number(kb.startsWith(q)) - Number(ka.startsWith(q)) || b.count - a.count || b.last - a.last)
+    .slice(0, limit)
+    .map(([, v]) => ({ title: v.title, category: v.category, count: v.count }));
+}
+
+export function csvEscape(v: string | number): string {
+  const s = String(v);
+  return /[",\n;]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
