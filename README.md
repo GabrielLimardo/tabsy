@@ -29,6 +29,10 @@ con **historial de cada cambio**: quién agregó, editó o borró qué, cuándo,
 - **Grupos "Solo yo"** para llevar tus propios gastos (sin saldos ni deudas).
 - **Idiomas**: español, inglés, italiano, francés, alemán y portugués (se detecta del navegador; se cambia en Perfil).
 - **Instalar como app en Android**: botón "Instalar" (PWA con íconos PNG). Requiere https o localhost.
+- **APK de Android** (Capacitor): el mismo código web envuelto en una app nativa liviana (ver "App Android").
+- **Links de invitación de un solo uso**: al crear un grupo aparece la hoja para compartir el link. Cada link sirve
+  para una persona: cuando alguien entra deja de funcionar; mientras nadie lo use sigue andando. Quien creó el grupo
+  puede elegir que un link sirva para varios celulares (1 a 10), p. ej. una pareja que cuenta como una sola persona.
 
 ## Modos de datos
 
@@ -54,7 +58,8 @@ con **historial de cada cambio**: quién agregó, editó o borró qué, cuándo,
    ```
    Queda en `https://<tu-proyecto>.web.app`. Agregá ese dominio en **Authentication → Settings → Authorized domains** si no aparece.
 
-Reglas (`firestore.rules`): solo los miembros ven un grupo; quien tiene el link puede **sumarse a sí mismo** y nada más;
+Reglas (`firestore.rules`): solo los miembros ven un grupo; quien tiene un link con usos libres puede **sumarse a sí mismo**
+y nada más, gastando un uso del link (`groups/{id}/invites/{código}`); solo quien creó el grupo hace links de varios usos;
 el historial (`activity`) es de solo agregar (nadie lo puede reescribir ni borrar) y cada evento va firmado con el uid de quien lo hizo.
 
 ## Desarrollo
@@ -68,6 +73,23 @@ npm run build    # chequeo de tipos + build de producción en dist/
 
 > El `.npmrc` del proyecto fuerza `script-shell=cmd.exe` porque el `.npmrc` global de esta PC tiene `/bin/bash`,
 > que no existe en Windows y rompe `npm run`/`npx`.
+
+## App Android (APK con Capacitor)
+
+Es la misma app web (`dist/`) dentro de un APK: una sola base de código. Diferencias nativas en `src/app/native.ts`
+(compartir con la hoja de Android, exportar CSV como archivo). El build `--mode android` no lleva service worker.
+
+```powershell
+npm run apk      # build web modo android + cap sync + gradlew assembleDebug
+```
+
+El APK queda en `android\app\build\outputs\apk\debug\app-debug.apk`. Requiere JDK 21 y el Android SDK
+(`android\local.properties` apunta a `%LOCALAPPDATA%\Android\Sdk`; no se sube a git).
+Íconos y splash: generados desde `public/icon-maskable-512.png`.
+
+> Los links de invitación usan `VITE_PUBLIC_URL` (la web publicada, p. ej. `https://<tu-proyecto>.web.app/`) si existe;
+> dentro del APK `location.origin` es `https://localhost`, que no le sirve a otra persona.
+> Con Firebase, el login con Google por popup no anda dentro del APK: hará falta `@capacitor-firebase/authentication`.
 
 ## Estructura
 

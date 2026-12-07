@@ -7,14 +7,21 @@ service cloud.firestore {
     match /groups/{groupId} {
       function isMember() { return signedIn() && request.auth.uid in resource.data.memberUids; }
 
-      // Quien tiene el link de invitación (el id del grupo es aleatorio de 20 caracteres)
-      // puede sumarse a sí mismo y nada más.
+      // Quien tiene un link de invitación con usos libres puede sumarse a sí mismo y nada más.
+      // En la misma escritura tiene que gastar un uso del link (groups/{id}/invites/{código})
+      // y anotar con qué código entró en joinedVia.
       function isSelfJoin() {
+        let code = request.resource.data.joinedVia[request.auth.uid];
+        let invitePath = /databases/$(database)/documents/groups/$(groupId)/invites/$(code);
         return signedIn()
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memberUids', 'updatedAt'])
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memberUids', 'updatedAt', 'joinedVia'])
+          && request.resource.data.joinedVia.diff(resource.data.get('joinedVia', {})).affectedKeys().hasOnly([request.auth.uid])
           && request.resource.data.memberUids.hasAll(resource.data.memberUids)
           && request.resource.data.memberUids.size() == resource.data.memberUids.size() + 1
-          && request.auth.uid in request.resource.data.memberUids;
+          && request.auth.uid in request.resource.data.memberUids
+          && exists(invitePath)
+          && !(request.auth.uid in get(invitePath).data.usedBy)
+          && request.auth.uid in getAfter(invitePath).data.usedBy;
       }
 
       allow create: if signedIn() && request.resource.data.memberUids == [request.auth.uid];
@@ -29,6 +36,31 @@ service cloud.firestore {
       match /expenses/{expenseId} {
         allow read, create, update: if memberOfParent();
         allow delete: if false; // borrado lógico (deleted: true) para poder deshacer
+      }
+
+      // Links de invitación. El código (24 caracteres aleatorios) es el secreto: quien lo tiene puede
+      // leer ese link y gastar un uso con su propia cuenta; listarlos solo pueden los miembros.
+      // Solo quien creó el grupo (memberUids[0]) puede hacer links para más de un dispositivo.
+      match /invites/{code} {
+        allow get: if signedIn();
+        allow list: if memberOfParent();
+        allow create: if memberOfParent()
+          && request.resource.data.createdBy == request.auth.uid
+          && request.resource.data.groupId == groupId
+          && request.resource.data.usedBy.size() == 0
+          && request.resource.data.maxUses is int
+          && request.resource.data.maxUses >= 1
+          && request.resource.data.maxUses <= 10
+          && (request.resource.data.maxUses == 1
+              || get(/databases/$(database)/documents/groups/$(groupId)).data.memberUids[0] == request.auth.uid);
+        allow update: if signedIn()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['usedBy'])
+          && request.resource.data.usedBy.hasAll(resource.data.usedBy)
+          && request.resource.data.usedBy.size() == resource.data.usedBy.size() + 1
+          && request.auth.uid in request.resource.data.usedBy
+          && !(request.auth.uid in resource.data.usedBy)
+          && request.resource.data.usedBy.size() <= resource.data.maxUses;
+        allow delete: if memberOfParent(); // anular un link
       }
 
       // El historial es de solo agregar: nadie puede reescribirlo ni borrarlo.

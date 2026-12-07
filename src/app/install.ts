@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { isNative } from './native';
 
 /**
  * "Instalar app" en Android/Chrome/Edge: el navegador avisa con `beforeinstallprompt`
@@ -25,7 +26,8 @@ if (typeof window !== 'undefined') {
   });
 }
 
-export const isInstalled = () => typeof window !== 'undefined' && window.matchMedia('(display-mode: standalone)').matches;
+/** Instalada = PWA abierta como app, o directamente el APK de Android (Capacitor). */
+export const isInstalled = () => isNative() || (typeof window !== 'undefined' && window.matchMedia('(display-mode: standalone)').matches);
 export const isAndroid = () => typeof navigator !== 'undefined' && /android/i.test(navigator.userAgent);
 
 export function useInstall() {

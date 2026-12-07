@@ -1,5 +1,5 @@
-import type { ActivityEvent, Expense, Group } from '../domain/types';
-import { newId, type Write } from './ops';
+import type { ActivityEvent, Expense, Group, Invite } from '../domain/types';
+import { newId, spendInvite, type Write } from './ops';
 import type { Repo, Session, Unsub } from './repo';
 
 /**
@@ -13,6 +13,7 @@ interface Db {
   groups: Record<string, Group>;
   expenses: Record<string, Expense>;
   activity: Record<string, ActivityEvent>;
+  invites: Record<string, Invite>;
 }
 
 const DB_KEY = 'cc:db:v1';
@@ -42,11 +43,14 @@ export class LocalRepo implements Repo {
   private load(): Db {
     try {
       const raw = this.storage.getItem(DB_KEY);
-      if (raw) return JSON.parse(raw) as Db;
+      if (raw) {
+        const db = JSON.parse(raw) as Partial<Db>;
+        return { groups: {}, expenses: {}, activity: {}, ...db, invites: db.invites ?? {} };
+      }
     } catch {
       /* datos corruptos: empezamos de cero */
     }
-    return { groups: {}, expenses: {}, activity: {} };
+    return { groups: {}, expenses: {}, activity: {}, invites: {} };
   }
 
   private save() {
@@ -142,12 +146,19 @@ export class LocalRepo implements Repo {
     this.save();
   }
 
-  async join(groupId: string, uid: string) {
+  async createInvite(invite: Invite) {
+    if (!this.db.groups[invite.groupId]) throw new Error('El grupo no existe');
+    this.db.invites[invite.id] = invite;
+    this.save();
+  }
+
+  async join(groupId: string, inviteId: string, uid: string) {
     const g = this.db.groups[groupId];
     if (!g) throw new Error('Ese grupo no existe en este dispositivo (modo local).');
-    if (!g.memberUids.includes(uid)) {
-      this.db.groups[groupId] = { ...g, memberUids: [...g.memberUids, uid] };
-      this.save();
-    }
+    if (g.memberUids.includes(uid)) return;
+    const invite = spendInvite(this.db.invites[inviteId], groupId, uid);
+    this.db.invites[inviteId] = invite;
+    this.db.groups[groupId] = { ...g, memberUids: [...g.memberUids, uid], joinedVia: { ...g.joinedVia, [uid]: inviteId } };
+    this.save();
   }
 }

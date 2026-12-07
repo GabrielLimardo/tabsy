@@ -1,5 +1,5 @@
 import { diffExpense } from '../domain/diff';
-import { DEFAULT_REQUIRED, type ActivityEvent, type ActivitySummary, type Actor, type Expense, type Group, type Member, type RequiredFields } from '../domain/types';
+import { DEFAULT_REQUIRED, MAX_INVITE_USES, type ActivityEvent, type Invite, type ActivitySummary, type Actor, type Expense, type Group, type Member, type RequiredFields } from '../domain/types';
 
 /**
  * Operaciones puras: dado el estado actual y lo que quiere hacer el usuario, devuelven
@@ -129,4 +129,31 @@ export function actorFor(group: Group | undefined, uid: string, fallbackName: st
   const memberId = group?.links[uid];
   const name = group?.members.find((m) => m.id === memberId)?.name ?? fallbackName;
   return { uid, name };
+}
+
+// ── Invitaciones ────────────────────────────────────────────────────────
+
+/** Quien creó el grupo (el primero en memberUids: las reglas de Firestore obligan a crearlo así). */
+export function isGroupOwner(group: Group, uid: string): boolean {
+  return group.memberUids[0] === uid;
+}
+
+/** Solo quien creó el grupo puede hacer links para más de un dispositivo. */
+export function createInvite(group: Group, uid: string, maxUses = 1, now = Date.now()): Invite {
+  const uses = isGroupOwner(group, uid) ? Math.min(Math.max(1, Math.floor(maxUses)), MAX_INVITE_USES) : 1;
+  return { id: newId(24), groupId: group.id, createdBy: uid, createdAt: now, maxUses: uses, usedBy: [] };
+}
+
+export const INVITE_INVALID = 'Este link de invitación no es válido. Pedí uno nuevo a alguien del grupo.';
+export const INVITE_USED = 'Este link ya se usó. Pedí uno nuevo a alguien del grupo.';
+
+/**
+ * ¿Puede `uid` entrar con este link? Devuelve el link con el uso sumado, el mismo si ya lo había usado,
+ * o tira un error (texto en español, se traduce al mostrarlo).
+ */
+export function spendInvite(invite: Invite | null | undefined, groupId: string, uid: string): Invite {
+  if (!invite || invite.groupId !== groupId) throw new Error(INVITE_INVALID);
+  if (invite.usedBy.includes(uid)) return invite;
+  if (invite.usedBy.length >= invite.maxUses) throw new Error(INVITE_USED);
+  return { ...invite, usedBy: [...invite.usedBy, uid] };
 }

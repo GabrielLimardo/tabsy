@@ -2,8 +2,11 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import './app/install'; // registra el aviso de instalación antes de que llegue
+import { listenDeepLinks } from './app/native';
 import { StoreProvider } from './app/store';
 import './styles.css';
+
+listenDeepLinks();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

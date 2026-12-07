@@ -12,6 +12,7 @@ import {
   arrayUnion,
   collection,
   doc,
+  getDoc,
   getFirestore,
   initializeFirestore,
   limit,
@@ -20,13 +21,14 @@ import {
   persistentLocalCache,
   persistentMultipleTabManager,
   query,
-  updateDoc,
+  runTransaction,
+  setDoc,
   where,
   writeBatch,
   type Firestore,
 } from 'firebase/firestore';
-import type { ActivityEvent, Expense, Group } from '../domain/types';
-import type { Write } from './ops';
+import type { ActivityEvent, Expense, Group, Invite } from '../domain/types';
+import { spendInvite, type Write } from './ops';
 import type { Repo, Session, Unsub } from './repo';
 
 /**
@@ -35,6 +37,7 @@ import type { Repo, Session, Unsub } from './repo';
  *   groups/{groupId}                      ← Group (memberUids controla el acceso)
  *   groups/{groupId}/expenses/{expenseId} ← Expense
  *   groups/{groupId}/activity/{eventId}   ← ActivityEvent (historial, nunca se edita)
+ *   groups/{groupId}/invites/{code}       ← Invite (link de invitación; el código es el secreto)
  * La caché persistente de Firestore deja usar la app sin conexión y sincroniza al volver.
  */
 
@@ -129,8 +132,28 @@ export class FirebaseRepo implements Repo {
     await b.commit();
   }
 
-  async join(groupId: string, uid: string) {
-    // Escritura "a ciegas": todavía no podemos leer el grupo; las reglas solo permiten sumarse a uno mismo.
-    await updateDoc(doc(this.db, 'groups', groupId), { memberUids: arrayUnion(uid), updatedAt: Date.now() });
+  async createInvite(invite: Invite) {
+    await setDoc(doc(this.db, 'groups', invite.groupId, 'invites', invite.id), clean(invite));
+  }
+
+  async join(groupId: string, inviteId: string, uid: string) {
+    const groupRef = doc(this.db, 'groups', groupId);
+    // Si ya soy miembro puedo leer el grupo: no gasto un uso del link.
+    try {
+      const g = await getDoc(groupRef);
+      if (g.exists() && (g.data() as Group).memberUids.includes(uid)) return;
+    } catch {
+      /* sin permiso de lectura: todavía no soy miembro */
+    }
+    const inviteRef = doc(this.db, 'groups', groupId, 'invites', inviteId);
+    await runTransaction(this.db, async (tx) => {
+      const snap = await tx.get(inviteRef);
+      const before = snap.exists() ? (snap.data() as Invite) : null;
+      const after = spendInvite(before, groupId, uid);
+      if (after === before) return;
+      tx.update(inviteRef, { usedBy: after.usedBy });
+      // Escritura "a ciegas" sobre el grupo: las reglas solo dejan sumarse a uno mismo y con un link con usos libres.
+      tx.update(groupRef, { memberUids: arrayUnion(uid), [`joinedVia.${uid}`]: inviteId, updatedAt: Date.now() });
+    });
   }
 }

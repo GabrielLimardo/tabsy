@@ -39,6 +39,22 @@ export function back(fallback = '/') {
   else go(fallback, true);
 }
 
-export function inviteUrl(groupId: string): string {
-  return `${location.origin}${location.pathname}#/join/${groupId}`;
+/**
+ * Dirección pública de la app para armar links que se mandan a otras personas.
+ * Dentro del APK location.origin es https://localhost, que no le sirve a nadie más:
+ * por eso, si existe VITE_PUBLIC_URL (la web publicada), se usa esa.
+ */
+export function publicBase(): string {
+  const env = import.meta.env.VITE_PUBLIC_URL as string | undefined;
+  return env ? env.replace(/\/?$/, '/') : `${location.origin}${location.pathname}`;
+}
+
+/** Link de invitación: grupo + código del link (cada código tiene usos contados). */
+export function inviteUrl(groupId: string, code: string): string {
+  return `${publicBase()}#/join/${groupId}/${code}`;
+}
+
+/** Link directo a un grupo (solo lo abre quien ya es miembro). */
+export function groupUrl(groupId: string): string {
+  return `${publicBase()}#/g/${groupId}`;
 }

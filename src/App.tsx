@@ -30,7 +30,7 @@ function Screen({ route }: { route: ReturnType<typeof useRoute> }) {
   if (a === 'activity') return <Activity />;
   if (a === 'profile') return <Profile />;
   if (a === 'new') return <NewGroup />;
-  if (a === 'join' && b) return <Join groupId={b} />;
+  if (a === 'join' && b) return <Join groupId={b} code={c} />;
   if (a === 'g' && b) {
     if (c === 'edit') return <EditGroup groupId={b} />;
     if (c === 'add') return <ExpenseForm groupId={b} duplicateOf={route.query.get('dup') ?? undefined} />;

@@ -1,3 +1,4 @@
+import { isNative, nativeShare } from '../app/native';
 import { useEffect, useState, type ReactNode } from 'react';
 import { back, go } from '../app/router';
 import { formatMoney } from '../domain/money';
@@ -142,7 +143,10 @@ export async function copyText(text: string, okMsg = t('Copiado')) {
 }
 
 export async function shareOrCopy(title: string, text: string, url?: string) {
-  if (navigator.share) {
+  // En el APK el WebView no trae navigator.share: usamos la hoja nativa de Android.
+  if (isNative()) {
+    if (await nativeShare({ title, text, url })) return;
+  } else if (navigator.share) {
     try {
       await navigator.share({ title, text, url });
       return;

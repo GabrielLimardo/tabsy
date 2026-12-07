@@ -2,9 +2,11 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 
-export default defineConfig({
+// Con --mode android (APK de Capacitor) no va el service worker: dentro del APK cachearía assets viejos.
+export default defineConfig(({ mode }) => ({
   plugins: [
     react(),
+    mode !== 'android' &&
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['icon.svg', 'apple-touch-icon.png'],
@@ -33,4 +35,4 @@ export default defineConfig({
   test: {
     include: ['src/**/*.test.ts'],
   },
-});
+}));

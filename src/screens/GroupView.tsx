@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { actorFor, createExpense, editGroup, linkEvent } from '../data/ops';
-import { go, inviteUrl, type Route } from '../app/router';
+import { go, groupUrl, type Route } from '../app/router';
+import { isNative, nativeShareFile } from '../app/native';
 import { markSeen } from '../app/seen';
 import { useActivity, useExpenses, useGroup, useSession, useStore } from '../app/store';
 import { computeBalances, computeStats, futureProjection, settleUp } from '../domain/balances';
@@ -10,6 +11,7 @@ import { categoryName } from '../domain/categories';
 import type { Expense, Group } from '../domain/types';
 import { locale, t } from '../i18n/i18n';
 import { ActivityList } from '../ui/ActivityList';
+import { InviteSheet } from '../ui/InviteSheet';
 import { StatsTab } from './StatsTab';
 import { Avatar, Empty, Loading, Money, Segmented, TopBar, shareOrCopy, toast } from '../ui/ui';
 
@@ -46,6 +48,7 @@ export function GroupView({ id, route }: { id: string; route: Route }) {
   const solo = group.members.length === 1;
   const me = group.links[session.uid] ?? (solo ? group.members[0].id : undefined);
   const shown: Tab = solo && tab === 'balances' ? 'expenses' : tab;
+  const invite = route.query.get('invite');
   return (
     <>
       <TopBar onBack="/" actions={<GroupMenu group={group} expenses={expenses} />} />
@@ -57,6 +60,7 @@ export function GroupView({ id, route }: { id: string; route: Route }) {
           {solo && <span className="badge">{t('solo yo')}</span>}
         </div>
         {!me && !solo && <WhoAmI group={group} />}
+        {invite && !solo && <InviteSheet group={group} justCreated={invite === 'new'} onClose={() => go(`/g/${id}`, true)} />}
         <Segmented<Tab>
           value={shown}
           onChange={setTab}
@@ -127,9 +131,15 @@ function GroupMenu({ group, expenses }: { group: Group; expenses: Expense[] }) {
       ]);
     }
     const csv = '﻿' + rows.map((r) => r.map(csvEscape).join(';')).join('\r\n');
+    const fileName = `${group.name.replace(/[^\w\- ]+/g, '').trim() || 'cuentas'}.csv`;
+    // En el APK la descarga por blob no anda: guardamos el archivo y abrimos "Compartir".
+    if (isNative()) {
+      void nativeShareFile(fileName, csv, group.name);
+      return;
+    }
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
-    a.download = `${group.name.replace(/[^\w\- ]+/g, '').trim() || 'cuentas'}.csv`;
+    a.download = fileName;
     a.click();
     URL.revokeObjectURL(a.href);
   };
@@ -142,7 +152,7 @@ function GroupMenu({ group, expenses }: { group: Group; expenses: Expense[] }) {
 
   const items: [string, () => void][] = [
     ...(group.members.length > 1
-      ? ([[t('Invitar'), () => shareOrCopy(group.name, t('Sumate a "{name}" en Cuentas Claras', { name: group.name }), inviteUrl(group.id))]] as [string, () => void][])
+      ? ([[t('Invitar'), () => go(`/g/${group.id}?invite=1`, true)]] as [string, () => void][])
       : []),
     [t('Editar grupo'), () => go(`/g/${group.id}/edit`)],
     [t('Exportar CSV'), exportCsv],
@@ -310,7 +320,7 @@ function BalancesTab({ group, expenses, me }: { group: Group; expenses: Expense[
 
   const shareSummary = () => {
     const lines = transfers.map((x) => `• ${name(x.from)} → ${name(x.to)}: ${formatMoney(x.amount, group.currency)}`);
-    shareOrCopy(group.name, `${group.emoji} ${group.name}\n${t('Para quedar a mano')}:\n${lines.join('\n')}`, inviteUrl(group.id));
+    shareOrCopy(group.name, `${group.emoji} ${group.name}\n${t('Para quedar a mano')}:\n${lines.join('\n')}`, groupUrl(group.id));
   };
 
   return (

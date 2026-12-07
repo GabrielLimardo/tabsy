@@ -14,8 +14,10 @@ export interface Group {
   members: Member[];
   /** uid de cuenta → id de miembro ("quién soy yo" en este grupo). */
   links: Record<string, string>;
-  /** uids con acceso al grupo (para las reglas de Firestore). */
+  /** uids con acceso al grupo (para las reglas de Firestore). El primero es quien creó el grupo. */
   memberUids: string[];
+  /** uid → código de invitación con el que entró (lo exigen las reglas de Firestore). */
+  joinedVia?: Record<string, string>;
   createdAt: number;
   updatedAt: number;
   lastActivity?: ActivitySummary;
@@ -24,11 +26,30 @@ export interface Group {
   required?: RequiredFields;
 }
 
+/**
+ * Link de invitación. Sirve para `maxUses` dispositivos: 1 normalmente; más si quien creó el grupo
+ * lo habilita (p. ej. una pareja que cuenta como una sola persona, o alguien con dos celulares).
+ * Mientras no se agoten los usos, sigue andando.
+ */
+export interface Invite {
+  /** Código secreto que va en el link. */
+  id: string;
+  groupId: string;
+  createdBy: string;
+  createdAt: number;
+  maxUses: number;
+  /** uids que ya entraron con este link. */
+  usedBy: string[];
+}
+
 export interface RequiredFields {
   title: boolean;
   category: boolean;
   note: boolean;
 }
+
+/** Tope de dispositivos por link. */
+export const MAX_INVITE_USES = 10;
 
 export const DEFAULT_REQUIRED: RequiredFields = { title: true, category: false, note: false };
 

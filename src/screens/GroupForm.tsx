@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { actorFor, createGroup, editGroup, newId } from '../data/ops';
-import { go, inviteUrl } from '../app/router';
+import { go } from '../app/router';
 import { useExpenses, useGroup, useSession, useStore } from '../app/store';
 import { DEFAULT_REQUIRED, type Group, type Member, type RequiredFields } from '../domain/types';
 import { t } from '../i18n/i18n';
-import { Loading, Segmented, TopBar, copyText, toast } from '../ui/ui';
+import { InviteSheet } from '../ui/InviteSheet';
+import { Loading, Segmented, TopBar, toast } from '../ui/ui';
 
 const EMOJIS = ['🏠', '✈️', '🏖️', '🍻', '🎉', '🚗', '🏔️', '🎟️', '💼', '❤️', '👨‍👩‍👧', '🎓'];
 const CURRENCIES = ['EUR', 'USD', 'ARS', 'GBP', 'MXN', 'CLP', 'COP', 'BRL'];
@@ -27,7 +28,8 @@ export function NewGroup() {
     if (new Set(names.map((n) => n.toLowerCase())).size !== names.length) return setError(t('Hay nombres repetidos.'));
     const { group, event } = createGroup({ name, emoji, currency, memberNames: names, meIndex: 0 }, { uid: session.uid, name: names[0] });
     await repo.addGroup({ ...group, required }, event);
-    go(`/g/${group.id}`, true);
+    // Recién creado y compartido: abrimos directo la hoja para mandar el link de invitación.
+    go(solo ? `/g/${group.id}` : `/g/${group.id}?invite=new`, true);
   };
 
   return (
@@ -140,6 +142,7 @@ function EditGroupForm({ group, usedIds }: { group: Group; usedIds: Set<string> 
   const [members, setMembers] = useState<Member[]>(group.members);
   const [required, setRequired] = useState<RequiredFields>(group.required ?? DEFAULT_REQUIRED);
   const [error, setError] = useState('');
+  const [inviting, setInviting] = useState(false);
 
   const save = async () => {
     const clean = members.map((m) => ({ ...m, name: m.name.trim() })).filter((m) => m.name);
@@ -193,9 +196,10 @@ function EditGroupForm({ group, usedIds }: { group: Group; usedIds: Set<string> 
           </button>
         </div>
         <p className="hint">{t('Solo se puede quitar a quien no participa en ningún gasto.')}</p>
-        <button className="btn ghost wide" onClick={() => copyText(inviteUrl(group.id), t('Link de invitación copiado'))}>
-          {t('Copiar link de invitación')}
+        <button className="btn ghost wide" onClick={() => setInviting(true)}>
+          {t('Invitar con un link')}
         </button>
+        {inviting && <InviteSheet group={group} onClose={() => setInviting(false)} />}
         <RequiredPicker value={required} onChange={setRequired} />
         {error && <p className="error">{error}</p>}
         <button className="btn primary big wide" onClick={save}>

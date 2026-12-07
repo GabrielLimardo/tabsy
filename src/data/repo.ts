@@ -1,4 +1,4 @@
-import type { ActivityEvent, Expense, Group } from '../domain/types';
+import type { ActivityEvent, Expense, Group, Invite } from '../domain/types';
 import type { Write } from './ops';
 
 export type Unsub = () => void;
@@ -32,6 +32,11 @@ export interface Repo {
   addGroup(group: Group, event: ActivityEvent): Promise<void>;
   patchGroup(groupId: string, patch: Partial<Group>, event: ActivityEvent): Promise<void>;
   commit(write: Write): Promise<void>;
-  /** Suma la cuenta actual al grupo (link de invitación). */
-  join(groupId: string, uid: string): Promise<void>;
+  /** Guarda un link de invitación nuevo (ver createInvite). */
+  createInvite(invite: Invite): Promise<void>;
+  /**
+   * Suma la cuenta al grupo con un link de invitación y gasta un uso del link.
+   * Si ya era miembro no gasta nada. Tira error si el link no existe o ya se usó.
+   */
+  join(groupId: string, inviteId: string, uid: string): Promise<void>;
 }
