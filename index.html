@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tabsy · Gastos compartidos sin discusiones</title>
+<meta name="description" content="App para Android y web: gastos compartidos con amigos, pareja o viajes. Quién pagó, quién debe y cuánto, con el historial de cada cambio. Sin anuncios y sin registrarte.">
+<link rel="icon" type="image/png" href="img/icono-512.png">
+<style>
+  :root { --bg: #0b0d12; --bg2: #141821; --fg: #e8eaf0; --muted: #9aa3b2; --accent: #5b8cff; --pos: #35d39a; --line: #262c38; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--fg); background: var(--bg); }
+  main { max-width: 860px; margin: 0 auto; padding: 32px 20px 56px; }
+  .hero { display: flex; gap: 24px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
+  .hero img { width: 112px; height: 112px; border-radius: 26px; border: 1px solid var(--line); }
+  h1 { font-size: 44px; margin: 0; line-height: 1.1; letter-spacing: -0.5px; }
+  .tag { color: var(--muted); margin: 6px 0 0; font-size: 18px; }
+  .banner { width: 100%; border-radius: 14px; border: 1px solid var(--line); margin: 28px 0 8px; display: block; }
+  h2 { font-size: 20px; color: var(--accent); margin-top: 36px; }
+  ul.features { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+  ul.features li { background: var(--bg2); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+  ul.features b { display: block; color: var(--fg); margin-bottom: 2px; }
+  ul.features span { color: var(--muted); font-size: 15px; }
+  .shots { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; }
+  .shots img { width: 100%; border-radius: 12px; border: 1px solid var(--line); }
+  .note { color: var(--muted); font-size: 14px; }
+  .pill { display: inline-block; border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; margin: 4px 6px 0 0; color: var(--fg); background: var(--bg2); text-decoration: none; }
+  a { color: var(--accent); }
+  footer { border-top: 1px solid var(--line); margin-top: 48px; padding-top: 16px; color: var(--muted); font-size: 14px; }
+</style>
+</head>
+<body>
+<main>
+  <div class="hero">
+    <img src="img/icono-512.png" alt="Ícono de Tabsy: un círculo azul con un sector verde">
+    <div>
+      <h1>Tabsy</h1>
+      <p class="tag">Gastos compartidos sin discusiones: quién pagó, quién debe y cuánto.</p>
+      <p>
+        <span class="pill">Android 8 o superior</span>
+        <span class="pill">También en el navegador</span>
+        <span class="pill">Sin anuncios</span>
+        <span class="pill">Sin registrarte</span>
+      </p>
+    </div>
+  </div>
+
+  <img class="banner" src="img/grafico-destacado.png" alt="Tabsy: gastos compartidos sin discusiones">
+
+  <p>Tabsy anota los gastos de tu grupo (la casa, un viaje, una cena, tu pareja) y te dice quién le debe a quién,
+  con el mínimo de pagos para quedar a mano. Cada uno carga los gastos desde su celular, y cada cambio queda en el
+  historial: quién agregó, editó o borró qué, y cuándo.</p>
+
+  <h2>Qué hace</h2>
+  <ul class="features">
+    <li><b>Sin registrarte</b><span>Ponés tu nombre y empezás. Si querés, después vinculás tu cuenta de Google.</span></li>
+    <li><b>Invitar con un link</b><span>Cada link sirve para una persona; el creador del grupo puede habilitar varios celulares.</span></li>
+    <li><b>Historial de cada cambio</b><span>Quién agregó, editó o borró cada gasto, cuándo, y el antes y el después.</span></li>
+    <li><b>Repartos flexibles</b><span>Partes iguales, por partes, por importes o por porcentaje, y varios pagadores.</span></li>
+    <li><b>Quedar a mano</b><span>Liquidación con el mínimo de pagos y resumen para compartir.</span></li>
+    <li><b>Saldo a hoy</b><span>Los gastos con fecha futura no cuentan hasta su día, y ves cómo va a quedar cada uno.</span></li>
+    <li><b>Estadísticas</b><span>En qué se va la plata: por categoría, por mes y quién pagó.</span></li>
+    <li><b>Grupos “solo yo”</b><span>Para llevar tus propios gastos, sin saldos ni deudas.</span></li>
+    <li><b>Sin conexión</b><span>Funciona sin internet y se sincroniza al volver.</span></li>
+    <li><b>6 idiomas</b><span>Español, inglés, italiano, francés, alemán y portugués. Exporta a CSV.</span></li>
+  </ul>
+
+  <h2>Capturas</h2>
+  <div class="shots" id="shots"></div>
+  <p class="note" id="shots-note">Las capturas de la app se publicarán aquí junto con la ficha de Google Play.</p>
+
+  <h2>Privacidad</h2>
+  <p>Tabsy guarda tu nombre, los grupos y los gastos que cargás para sincronizarlos con los demás miembros del grupo
+  (en Google Firebase). No tiene anuncios, no usa herramientas de seguimiento y no vende datos. Podés borrar tu cuenta
+  desde la app, en Perfil → Borrar mi cuenta.</p>
+  <p><a class="pill" href="privacidad.html">Leer la política de privacidad</a> <a class="pill" href="privacidad.html#borrar">Borrar mi cuenta y mis datos</a></p>
+
+  <h2>Más apps de Nimbo Labs</h2>
+  <p>
+    <a class="pill" href="https://gabriellimardo.github.io/lluvia-nocturna/">Lluvia Nocturna</a>
+    <a class="pill" href="https://gabriellimardo.github.io/sinreels/">SinReels</a>
+  </p>
+
+  <footer>
+    Tabsy · Nimbo Labs ·
+    <a href="privacidad.html">Política de privacidad</a> ·
+    <a href="mailto:nimbolabs.apps@gmail.com">nimbolabs.apps@gmail.com</a>
+  </footer>
+</main>
+<script>
+  // Las capturas se listan en capturas.json (["img/capturas/1.png", ...]); si no hay, se deja el aviso.
+  fetch("capturas.json").then(r => r.ok ? r.json() : []).then(list => {
+    if (!Array.isArray(list) || list.length === 0) return;
+    const box = document.getElementById("shots");
+    for (const src of list) {
+      const img = document.createElement("img");
+      img.src = src; img.alt = "Captura de Tabsy"; img.loading = "lazy";
+      box.appendChild(img);
+    }
+    document.getElementById("shots-note").remove();
+  }).catch(() => {});
+</script>
+</body>
+</html>
