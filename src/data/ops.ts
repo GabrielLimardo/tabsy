@@ -1,5 +1,5 @@
 import { diffExpense } from '../domain/diff';
-import type { ActivityEvent, ActivitySummary, Actor, Expense, Group, Member } from '../domain/types';
+import { DEFAULT_REQUIRED, type ActivityEvent, type ActivitySummary, type Actor, type Expense, type Group, type Member, type RequiredFields } from '../domain/types';
 
 /**
  * Operaciones puras: dado el estado actual y lo que quiere hacer el usuario, devuelven
@@ -91,7 +91,7 @@ export function createGroup(draft: GroupDraft, actor: Actor, now = Date.now()): 
 
 export function editGroup(
   group: Group,
-  patch: Pick<Group, 'name' | 'emoji' | 'members'> & { archived?: boolean },
+  patch: Pick<Group, 'name' | 'emoji' | 'members'> & { archived?: boolean; required?: RequiredFields },
   actor: Actor,
   now = Date.now(),
 ): { groupPatch: Partial<Group>; event: ActivityEvent } | null {
@@ -103,6 +103,13 @@ export function editGroup(
     changes.push({ field: 'members', label: 'Participantes', before: names(group.members), after: names(patch.members) });
   if (Boolean(patch.archived) !== Boolean(group.archived))
     changes.push({ field: 'archived', label: 'Archivado', before: group.archived ? 'sí' : 'no', after: patch.archived ? 'sí' : 'no' });
+  if (patch.required) {
+    const describe = (r: RequiredFields) =>
+      [r.title && 'Título', r.category && 'Categoría', r.note && 'Nota'].filter(Boolean).join(', ') || '—';
+    const before = describe(group.required ?? DEFAULT_REQUIRED);
+    const after = describe(patch.required);
+    if (before !== after) changes.push({ field: 'required', label: 'Obligatorios', before, after });
+  }
   if (!changes.length) return null;
   const ev = event(group.id, actor, now, { type: 'group.updated', title: patch.name, changes });
   return { groupPatch: { ...patch, lastActivity: summary(ev), updatedAt: now }, event: ev };
@@ -110,7 +117,7 @@ export function editGroup(
 
 export function linkEvent(group: Group, actor: Actor, memberId: string, now = Date.now()): { groupPatch: Partial<Group>; event: ActivityEvent } {
   const name = group.members.find((m) => m.id === memberId)?.name ?? actor.name;
-  const ev = event(group.id, actor, now, { type: 'member.joined', title: `${name} se unió` });
+  const ev = event(group.id, actor, now, { type: 'member.joined', title: name });
   return {
     groupPatch: { links: { ...group.links, [actor.uid]: memberId }, lastActivity: summary(ev), updatedAt: now },
     event: ev,

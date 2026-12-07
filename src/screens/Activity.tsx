@@ -2,6 +2,7 @@ import { useSeen } from '../app/seen';
 import { useAllActivity, useGroups, useSession } from '../app/store';
 import { ActivityList } from '../ui/ActivityList';
 import { BottomNav, Loading, TopBar } from '../ui/ui';
+import { t } from '../i18n/i18n';
 
 /** Feed general: lo último que se cargó o editó en todos tus grupos. */
 export function Activity() {
@@ -11,7 +12,7 @@ export function Activity() {
   const events = useAllActivity(groups?.map((g) => g.id) ?? []);
   return (
     <>
-      <TopBar title="Actividad" />
+      <TopBar title={t('Actividad')} />
       <main className="page">
         {!groups || !events ? (
           <Loading />

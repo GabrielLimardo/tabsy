@@ -10,6 +10,7 @@ import { Join } from './screens/Join';
 import { Profile } from './screens/Profile';
 import { Welcome } from './screens/Welcome';
 import { Loading, ToastHost } from './ui/ui';
+import { t } from './i18n/i18n';
 
 export function App() {
   const { session, repo } = useStore();
@@ -17,7 +18,7 @@ export function App() {
   if (session === undefined) return <Loading />;
   return (
     <div className="app">
-      {repo.mode === 'local' && session && <div className="local-banner">Modo local · los datos quedan solo en este navegador</div>}
+      {repo.mode === 'local' && session && <div className="local-banner">{t('Modo local · los datos quedan solo en este navegador')}</div>}
       {session ? <Screen route={route} /> : <Welcome />}
       <ToastHost />
     </div>

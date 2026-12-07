@@ -20,7 +20,17 @@ export interface Group {
   updatedAt: number;
   lastActivity?: ActivitySummary;
   archived?: boolean;
+  /** Qué hay que completar sí o sí al cargar un gasto (si falta, vale DEFAULT_REQUIRED). */
+  required?: RequiredFields;
 }
+
+export interface RequiredFields {
+  title: boolean;
+  category: boolean;
+  note: boolean;
+}
+
+export const DEFAULT_REQUIRED: RequiredFields = { title: true, category: false, note: false };
 
 export type ExpenseKind = 'expense' | 'income' | 'transfer';
 export type SplitMode = 'equal' | 'shares' | 'amounts' | 'percent';

@@ -3,7 +3,9 @@ import { go } from '../app/router';
 import { isUnseen, useSeen } from '../app/seen';
 import { useExpenses, useGroups, useSession } from '../app/store';
 import { computeBalances } from '../domain/balances';
-import { timeAgo } from '../domain/text';
+import { timeAgo, todayIso } from '../domain/text';
+import { t } from '../i18n/i18n';
+import { useInstall } from '../app/install';
 import type { Cents, Group } from '../domain/types';
 import { BottomNav, Empty, Loading, Money, TopBar } from '../ui/ui';
 
@@ -14,7 +16,7 @@ function useMyBalance(group: Group, uid: string): Cents | undefined {
     if (!expenses) return undefined;
     const me = group.links[uid];
     if (!me) return 0;
-    return computeBalances(expenses, group.members.map((m) => m.id))[me] ?? 0;
+    return computeBalances(expenses, group.members.map((m) => m.id), todayIso())[me] ?? 0;
   }, [expenses, group, uid]);
 }
 
@@ -24,6 +26,7 @@ function GroupRow({ group, uid, seenAt, onBalance }: { group: Group; uid: string
     if (bal !== undefined) onBalance(group.id, bal);
   }, [bal, group.id, onBalance]);
   const unseen = isUnseen(group.lastActivity, seenAt, uid);
+  const solo = group.members.length === 1;
   const last = group.lastActivity;
   return (
     <li>
@@ -32,22 +35,24 @@ function GroupRow({ group, uid, seenAt, onBalance }: { group: Group; uid: string
         <div className="grow">
           <div className="group-name">
             {group.name}
-            {unseen && <span className="dot" aria-label="Cambios nuevos" />}
+            {unseen && <span className="dot" aria-label={t('Cambios nuevos')} />}
           </div>
           {last && (
             <div className="sub">
-              {last.actor.uid === uid ? 'Vos' : last.actor.name} · {last.title} · {timeAgo(last.at)}
+              {last.actor.uid === uid ? t('Vos') : last.actor.name} · {last.title} · {timeAgo(last.at)}
             </div>
           )}
         </div>
         <div className="right">
-          {bal === undefined ? (
+          {solo ? (
+            <span className="muted small">{t('personal')}</span>
+          ) : bal === undefined ? (
             <span className="muted">…</span>
           ) : bal === 0 ? (
-            <span className="muted small">al día</span>
+            <span className="muted small">{t('al día')}</span>
           ) : (
             <>
-              <span className="small muted">{bal > 0 ? 'te deben' : 'debés'}</span>
+              <span className="small muted">{bal > 0 ? t('te deben') : t('debés')}</span>
               <Money cents={bal} currency={group.currency} tone />
             </>
           )}
@@ -65,6 +70,8 @@ export function Home() {
   const [showArchived, setShowArchived] = useState(false);
   const [q, setQ] = useState('');
 
+  const inst = useInstall();
+  const [hideInstall, setHideInstall] = useState(() => localStorage.getItem('cc:hideInstall') === '1');
   const onBalance = useCallback((id: string, v: Cents) => setBalances((b) => (b[id] === v ? b : { ...b, [id]: v })), []);
 
   if (!groups) return <Loading />;
@@ -75,43 +82,65 @@ export function Home() {
   const totals = new Map<string, { owed: Cents; owe: Cents }>();
   for (const g of groups) {
     const b = balances[g.id];
-    if (!b || g.archived) continue;
-    const t = totals.get(g.currency) ?? { owed: 0, owe: 0 };
-    if (b > 0) t.owed += b;
-    else t.owe += b;
-    totals.set(g.currency, t);
+    if (!b || g.archived || g.members.length === 1) continue;
+    const tot = totals.get(g.currency) ?? { owed: 0, owe: 0 };
+    if (b > 0) tot.owed += b;
+    else tot.owe += b;
+    totals.set(g.currency, tot);
   }
 
   return (
     <>
-      <TopBar actions={<span className="hello">Hola, {session.name.split(' ')[0]}</span>} />
+      <TopBar actions={<span className="hello">{t('Hola, {name}', { name: session.name.split(' ')[0] })}</span>} />
       <main className="page">
+        {inst.available && !hideInstall && (
+          <section className="card install-card">
+            <span className="install-icon">📲</span>
+            <div className="grow">
+              <b>{t('Instalá la app')}</b>
+              <div className="muted small">{t('Queda en tu pantalla de inicio y se abre como una app más.')}</div>
+            </div>
+            <button className="btn primary" onClick={() => inst.install()}>
+              {t('Instalar')}
+            </button>
+            <button
+              className="icon-btn"
+              aria-label={t('Cerrar')}
+              onClick={() => {
+                localStorage.setItem('cc:hideInstall', '1');
+                setHideInstall(true);
+              }}
+            >
+              ✕
+            </button>
+          </section>
+        )}
         {totals.size > 0 && (
           <section className="summary card">
-            {[...totals.entries()].map(([cur, t]) => (
+            {[...totals.entries()].map(([cur, tot]) => (
               <div key={cur} className="summary-row">
                 <div>
-                  <div className="small muted">Te deben</div>
-                  <Money cents={t.owed} currency={cur} tone />
+                  <div className="small muted">{t('Te deben')}</div>
+                  <Money cents={tot.owed} currency={cur} tone />
                 </div>
                 <div>
-                  <div className="small muted">Debés</div>
-                  <Money cents={t.owe} currency={cur} tone />
+                  <div className="small muted">{t('Debés')}</div>
+                  <Money cents={tot.owe} currency={cur} tone />
                 </div>
                 <div>
-                  <div className="small muted">Neto</div>
-                  <Money cents={t.owed + t.owe} currency={cur} tone signed />
+                  <div className="small muted">{t('Neto')}</div>
+                  <Money cents={tot.owed + tot.owe} currency={cur} tone signed />
                 </div>
               </div>
             ))}
           </section>
         )}
 
-        {groups.length > 4 && <input className="search" placeholder="Buscar grupo…" value={q} onChange={(e) => setQ(e.target.value)} />}
+        {groups.length > 4 && <input className="search" placeholder={t('Buscar grupo…')} value={q} onChange={(e) => setQ(e.target.value)} />}
 
         {groups.length === 0 ? (
-          <Empty icon="◎" title="Todavía no tenés grupos">
-            Creá uno para un viaje, la casa o una salida, o abrí el link de invitación que te pasaron.
+          <Empty icon="◎" title={t('Todavía no tenés grupos')}>
+            {t('Creá uno para un viaje, la casa o una salida (o solo para tus gastos), o abrí el link de invitación que te pasaron.')}
           </Empty>
         ) : (
           <ul className="list">
@@ -124,7 +153,7 @@ export function Home() {
         {archived.length > 0 && (
           <>
             <button className="link-btn" onClick={() => setShowArchived(!showArchived)}>
-              {showArchived ? 'Ocultar' : 'Ver'} archivados ({archived.length})
+              {showArchived ? t('Ocultar archivados ({n})', { n: archived.length }) : t('Ver archivados ({n})', { n: archived.length })}
             </button>
             {showArchived && (
               <ul className="list archived">
@@ -136,8 +165,8 @@ export function Home() {
           </>
         )}
       </main>
-      <button className="fab" onClick={() => go('/new')} aria-label="Nuevo grupo">
-        + <span>Nuevo grupo</span>
+      <button className="fab" onClick={() => go('/new')} aria-label={t('Nuevo grupo')}>
+        + <span>{t('Nuevo grupo')}</span>
       </button>
       <BottomNav active="groups" />
     </>

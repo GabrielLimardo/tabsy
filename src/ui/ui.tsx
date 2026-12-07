@@ -2,12 +2,13 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { back, go } from '../app/router';
 import { formatMoney } from '../domain/money';
 import type { Cents } from '../domain/types';
+import { t } from '../i18n/i18n';
 
 export function TopBar({ title, onBack, actions }: { title?: ReactNode; onBack?: string | true; actions?: ReactNode }) {
   return (
     <header className="topbar">
       {onBack ? (
-        <button className="icon-btn" aria-label="Volver" onClick={() => (onBack === true ? back() : go(onBack))}>
+        <button className="icon-btn" aria-label={t('Volver')} onClick={() => (onBack === true ? back() : go(onBack))}>
           ←
         </button>
       ) : (
@@ -72,9 +73,9 @@ export function Loading() {
 
 export function BottomNav({ active }: { active: 'groups' | 'activity' | 'profile' }) {
   const items: [typeof active, string, string, string][] = [
-    ['groups', '/', '◎', 'Grupos'],
-    ['activity', '/activity', '⟳', 'Actividad'],
-    ['profile', '/profile', '☺', 'Perfil'],
+    ['groups', '/', '◎', t('Grupos')],
+    ['activity', '/activity', '⟳', t('Actividad')],
+    ['profile', '/profile', '☺', t('Perfil')],
   ];
   return (
     <nav className="bottomnav">
@@ -130,12 +131,12 @@ export function ToastHost() {
   );
 }
 
-export async function copyText(text: string, okMsg = 'Copiado') {
+export async function copyText(text: string, okMsg = t('Copiado')) {
   try {
     await navigator.clipboard.writeText(text);
     toast(okMsg);
   } catch {
-    window.prompt('Copiá el texto:', text);
+    window.prompt(t('Copiá el texto:'), text);
   }
 }
 

@@ -18,6 +18,18 @@ con **historial de cada cambio**: quién agregó, editó o borró qué, cuándo,
 - **Invitar por link**, elegir "¿quién sos?" en el grupo, editar participantes, archivar, **exportar CSV**.
 - Búsqueda y filtro por persona.
 
+### Agregado después (fase 1b)
+
+- **Saldo a hoy**: los gastos con fecha futura no cuentan; la pestaña Saldos avisa "Hay gastos a futuro" y muestra
+  cómo va a quedar cada uno en cada fecha (p. ej. "15 dic · Imman −30 €").
+- **Campos obligatorios por grupo** (título, categoría, nota), marcados con `*` en el formulario.
+- **Categoría automática** según el título (palabras clave en 6 idiomas + lo que ya usó el grupo) cuando no es obligatoria.
+- **Por importes / por porcentaje se autocompleta**: escribís uno y el resto se reparte entre los demás.
+- **Estadísticas** por grupo: por categoría, por mes (6 meses), quién pagó, en qué se gasta más; "Todo el grupo" o "Solo mi parte".
+- **Grupos "Solo yo"** para llevar tus propios gastos (sin saldos ni deudas).
+- **Idiomas**: español, inglés, italiano, francés, alemán y portugués (se detecta del navegador; se cambia en Perfil).
+- **Instalar como app en Android**: botón "Instalar" (PWA con íconos PNG). Requiere https o localhost.
+
 ## Modos de datos
 
 | Modo | Cuándo | Qué pasa |
@@ -60,7 +72,8 @@ npm run build    # chequeo de tipos + build de producción en dist/
 ## Estructura
 
 ```
-src/domain/   lógica pura y testeada: dinero en céntimos, reparto, saldos, liquidación, diff para el historial
+src/domain/   lógica pura y testeada: dinero en céntimos, reparto, saldos (a una fecha), liquidación, diff, categorías, estadísticas
+src/i18n/     t('texto en español') + dict.ts con en/it/fr/de/pt (un test avisa si falta alguna traducción)
 src/data/     ops.ts (qué escribir: gasto + evento de actividad), localRepo.ts, firebaseRepo.ts
 src/app/      store (suscripciones en vivo), router por hash, "visto hasta" por dispositivo
 src/screens/  Inicio, Grupo (Gastos/Saldos/Actividad), Gasto, Formulario, Grupo nuevo/editar, Actividad, Perfil, Unirse

@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { useStore } from '../app/store';
+import { LangSelect } from '../ui/LangSelect';
+import { t } from '../i18n/i18n';
 
 export function Welcome() {
   const { repo } = useStore();
@@ -18,17 +20,19 @@ export function Welcome() {
 
   return (
     <main className="welcome">
+      <LangSelect compact />
       <img src="/icon.svg" alt="" width={84} height={84} />
       <h1>Cuentas Claras</h1>
-      <p className="lead">Gastos compartidos sin discusiones. Desde el móvil o el navegador, y siempre sabés quién cambió qué.</p>
+      <p className="lead">{t('Gastos compartidos sin discusiones. Desde el móvil o el navegador, y siempre sabés quién cambió qué.')}</p>
       <ul className="features">
-        <li>⟳ Historial de cada cambio: quién, cuándo y qué</li>
-        <li>◎ Tu saldo en cada grupo de un vistazo</li>
-        <li>⇄ Liquidación con el mínimo de pagos</li>
+        <li>⟳ {t('Historial de cada cambio: quién, cuándo y qué')}</li>
+        <li>◎ {t('Tu saldo en cada grupo de un vistazo')}</li>
+        <li>📊 {t('Estadísticas: en qué se va la plata')}</li>
+        <li>⇄ {t('Liquidación con el mínimo de pagos')}</li>
       </ul>
       {cloud ? (
         <button className="btn primary big" onClick={start}>
-          Entrar con Google
+          {t('Entrar con Google')}
         </button>
       ) : (
         <form
@@ -39,13 +43,13 @@ export function Welcome() {
           }}
         >
           <label className="field">
-            <span>¿Cómo te llamás?</span>
-            <input autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="Tu nombre" />
+            <span>{t('¿Cómo te llamás?')}</span>
+            <input autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder={t('Tu nombre')} />
           </label>
           <button className="btn primary big" disabled={!name.trim()}>
-            Empezar
+            {t('Empezar')}
           </button>
-          <p className="hint">Modo local: los datos quedan solo en este navegador. Configurá Firebase para sincronizar entre dispositivos.</p>
+          <p className="hint">{t('Modo local: los datos quedan solo en este navegador. Configurá Firebase para sincronizar entre dispositivos.')}</p>
         </form>
       )}
       {error && <p className="error">{error}</p>}

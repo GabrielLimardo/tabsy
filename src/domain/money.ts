@@ -1,3 +1,4 @@
+import { locale } from '../i18n/i18n';
 import type { Cents } from './types';
 
 /** "12,5" / "12.50" / "1.234,56" → 1250 / 1250 / 123456. Devuelve null si no es un importe válido. */
@@ -23,10 +24,11 @@ export function parseAmount(input: string): Cents | null {
 const formatters = new Map<string, Intl.NumberFormat>();
 
 export function formatMoney(cents: Cents, currency = 'EUR', signed = false): string {
-  let f = formatters.get(currency);
+  const key = `${locale()}|${currency}`;
+  let f = formatters.get(key);
   if (!f) {
-    f = new Intl.NumberFormat('es-ES', { style: 'currency', currency, minimumFractionDigits: 2 });
-    formatters.set(currency, f);
+    f = new Intl.NumberFormat(locale(), { style: 'currency', currency, minimumFractionDigits: 2 });
+    formatters.set(key, f);
   }
   const text = f.format(Math.abs(cents) / 100);
   if (cents < 0) return `−${text}`;
@@ -58,4 +60,15 @@ export function allocate(total: Cents, weights: Record<string, number>): Record<
   for (let i = 0; i < abs - assigned; i++) out[rema[i % rema.length].k] += 1;
   if (sign < 0) for (const k of keys) out[k] = -out[k];
   return out;
+}
+
+/**
+ * Autocompletar "por importes": lo que falta para llegar al total se reparte en partes iguales
+ * entre los que todavía no tienen un importe escrito a mano (con 2 personas, el segundo recibe el resto).
+ */
+export function fillRemainder(total: Cents, fixed: Record<string, Cents>, auto: string[]): Record<string, Cents> {
+  const used = Object.values(fixed).reduce((a, b) => a + b, 0);
+  const rest = Math.max(0, total - used);
+  const out: Record<string, Cents> = Object.fromEntries(auto.map((id) => [id, 0]));
+  return { ...out, ...allocate(rest, Object.fromEntries(auto.map((id) => [id, 1]))) };
 }

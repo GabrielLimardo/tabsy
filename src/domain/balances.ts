@@ -1,5 +1,5 @@
 import { allocate } from './money';
-import type { Cents, Expense, Transfer } from './types';
+import { DEFAULT_REQUIRED, type Cents, type Expense, type RequiredFields, type Transfer } from './types';
 
 /** Cuánto le corresponde a cada participante de un gasto. */
 export function shareOf(expense: Pick<Expense, 'amount' | 'splitMode' | 'split'>): Record<string, Cents> {
@@ -27,10 +27,11 @@ export function shareOf(expense: Pick<Expense, 'amount' | 'splitMode' | 'split'>
  * - income: quien recibe se queda dinero del grupo, los participantes tienen derecho a su parte.
  * - transfer: quien paga salda deuda con el destinatario (que figura en split).
  */
-export function computeBalances(expenses: Expense[], memberIds: string[]): Record<string, Cents> {
+export function computeBalances(expenses: Expense[], memberIds: string[], upTo?: string): Record<string, Cents> {
   const bal: Record<string, Cents> = Object.fromEntries(memberIds.map((id) => [id, 0]));
   for (const e of expenses) {
     if (e.deleted) continue;
+    if (upTo && e.date > upTo) continue; // gasto programado a futuro: todavía no cuenta
     const sign = e.kind === 'income' ? -1 : 1;
     for (const [m, paid] of Object.entries(e.payers)) bal[m] = (bal[m] ?? 0) + sign * paid;
     for (const [m, owed] of Object.entries(shareOf(e))) bal[m] = (bal[m] ?? 0) - sign * owed;
@@ -44,16 +45,35 @@ export interface GroupStats {
   myShare: Cents; // lo que me tocaba pagar
 }
 
-export function computeStats(expenses: Expense[], me: string | undefined): GroupStats {
+export function computeStats(expenses: Expense[], me: string | undefined, upTo?: string): GroupStats {
   const s: GroupStats = { total: 0, paidByMe: 0, myShare: 0 };
   for (const e of expenses) {
     if (e.deleted || e.kind !== 'expense') continue;
+    if (upTo && e.date > upTo) continue;
     s.total += e.amount;
     if (!me) continue;
     s.paidByMe += e.payers[me] ?? 0;
     s.myShare += shareOf(e)[me] ?? 0;
   }
   return s;
+}
+
+export interface FuturePoint {
+  date: string;
+  expenses: Expense[];
+  /** Saldo de cada uno cuando lleguen los gastos de ese día (acumulado). */
+  balances: Record<string, Cents>;
+}
+
+/** Gastos con fecha posterior a hoy y cómo van a quedar los saldos en cada una de esas fechas. */
+export function futureProjection(expenses: Expense[], memberIds: string[], today: string): FuturePoint[] {
+  const future = expenses.filter((e) => !e.deleted && e.date > today);
+  const dates = [...new Set(future.map((e) => e.date))].sort();
+  return dates.map((date) => ({
+    date,
+    expenses: future.filter((e) => e.date === date),
+    balances: computeBalances(expenses, memberIds, date),
+  }));
 }
 
 /**
@@ -81,9 +101,14 @@ export function settleUp(balances: Record<string, Cents>): Transfer[] {
 }
 
 /** Errores de un gasto antes de guardarlo; lista vacía = válido. */
-export function validateExpense(e: Pick<Expense, 'kind' | 'title' | 'amount' | 'payers' | 'splitMode' | 'split'>): string[] {
+export function validateExpense(
+  e: Pick<Expense, 'kind' | 'title' | 'amount' | 'payers' | 'splitMode' | 'split' | 'category' | 'note'>,
+  required: RequiredFields = DEFAULT_REQUIRED,
+): string[] {
   const errors: string[] = [];
-  if (!e.title.trim()) errors.push('Poné un título.');
+  if (required.title && !e.title.trim()) errors.push('Poné un título.');
+  if (required.category && !e.category) errors.push('Elegí una categoría.');
+  if (required.note && !e.note?.trim()) errors.push('Agregá una nota.');
   if (!(e.amount > 0)) errors.push('El importe tiene que ser mayor que cero.');
   const paid = Object.values(e.payers).reduce((a, b) => a + b, 0);
   if (!Object.keys(e.payers).length) errors.push('Elegí quién pagó.');

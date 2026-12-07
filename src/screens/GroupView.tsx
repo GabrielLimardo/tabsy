@@ -3,14 +3,17 @@ import { actorFor, createExpense, editGroup, linkEvent } from '../data/ops';
 import { go, inviteUrl, type Route } from '../app/router';
 import { markSeen } from '../app/seen';
 import { useActivity, useExpenses, useGroup, useSession, useStore } from '../app/store';
-import { computeBalances, computeStats, settleUp } from '../domain/balances';
+import { computeBalances, computeStats, futureProjection, settleUp } from '../domain/balances';
 import { formatMoney } from '../domain/money';
-import { csvEscape, formatDay, todayIso } from '../domain/text';
+import { csvEscape, formatDay, formatShortDay, todayIso } from '../domain/text';
+import { categoryName } from '../domain/categories';
 import type { Expense, Group } from '../domain/types';
+import { locale, t } from '../i18n/i18n';
 import { ActivityList } from '../ui/ActivityList';
+import { StatsTab } from './StatsTab';
 import { Avatar, Empty, Loading, Money, Segmented, TopBar, shareOrCopy, toast } from '../ui/ui';
 
-type Tab = 'expenses' | 'balances' | 'activity';
+type Tab = 'expenses' | 'balances' | 'stats' | 'activity';
 
 export function GroupView({ id, route }: { id: string; route: Route }) {
   const group = useGroup(id);
@@ -34,13 +37,15 @@ export function GroupView({ id, route }: { id: string; route: Route }) {
     return (
       <>
         <TopBar onBack="/" />
-        <Empty icon="?" title="No encontramos este grupo">
-          Puede que no tengas acceso. Pedí el link de invitación a alguien del grupo.
+        <Empty icon="?" title={t('No encontramos este grupo')}>
+          {t('Puede que no tengas acceso. Pedí el link de invitación a alguien del grupo.')}
         </Empty>
       </>
     );
 
-  const me = group.links[session.uid];
+  const solo = group.members.length === 1;
+  const me = group.links[session.uid] ?? (solo ? group.members[0].id : undefined);
+  const shown: Tab = solo && tab === 'balances' ? 'expenses' : tab;
   return (
     <>
       <TopBar onBack="/" actions={<GroupMenu group={group} expenses={expenses} />} />
@@ -48,25 +53,28 @@ export function GroupView({ id, route }: { id: string; route: Route }) {
         <div className="group-head">
           <span className="group-emoji big">{group.emoji}</span>
           <h1>{group.name}</h1>
-          {group.archived && <span className="badge">archivado</span>}
+          {group.archived && <span className="badge">{t('archivado')}</span>}
+          {solo && <span className="badge">{t('solo yo')}</span>}
         </div>
-        {!me && <WhoAmI group={group} />}
+        {!me && !solo && <WhoAmI group={group} />}
         <Segmented<Tab>
-          value={tab}
+          value={shown}
           onChange={setTab}
           options={[
-            ['expenses', 'Gastos'],
-            ['balances', 'Saldos'],
-            ['activity', 'Actividad'],
+            ['expenses', t('Gastos')],
+            ...(solo ? [] : ([['balances', t('Saldos')]] as [Tab, string][])),
+            ['stats', t('Estadísticas')],
+            ['activity', t('Actividad')],
           ]}
         />
-        {tab === 'expenses' && <ExpensesTab group={group} expenses={expenses} me={me} seenAt={seenBefore.current ?? 0} />}
-        {tab === 'balances' && <BalancesTab group={group} expenses={expenses} me={me} />}
-        {tab === 'activity' && <ActivityTab group={group} seenAt={seenBefore.current ?? 0} />}
+        {shown === 'expenses' && <ExpensesTab group={group} expenses={expenses} me={me} seenAt={seenBefore.current ?? 0} />}
+        {shown === 'balances' && <BalancesTab group={group} expenses={expenses} me={me} />}
+        {shown === 'stats' && <StatsTab group={group} expenses={expenses} me={me} />}
+        {shown === 'activity' && <ActivityTab group={group} seenAt={seenBefore.current ?? 0} />}
       </main>
-      {tab === 'expenses' && !group.archived && (
-        <button className="fab" onClick={() => go(`/g/${id}/add`)} aria-label="Agregar gasto">
-          + <span>Gasto</span>
+      {shown === 'expenses' && !group.archived && (
+        <button className="fab" onClick={() => go(`/g/${id}/add`)} aria-label={t('Agregar gasto')}>
+          + <span>{t('Gasto')}</span>
         </button>
       )}
     </>
@@ -83,8 +91,8 @@ function WhoAmI({ group }: { group: Group }) {
   };
   return (
     <section className="card whoami">
-      <h3>¿Quién sos en este grupo?</h3>
-      <p className="muted small">Así tus cambios quedan firmados con tu nombre y ves tu saldo.</p>
+      <h3>{t('¿Quién sos en este grupo?')}</h3>
+      <p className="muted small">{t('Así tus cambios quedan firmados con tu nombre y ves tu saldo.')}</p>
       <div className="chips">
         {group.members.map((m) => (
           <button key={m.id} className="chip" disabled={taken.has(m.id)} onClick={() => pick(m.id)}>
@@ -104,23 +112,24 @@ function GroupMenu({ group, expenses }: { group: Group; expenses: Expense[] }) {
 
   const exportCsv = () => {
     const name = (id: string) => group.members.find((m) => m.id === id)?.name ?? '?';
-    const rows = [['Fecha', 'Tipo', 'Título', 'Importe', 'Pagó', 'Creado por', 'Editado por', 'Última edición']];
+    const rows = [[t('Fecha'), t('Tipo'), t('Título'), t('Categoría'), t('Importe'), t('Pagó'), t('Creado por'), t('Editado por'), t('Última edición')]];
     for (const e of [...expenses].filter((e) => !e.deleted).sort((a, b) => a.date.localeCompare(b.date))) {
       rows.push([
         e.date,
-        e.kind,
+        t(e.kind === 'expense' ? 'Gasto' : e.kind === 'income' ? 'Ingreso' : 'Transferencia'),
         e.title,
+        t(categoryName(e.category)),
         (e.amount / 100).toFixed(2).replace('.', ','),
         Object.keys(e.payers).map(name).join(' + '),
         e.createdBy.name,
         e.updatedBy.name,
-        new Date(e.updatedAt).toLocaleString('es-ES'),
+        new Date(e.updatedAt).toLocaleString(locale()),
       ]);
     }
     const csv = '﻿' + rows.map((r) => r.map(csvEscape).join(';')).join('\r\n');
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
-    a.download = `${group.name.replace(/[^\w\- ]+/g, '').trim() || 'grupo'}.csv`;
+    a.download = `${group.name.replace(/[^\w\- ]+/g, '').trim() || 'cuentas'}.csv`;
     a.click();
     URL.revokeObjectURL(a.href);
   };
@@ -128,18 +137,20 @@ function GroupMenu({ group, expenses }: { group: Group; expenses: Expense[] }) {
   const toggleArchive = async () => {
     const r = editGroup(group, { name: group.name, emoji: group.emoji, members: group.members, archived: !group.archived }, actorFor(group, session.uid, session.name));
     if (r) await repo.patchGroup(group.id, r.groupPatch, r.event);
-    toast(group.archived ? 'Grupo restaurado' : 'Grupo archivado');
+    toast(group.archived ? t('Grupo restaurado') : t('Grupo archivado'));
   };
 
   const items: [string, () => void][] = [
-    ['Invitar', () => shareOrCopy(group.name, `Sumate a "${group.name}" en Cuentas Claras`, inviteUrl(group.id))],
-    ['Editar grupo', () => go(`/g/${group.id}/edit`)],
-    ['Exportar CSV', exportCsv],
-    [group.archived ? 'Desarchivar' : 'Archivar', toggleArchive],
+    ...(group.members.length > 1
+      ? ([[t('Invitar'), () => shareOrCopy(group.name, t('Sumate a "{name}" en Cuentas Claras', { name: group.name }), inviteUrl(group.id))]] as [string, () => void][])
+      : []),
+    [t('Editar grupo'), () => go(`/g/${group.id}/edit`)],
+    [t('Exportar CSV'), exportCsv],
+    [group.archived ? t('Desarchivar') : t('Archivar'), toggleArchive],
   ];
   return (
     <div className="menu-wrap">
-      <button className="icon-btn" aria-label="Más opciones" onClick={() => setOpen(!open)}>
+      <button className="icon-btn" aria-label={t('Más opciones')} onClick={() => setOpen(!open)}>
         ⋮
       </button>
       {open && (
@@ -168,7 +179,9 @@ function ExpensesTab({ group, expenses, me, seenAt }: { group: Group; expenses: 
   const session = useSession();
   const [q, setQ] = useState('');
   const [who, setWho] = useState('');
-  const stats = computeStats(expenses, me);
+  const today = todayIso();
+  const stats = computeStats(expenses, me, today);
+  const solo = group.members.length === 1;
   const name = (id: string) => group.members.find((m) => m.id === id)?.name ?? '?';
 
   const visible = useMemo(() => {
@@ -187,17 +200,17 @@ function ExpensesTab({ group, expenses, me, seenAt }: { group: Group; expenses: 
     <>
       <section className="stats">
         <div>
-          <div className="small muted">Total del grupo</div>
+          <div className="small muted">{solo ? t('Gastado') : t('Total del grupo')}</div>
           <Money cents={stats.total} currency={group.currency} />
         </div>
-        {me && (
+        {me && !solo && (
           <>
             <div>
-              <div className="small muted">Pagué yo</div>
+              <div className="small muted">{t('Pagué yo')}</div>
               <Money cents={stats.paidByMe} currency={group.currency} />
             </div>
             <div>
-              <div className="small muted">Mi parte</div>
+              <div className="small muted">{t('Mi parte')}</div>
               <Money cents={stats.myShare} currency={group.currency} />
             </div>
           </>
@@ -206,21 +219,23 @@ function ExpensesTab({ group, expenses, me, seenAt }: { group: Group; expenses: 
 
       {expenses.length > 0 && (
         <div className="filters">
-          <input className="search" placeholder="Buscar gasto…" value={q} onChange={(e) => setQ(e.target.value)} />
-          <select value={who} onChange={(e) => setWho(e.target.value)} aria-label="Filtrar por persona">
-            <option value="">Todos</option>
+          <input className="search" placeholder={t('Buscar gasto…')} value={q} onChange={(e) => setQ(e.target.value)} />
+          {!solo && (
+          <select value={who} onChange={(e) => setWho(e.target.value)} aria-label={t('Filtrar por persona')}>
+            <option value="">{t('Todos')}</option>
             {group.members.map((m) => (
               <option key={m.id} value={m.id}>
                 {m.name}
               </option>
             ))}
           </select>
+          )}
         </div>
       )}
 
       {!visible.length ? (
-        <Empty icon="🧾" title={expenses.length ? 'Nada coincide con el filtro' : 'Sin gastos todavía'}>
-          {expenses.length ? '' : 'Tocá “+ Gasto” para cargar el primero.'}
+        <Empty icon="🧾" title={expenses.length ? t('Nada coincide con el filtro') : t('Sin gastos todavía')}>
+          {expenses.length ? '' : t('Tocá “+ Gasto” para cargar el primero.')}
         </Empty>
       ) : (
         [...byDay.entries()].map(([day, list]) => (
@@ -230,25 +245,32 @@ function ExpensesTab({ group, expenses, me, seenAt }: { group: Group; expenses: 
               {list.map((e) => {
                 const fresh = e.updatedBy.uid !== session.uid && e.updatedAt > seenAt;
                 const edited = e.updatedAt > e.createdAt;
+                const future = e.date > today;
                 return (
                   <li key={e.id}>
-                    <a className={`expense-row card ${fresh ? 'unseen' : ''}`} href={`#/g/${group.id}/e/${e.id}`}>
+                    <a className={`expense-row card ${fresh ? 'unseen' : ''} ${future ? 'future' : ''}`} href={`#/g/${group.id}/e/${e.id}`}>
                       <span className="cat">{e.category}</span>
                       <div className="grow">
                         <div className="title">
                           {e.title}
-                          {fresh && <span className="badge">{edited ? 'editado' : 'nuevo'}</span>}
+                          {future && <span className="badge future">{t('a futuro')}</span>}
+                          {fresh && <span className="badge">{edited ? t('editado') : t('nuevo')}</span>}
                         </div>
                         <div className="sub">
-                          {e.kind === 'transfer' ? 'Transferencia de ' : e.kind === 'income' ? 'Recibió ' : 'Pagó '}
-                          <b>{Object.keys(e.payers).map(name).join(' + ')}</b>
-                          {e.kind === 'transfer' && (
+                          {solo ? (
+                            t(categoryName(e.category))
+                          ) : e.kind === 'transfer' ? (
                             <>
-                              {' '}
-                              a <b>{Object.keys(e.split).map(name).join(', ')}</b>
+                              <b>{Object.keys(e.payers).map(name).join(' + ')}</b> → <b>{Object.keys(e.split).map(name).join(', ')}</b>
+                            </>
+                          ) : (
+                            <>
+                              {e.kind === 'income' ? t('Recibió') : t('Pagó')} <b>{Object.keys(e.payers).map(name).join(' + ')}</b>
                             </>
                           )}
-                          {edited && <span className="muted"> · editado por {e.updatedBy.uid === session.uid ? 'vos' : e.updatedBy.name}</span>}
+                          {edited && (
+                            <span className="muted"> · {t('editado por {name}', { name: e.updatedBy.uid === session.uid ? t('vos') : e.updatedBy.name })}</span>
+                          )}
                         </div>
                       </div>
                       <Money cents={e.kind === 'income' ? -e.amount : e.amount} currency={group.currency} />
@@ -267,7 +289,10 @@ function ExpensesTab({ group, expenses, me, seenAt }: { group: Group; expenses: 
 function BalancesTab({ group, expenses, me }: { group: Group; expenses: Expense[]; me?: string }) {
   const { repo } = useStore();
   const session = useSession();
-  const bal = computeBalances(expenses, group.members.map((m) => m.id));
+  const ids = group.members.map((m) => m.id);
+  const today = todayIso();
+  const bal = computeBalances(expenses, ids, today);
+  const future = futureProjection(expenses, ids, today);
   const transfers = settleUp(bal);
   const max = Math.max(1, ...Object.values(bal).map(Math.abs));
   const name = (id: string) => group.members.find((m) => m.id === id)?.name ?? '?';
@@ -276,16 +301,16 @@ function BalancesTab({ group, expenses, me }: { group: Group; expenses: Expense[
     const actor = actorFor(group, session.uid, session.name);
     const w = createExpense(
       group,
-      { kind: 'transfer', title: `Pago de ${name(from)} a ${name(to)}`, category: '⇄', amount, date: todayIso(), payers: { [from]: amount }, splitMode: 'amounts', split: { [to]: amount } },
+      { kind: 'transfer', title: t('Pago de {from} a {to}', { from: name(from), to: name(to) }), category: '⇄', amount, date: todayIso(), payers: { [from]: amount }, splitMode: 'amounts', split: { [to]: amount } },
       actor,
     );
     await repo.commit(w);
-    toast('Pago registrado');
+    toast(t('Pago registrado'));
   };
 
   const shareSummary = () => {
-    const lines = transfers.map((t) => `• ${name(t.from)} → ${name(t.to)}: ${formatMoney(t.amount, group.currency)}`);
-    shareOrCopy(group.name, `${group.emoji} ${group.name}\nPara quedar a mano:\n${lines.join('\n')}`, inviteUrl(group.id));
+    const lines = transfers.map((x) => `• ${name(x.from)} → ${name(x.to)}: ${formatMoney(x.amount, group.currency)}`);
+    shareOrCopy(group.name, `${group.emoji} ${group.name}\n${t('Para quedar a mano')}:\n${lines.join('\n')}`, inviteUrl(group.id));
   };
 
   return (
@@ -293,13 +318,39 @@ function BalancesTab({ group, expenses, me }: { group: Group; expenses: Expense[
       {me && (
         <section className={`card mine ${bal[me] > 0 ? 'pos' : bal[me] < 0 ? 'neg' : ''}`}>
           {bal[me] === 0 ? (
-            <h3>Estás al día ✓</h3>
+            <h3>{t('Estás al día')} ✓</h3>
           ) : (
             <>
-              <div className="small muted">{bal[me] > 0 ? 'Te deben' : 'Debés'}</div>
+              <div className="small muted">{bal[me] > 0 ? t('Te deben') : t('Debés')}</div>
               <Money cents={Math.abs(bal[me])} currency={group.currency} />
             </>
           )}
+          {future.length > 0 && <div className="small muted">{t('a hoy')}</div>}
+        </section>
+      )}
+
+      {future.length > 0 && (
+        <section className="card future-card">
+          <h4>📅 {t('Hay gastos a futuro')}</h4>
+          <p className="muted small">{t('Todavía no cuentan en el saldo. Así va a quedar cada uno cuando lleguen:')}</p>
+          {future.slice(0, 4).map((p) => (
+            <div key={p.date} className="future-row">
+              <div className="small">
+                <b>{formatShortDay(p.date)}</b> · {p.expenses.map((e) => e.title).join(', ')}
+              </div>
+              <div className="fchips">
+                {group.members.map((m) => {
+                  const v = p.balances[m.id] ?? 0;
+                  return (
+                    <span key={m.id} className={`fchip ${v < 0 ? 'neg' : v > 0 ? 'pos' : ''}`}>
+                      {m.id === me ? t('Vos') : m.name} <Money cents={v} currency={group.currency} signed />
+                    </span>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+          {future.length > 4 && <p className="muted small">{t('y {n} fechas más', { n: future.length - 4 })}</p>}
         </section>
       )}
 
@@ -313,7 +364,7 @@ function BalancesTab({ group, expenses, me }: { group: Group; expenses: Expense[
                 <Avatar name={m.name} />
                 <div className="grow">
                   <div>
-                    {m.name} {m.id === me && <span className="badge">vos</span>}
+                    {m.name} {m.id === me && <span className="badge">{t('vos')}</span>}
                   </div>
                   <div className="bar">
                     <span className={v >= 0 ? 'pos' : 'neg'} style={{ width: `${(Math.abs(v) / max) * 100}%` }} />
@@ -325,29 +376,29 @@ function BalancesTab({ group, expenses, me }: { group: Group; expenses: Expense[
           })}
       </ul>
 
-      <h4 className="day">Para quedar a mano</h4>
+      <h4 className="day">{t('Para quedar a mano')}</h4>
       {!transfers.length ? (
-        <p className="muted">Nadie le debe nada a nadie. 🎉</p>
+        <p className="muted">{t('Nadie le debe nada a nadie.')} 🎉</p>
       ) : (
         <>
-          <p className="muted small">El mínimo de pagos posible ({transfers.length}).</p>
+          <p className="muted small">{t('El mínimo de pagos posible ({n}).', { n: transfers.length })}</p>
           <ul className="list">
-            {transfers.map((t) => (
-              <li key={`${t.from}-${t.to}`} className="card settle-row">
+            {transfers.map((x) => (
+              <li key={`${x.from}-${x.to}`} className="card settle-row">
                 <div className="grow">
-                  <b>{name(t.from)}</b> <span className="muted">le paga a</span> <b>{name(t.to)}</b>
+                  <b>{name(x.from)}</b> <span className="muted">{t('le paga a')}</span> <b>{name(x.to)}</b>
                   <div>
-                    <Money cents={t.amount} currency={group.currency} />
+                    <Money cents={x.amount} currency={group.currency} />
                   </div>
                 </div>
-                <button className="btn" onClick={() => record(t.from, t.to, t.amount)}>
-                  Registrar pago
+                <button className="btn" onClick={() => record(x.from, x.to, x.amount)}>
+                  {t('Registrar pago')}
                 </button>
               </li>
             ))}
           </ul>
           <button className="btn ghost wide" onClick={shareSummary}>
-            Compartir resumen
+            {t('Compartir resumen')}
           </button>
         </>
       )}
