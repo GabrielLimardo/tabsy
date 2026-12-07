@@ -8,13 +8,14 @@ def androidxJunitVersion = rootProject.ext.androidxJunitVersion
 def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
 
 android {
-    namespace = "app.cuentasclaras"
+    namespace = "app.tabsy"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "app.cuentasclaras"
+        applicationId "app.tabsy"
         minSdkVersion rootProject.ext.minSdkVersion
+        // Subir versionCode en cada entrega a Play (no acepta repetir uno ya subido).
         versionCode 1
-        versionName "1.0"
+        versionName "1.0.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -22,10 +23,27 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    // Firma de subida a Google Play: se lee de android/keystore.properties (no va a git; ver docs/PUBLICAR.md).
+    // Sin ese archivo el release sale sin firmar y Play no lo acepta.
+    def keyPropsFile = rootProject.file('keystore.properties')
+    def keyProps = new Properties()
+    if (keyPropsFile.exists()) keyPropsFile.withInputStream { keyProps.load(it) }
+    signingConfigs {
+        if (keyProps['storeFile']) {
+            upload {
+                storeFile rootProject.file(keyProps['storeFile'])
+                storePassword keyProps['storePassword']
+                keyAlias keyProps['keyAlias']
+                keyPassword keyProps['keyPassword']
+            }
+        }
+    }
     buildTypes {
         release {
             minifyEnabled true
+            shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            if (keyProps['storeFile']) signingConfig signingConfigs.upload
         }
     }
 }

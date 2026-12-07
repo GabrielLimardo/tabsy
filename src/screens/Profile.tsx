@@ -61,8 +61,52 @@ export function Profile() {
               : t('Los datos están solo en este navegador. Para usarlo desde varios dispositivos hay que configurar Firebase (ver README).')}
           </p>
         </section>
-        <button className="btn danger wide" onClick={() => repo.signOut()}>
+        {session.anonymous && (
+          <section className="card">
+            <h3>{t('Cuenta sin login')}</h3>
+            <p className="muted small">
+              {t('Tus grupos están atados a este dispositivo. Si cambiás de celular, pedile a tu grupo un link nuevo y elegí tu nombre de nuevo.')}
+            </p>
+            {repo.canUseGoogle && (
+              <button
+                className="btn wide"
+                onClick={async () => {
+                  try {
+                    await repo.linkGoogle();
+                    toast(t('Cuenta vinculada con Google'));
+                  } catch (e) {
+                    toast(t((e as Error).message));
+                  }
+                }}
+              >
+                {t('Vincular con Google')}
+              </button>
+            )}
+          </section>
+        )}
+        <button
+          className="btn danger wide"
+          onClick={() => {
+            if (!session.anonymous || confirm(t('Sin login, al cerrar sesión no vas a poder volver a esta cuenta. Para volver a tus grupos vas a necesitar un link nuevo. ¿Cerrar sesión?')))
+              void repo.signOut();
+          }}
+        >
           {t('Cerrar sesión')}
+        </button>
+        <button
+          className="btn ghost wide"
+          onClick={async () => {
+            if (!confirm(t('¿Borrar tu cuenta? Salís de todos tus grupos y se borran los grupos donde estás solo. Los gastos que cargaste en grupos compartidos quedan para los demás. No se puede deshacer.')))
+              return;
+            try {
+              await repo.deleteAccount();
+              toast(t('Cuenta borrada'));
+            } catch (e) {
+              toast(t((e as Error).message));
+            }
+          }}
+        >
+          {t('Borrar mi cuenta')}
         </button>
       </main>
       <BottomNav active="profile" />

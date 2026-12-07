@@ -1,0 +1,177 @@
+/**
+ * Tests de firestore.rules contra el emulador de Firestore (no tocan ningún proyecto real).
+ * Correr con: npm run test:rules   (levanta el emulador, corre esto y lo apaga).
+ */
+import { assertFails, assertSucceeds, initializeTestEnvironment, type RulesTestEnvironment } from '@firebase/rules-unit-testing';
+import { arrayUnion, deleteDoc, doc, getDoc, runTransaction, setDoc, updateDoc, writeBatch, type Firestore } from 'firebase/firestore';
+import { readFileSync } from 'node:fs';
+import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
+
+let env: RulesTestEnvironment;
+
+const OWNER = 'uid-owner';
+const BOB = 'uid-bob';
+const EVE = 'uid-eve'; // no es miembro de nada
+
+const group = (id: string, memberUids: string[]) => ({
+  id,
+  name: 'Casa',
+  emoji: '🏠',
+  currency: 'EUR',
+  members: [{ id: 'm1', name: 'Owner' }, { id: 'm2', name: 'Bob' }],
+  links: {},
+  memberUids,
+  createdAt: 1,
+  updatedAt: 1,
+});
+
+const expense = (id: string, groupId: string, uid: string) => ({
+  id,
+  groupId,
+  kind: 'expense',
+  title: 'Super',
+  category: '🛒',
+  amount: 1000,
+  date: '2026-12-01',
+  payers: { m1: 1000 },
+  splitMode: 'equal',
+  split: { m1: 1, m2: 1 },
+  createdBy: { uid, name: 'X' },
+  createdAt: 5,
+  updatedBy: { uid, name: 'X' },
+  updatedAt: 5,
+});
+
+const db = (uid: string): Firestore => env.authenticatedContext(uid).firestore() as unknown as Firestore;
+
+beforeAll(async () => {
+  env = await initializeTestEnvironment({
+    projectId: 'demo-tabsy',
+    firestore: { rules: readFileSync('firestore.rules', 'utf8'), host: '127.0.0.1', port: 8080 },
+  });
+});
+
+afterAll(async () => {
+  await env?.cleanup();
+});
+
+beforeEach(async () => {
+  await env.clearFirestore();
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    const f = ctx.firestore() as unknown as Firestore;
+    await setDoc(doc(f, 'groups/shared'), group('shared', [OWNER, BOB]));
+    await setDoc(doc(f, 'groups/shared/expenses/e1'), expense('e1', 'shared', BOB));
+    await setDoc(doc(f, 'groups/shared/activity/a1'), { id: 'a1', groupId: 'shared', type: 'expense.created', actor: { uid: BOB, name: 'Bob' }, at: 5, title: 'Super' });
+    await setDoc(doc(f, 'groups/solo'), group('solo', [OWNER]));
+    await setDoc(doc(f, 'groups/solo/expenses/e2'), expense('e2', 'solo', OWNER));
+    await setDoc(doc(f, 'groups/solo/activity/a2'), { id: 'a2', groupId: 'solo', type: 'group.created', actor: { uid: OWNER, name: 'O' }, at: 1, title: 'Solo' });
+    await setDoc(doc(f, 'groups/shared/invites/CODE1'), { id: 'CODE1', groupId: 'shared', createdBy: OWNER, createdAt: 1, maxUses: 1, usedBy: [] });
+  });
+});
+
+describe('grupos', () => {
+  it('crear un grupo y su evento "creó el grupo" en el mismo batch', async () => {
+    const f = db(EVE);
+    const b = writeBatch(f);
+    b.set(doc(f, 'groups/nuevo'), group('nuevo', [EVE]));
+    b.set(doc(f, 'groups/nuevo/activity/ev'), { id: 'ev', groupId: 'nuevo', type: 'group.created', actor: { uid: EVE, name: 'Eve' }, at: 1, title: 'Nuevo' });
+    await assertSucceeds(b.commit());
+  });
+
+  it('no se puede crear un grupo a nombre de otro', async () => {
+    await assertFails(setDoc(doc(db(EVE), 'groups/x'), group('x', [BOB])));
+  });
+
+  it('quien no es miembro no lo lee', async () => {
+    await assertFails(getDoc(doc(db(EVE), 'groups/shared')));
+    await assertSucceeds(getDoc(doc(db(BOB), 'groups/shared')));
+  });
+
+  it('un miembro edita el nombre', async () => {
+    await assertSucceeds(updateDoc(doc(db(BOB), 'groups/shared'), { name: 'Depto', updatedAt: 2 }));
+  });
+
+  it('un miembro no puede sacar a otro ni hacerse creador', async () => {
+    await assertFails(updateDoc(doc(db(BOB), 'groups/shared'), { memberUids: [BOB] }));
+    await assertFails(updateDoc(doc(db(BOB), 'groups/shared'), { memberUids: [BOB, OWNER] }));
+    await assertFails(updateDoc(doc(db(BOB), 'groups/shared'), { memberUids: [OWNER, BOB, EVE] }));
+  });
+
+  it('un miembro puede salirse él mismo', async () => {
+    await assertSucceeds(updateDoc(doc(db(BOB), 'groups/shared'), { memberUids: [OWNER], updatedAt: 3 }));
+  });
+
+  it('un grupo compartido no se borra; uno donde estás solo sí', async () => {
+    await assertFails(deleteDoc(doc(db(OWNER), 'groups/shared')));
+    await assertSucceeds(deleteDoc(doc(db(OWNER), 'groups/solo')));
+  });
+});
+
+describe('invitaciones', () => {
+  // Igual que FirebaseRepo.join: gasta el uso del link y se suma al grupo en la misma transacción.
+  const join = (uid: string, code: string) => {
+    const f = db(uid);
+    return runTransaction(f, async (tx) => {
+      const inv = doc(f, `groups/shared/invites/${code}`);
+      const snap = await tx.get(inv);
+      tx.update(inv, { usedBy: [...(snap.data()?.usedBy ?? []), uid] });
+      tx.update(doc(f, 'groups/shared'), { memberUids: arrayUnion(uid), [`joinedVia.${uid}`]: code, updatedAt: 9 });
+    });
+  };
+
+  it('con un link libre se entra y el link se gasta', async () => {
+    await assertSucceeds(join(EVE, 'CODE1'));
+    await assertSucceeds(getDoc(doc(db(EVE), 'groups/shared')));
+    await assertFails(join('uid-otro', 'CODE1'));
+  });
+
+  it('sin gastar un link no se puede entrar', async () => {
+    await assertFails(updateDoc(doc(db(EVE), 'groups/shared'), { memberUids: arrayUnion(EVE), 'joinedVia.uid-eve': 'NOEXISTE', updatedAt: 9 }));
+  });
+
+  it('solo el creador hace links para varios celulares', async () => {
+    const inv = (by: string, maxUses: number) => ({ id: 'C2', groupId: 'shared', createdBy: by, createdAt: 1, maxUses, usedBy: [] });
+    await assertFails(setDoc(doc(db(BOB), 'groups/shared/invites/C2'), inv(BOB, 3)));
+    await assertSucceeds(setDoc(doc(db(BOB), 'groups/shared/invites/C2'), inv(BOB, 1)));
+    await assertSucceeds(setDoc(doc(db(OWNER), 'groups/shared/invites/C3'), { ...inv(OWNER, 3), id: 'C3' }));
+    await assertFails(setDoc(doc(db(OWNER), 'groups/shared/invites/C4'), { ...inv(OWNER, 11), id: 'C4' }));
+  });
+});
+
+describe('gastos', () => {
+  it('un miembro carga un gasto firmado por él', async () => {
+    await assertSucceeds(setDoc(doc(db(OWNER), 'groups/shared/expenses/n1'), expense('n1', 'shared', OWNER)));
+  });
+
+  it('no se puede cargar a nombre de otro ni en otro grupo', async () => {
+    await assertFails(setDoc(doc(db(OWNER), 'groups/shared/expenses/n2'), expense('n2', 'shared', BOB)));
+    await assertFails(setDoc(doc(db(OWNER), 'groups/shared/expenses/n3'), expense('n3', 'solo', OWNER)));
+    await assertFails(setDoc(doc(db(EVE), 'groups/shared/expenses/n4'), expense('n4', 'shared', EVE)));
+  });
+
+  it('editar: el autor original no cambia y la edición va firmada', async () => {
+    const ref = doc(db(OWNER), 'groups/shared/expenses/e1');
+    await assertSucceeds(updateDoc(ref, { amount: 2000, updatedBy: { uid: OWNER, name: 'O' }, updatedAt: 6 }));
+    await assertFails(updateDoc(ref, { amount: 3000, updatedBy: { uid: BOB, name: 'B' }, updatedAt: 7 }));
+    await assertFails(updateDoc(ref, { createdBy: { uid: OWNER, name: 'O' }, updatedBy: { uid: OWNER, name: 'O' } }));
+  });
+
+  it('en un grupo compartido no se borra de verdad; en uno solo tuyo sí', async () => {
+    await assertFails(deleteDoc(doc(db(OWNER), 'groups/shared/expenses/e1')));
+    await assertSucceeds(deleteDoc(doc(db(OWNER), 'groups/solo/expenses/e2')));
+  });
+});
+
+describe('historial', () => {
+  it('no se edita ni se borra en un grupo compartido', async () => {
+    await assertFails(updateDoc(doc(db(BOB), 'groups/shared/activity/a1'), { title: 'otra cosa' }));
+    await assertFails(deleteDoc(doc(db(BOB), 'groups/shared/activity/a1')));
+    await assertSucceeds(deleteDoc(doc(db(OWNER), 'groups/solo/activity/a2')));
+  });
+
+  it('cada evento va firmado por quien lo hace', async () => {
+    const ev = (uid: string) => ({ id: 'n', groupId: 'shared', type: 'expense.created', actor: { uid, name: 'X' }, at: 9, title: 'T' });
+    await assertFails(setDoc(doc(db(OWNER), 'groups/shared/activity/n'), ev(BOB)));
+    await assertSucceeds(setDoc(doc(db(OWNER), 'groups/shared/activity/n'), ev(OWNER)));
+  });
+});

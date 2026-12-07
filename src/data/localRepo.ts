@@ -27,6 +27,7 @@ export interface Storage {
 
 export class LocalRepo implements Repo {
   readonly mode = 'local' as const;
+  readonly canUseGoogle = false;
   private listeners = new Set<() => void>();
   private channel: BroadcastChannel | null;
   private db: Db;
@@ -96,6 +97,19 @@ export class LocalRepo implements Repo {
     const s = this.readSession();
     if (!s) return;
     this.storage.setItem(SESSION_KEY, JSON.stringify({ ...s, name }));
+    this.emit();
+  }
+
+  async linkGoogle() {
+    /* sin servidor no hay cuentas de Google */
+  }
+
+  /** En modo local "la cuenta" son los datos de este navegador: se borra todo. */
+  async deleteAccount() {
+    this.db = { groups: {}, expenses: {}, activity: {}, invites: {} };
+    this.storage.removeItem(DB_KEY);
+    this.storage.removeItem(SESSION_KEY);
+    this.channel?.postMessage('changed');
     this.emit();
   }
 

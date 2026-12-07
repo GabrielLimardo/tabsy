@@ -6,3 +6,6 @@ dev-dist/
 *.log
 traspaso-*.md
 *.tsbuildinfo
+
+# Cache de deploy de Firebase Hosting
+.firebase/

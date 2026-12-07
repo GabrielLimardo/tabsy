@@ -43,7 +43,7 @@ export function InviteSheet({ group, onClose, justCreated }: { group: Group; onC
     }
   };
 
-  const share = () => run((url) => shareOrCopy(group.name, t('Sumate a "{name}" en Cuentas Claras', { name: group.name }), url));
+  const share = () => run((url) => shareOrCopy(group.name, t('Sumate a "{name}" en Tabsy', { name: group.name }), url));
   const copy = () => run((url) => copyText(url, t('Link de invitación copiado')));
   const another = () => {
     made.current.clear();

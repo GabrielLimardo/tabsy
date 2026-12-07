@@ -131,7 +131,7 @@ function GroupMenu({ group, expenses }: { group: Group; expenses: Expense[] }) {
       ]);
     }
     const csv = '﻿' + rows.map((r) => r.map(csvEscape).join(';')).join('\r\n');
-    const fileName = `${group.name.replace(/[^\w\- ]+/g, '').trim() || 'cuentas'}.csv`;
+    const fileName = `${group.name.replace(/[^\w\- ]+/g, '').trim() || 'tabsy'}.csv`;
     // En el APK la descarga por blob no anda: guardamos el archivo y abrimos "Compartir".
     if (isNative()) {
       void nativeShareFile(fileName, csv, group.name);

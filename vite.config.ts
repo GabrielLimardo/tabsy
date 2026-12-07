@@ -11,8 +11,8 @@ export default defineConfig(({ mode }) => ({
       registerType: 'autoUpdate',
       includeAssets: ['icon.svg', 'apple-touch-icon.png'],
       manifest: {
-        name: 'Cuentas Claras',
-        short_name: 'Cuentas',
+        name: 'Tabsy',
+        short_name: 'Tabsy',
         description: 'Gastos compartidos, desde el móvil o el navegador',
         lang: 'es',
         theme_color: '#0b0d12',

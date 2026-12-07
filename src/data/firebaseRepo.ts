@@ -1,19 +1,32 @@
 import { initializeApp, type FirebaseOptions } from 'firebase/app';
 import {
   GoogleAuthProvider,
+  deleteUser,
   getAuth,
+  indexedDBLocalPersistence,
+  initializeAuth,
+  linkWithPopup,
   onAuthStateChanged,
+  reauthenticateWithPopup,
+  signInAnonymously,
   signInWithPopup,
   signInWithRedirect,
   signOut,
   updateProfile,
+  type Auth,
+  type User,
 } from 'firebase/auth';
 import {
+  arrayRemove,
   arrayUnion,
   collection,
+  deleteDoc,
+  deleteField,
   doc,
   getDoc,
+  getDocs,
   getFirestore,
+  updateDoc,
   initializeFirestore,
   limit,
   onSnapshot,
@@ -27,12 +40,13 @@ import {
   writeBatch,
   type Firestore,
 } from 'firebase/firestore';
+import { isNative } from '../app/native';
 import type { ActivityEvent, Expense, Group, Invite } from '../domain/types';
 import { spendInvite, type Write } from './ops';
 import type { Repo, Session, Unsub } from './repo';
 
 /**
- * Backend en la nube (Firestore + Firebase Auth con Google).
+ * Backend en la nube (Firestore + Firebase Auth: sin login (anónimo) o con Google).
  * Estructura:
  *   groups/{groupId}                      ← Group (memberUids controla el acceso)
  *   groups/{groupId}/expenses/{expenseId} ← Expense
@@ -48,8 +62,10 @@ function clean<T extends object>(o: T): T {
 
 export class FirebaseRepo implements Repo {
   readonly mode = 'cloud' as const;
+  /** Dentro del APK el popup de Google no anda (haría falta login nativo): solo cuenta sin login. */
+  readonly canUseGoogle = !isNative();
   private db: Firestore;
-  private auth;
+  private auth: Auth;
 
   constructor(config: FirebaseOptions) {
     const app = initializeApp(config);
@@ -58,16 +74,39 @@ export class FirebaseRepo implements Repo {
     } catch {
       this.db = getFirestore(app);
     }
-    this.auth = getAuth(app);
+    // En el WebView de Android, getAuth() carga el iframe de popups/redirect que no se usa: initializeAuth sin él.
+    this.auth = isNative() ? initializeAuth(app, { persistence: indexedDBLocalPersistence }) : getAuth(app);
+  }
+
+  private toSession(u: User | null): Session | null {
+    if (!u) return null;
+    return { uid: u.uid, name: u.displayName || u.email?.split('@')[0] || 'Yo', email: u.email ?? undefined, anonymous: u.isAnonymous };
+  }
+
+  /** updateProfile no dispara onAuthStateChanged: avisamos a mano para que el nombre nuevo se vea al instante. */
+  private sessionListeners = new Set<(s: Session | null) => void>();
+  private emitSession() {
+    const s = this.toSession(this.auth.currentUser);
+    this.sessionListeners.forEach((cb) => cb(s));
   }
 
   watchSession(cb: (s: Session | null) => void): Unsub {
-    return onAuthStateChanged(this.auth, (u) =>
-      cb(u ? { uid: u.uid, name: u.displayName || u.email?.split('@')[0] || 'Yo', email: u.email ?? undefined } : null),
-    );
+    this.sessionListeners.add(cb);
+    const off = onAuthStateChanged(this.auth, (u) => cb(this.toSession(u)));
+    return () => {
+      this.sessionListeners.delete(cb);
+      off();
+    };
   }
 
-  async signIn() {
+  async signIn(name?: string) {
+    if (name?.trim()) {
+      // Sin cuenta: Firebase anónimo. Anda igual en la web y dentro del APK (no hay popup).
+      const { user } = await signInAnonymously(this.auth);
+      await updateProfile(user, { displayName: name.trim() });
+      this.emitSession();
+      return;
+    }
     const provider = new GoogleAuthProvider();
     try {
       await signInWithPopup(this.auth, provider);
@@ -84,7 +123,68 @@ export class FirebaseRepo implements Repo {
   }
 
   async rename(name: string) {
-    if (this.auth.currentUser) await updateProfile(this.auth.currentUser, { displayName: name });
+    if (!this.auth.currentUser) return;
+    await updateProfile(this.auth.currentUser, { displayName: name });
+    this.emitSession();
+  }
+
+  async linkGoogle() {
+    const u = this.auth.currentUser;
+    if (!u) return;
+    const name = u.displayName;
+    try {
+      await linkWithPopup(u, new GoogleAuthProvider());
+    } catch (e) {
+      const code = (e as { code?: string }).code ?? '';
+      if (code === 'auth/credential-already-in-use')
+        throw new Error('Esa cuenta de Google ya se usa en Tabsy. Cerrá sesión y entrá con Google (los grupos de esta cuenta sin login no pasan a esa).');
+      throw e;
+    }
+    // Conservamos el nombre que ya usaba en los grupos (link no lo pisa, pero por las dudas).
+    if (name && this.auth.currentUser) await updateProfile(this.auth.currentUser, { displayName: name });
+    this.emitSession();
+  }
+
+  async deleteAccount() {
+    const u = this.auth.currentUser;
+    if (!u) return;
+    const uid = u.uid;
+    const groups = await getDocs(query(collection(this.db, 'groups'), where('memberUids', 'array-contains', uid)));
+    for (const g of groups.docs) {
+      const group = g.data() as Group;
+      if (group.memberUids.length === 1) {
+        // Grupo solo mío: se borra entero (las reglas lo permiten únicamente si sos el único miembro).
+        for (const sub of ['expenses', 'activity', 'invites']) {
+          const docs = (await getDocs(collection(this.db, 'groups', g.id, sub))).docs;
+          for (let i = 0; i < docs.length; i += 400) {
+            const b = writeBatch(this.db);
+            docs.slice(i, i + 400).forEach((d) => b.delete(d.ref));
+            await b.commit();
+          }
+        }
+        await deleteDoc(g.ref);
+      } else {
+        // Grupo compartido: salgo yo; los gastos quedan porque son parte de las cuentas de los demás.
+        await updateDoc(g.ref, {
+          memberUids: arrayRemove(uid),
+          [`links.${uid}`]: deleteField(),
+          [`joinedVia.${uid}`]: deleteField(),
+          updatedAt: Date.now(),
+        });
+      }
+    }
+    try {
+      await deleteUser(u);
+    } catch (e) {
+      const code = (e as { code?: string }).code ?? '';
+      if (code === 'auth/requires-recent-login' && !u.isAnonymous) {
+        await reauthenticateWithPopup(u, new GoogleAuthProvider());
+        await deleteUser(u);
+      } else if (code === 'auth/requires-recent-login') {
+        // Cuenta anónima vieja: sus datos ya no están en ningún grupo; cerramos la sesión.
+        await signOut(this.auth);
+      } else throw e;
+    }
   }
 
   watchGroups(uid: string, cb: (groups: Group[]) => void): Unsub {

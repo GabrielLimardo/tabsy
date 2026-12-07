@@ -15,7 +15,7 @@ export function TopBar({ title, onBack, actions }: { title?: ReactNode; onBack?:
       ) : (
         <span className="brand">
           <img src="/icon.svg" alt="" width={26} height={26} />
-          {!title && ' Cuentas Claras'}
+          {!title && ' Tabsy'}
         </span>
       )}
       {title && <h1 className="topbar-title">{title}</h1>}

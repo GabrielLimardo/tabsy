@@ -1,4 +1,4 @@
-package app.cuentasclaras;
+package app.tabsy;
 
 import android.os.Bundle;
 import androidx.activity.EdgeToEdge;

@@ -2,8 +2,8 @@ import type { CapacitorConfig } from '@capacitor/cli';
 
 /** APK de Android: envuelve el mismo build web (dist/) en una app nativa. */
 const config: CapacitorConfig = {
-  appId: 'app.cuentasclaras',
-  appName: 'Cuentas Claras',
+  appId: 'app.tabsy',
+  appName: 'Tabsy',
   webDir: 'dist',
   backgroundColor: '#0b0d12',
   android: {

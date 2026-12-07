@@ -1,4 +1,6 @@
-# Cuentas Claras
+# Tabsy
+
+(Antes "Cuentas Claras". Paquete Android `app.tabsy`. Para publicar en Google Play: [docs/PUBLICAR.md](docs/PUBLICAR.md).)
 
 Gastos compartidos (estilo Tricount) que funcionan igual **en el navegador y en el móvil** (PWA instalable),
 con **historial de cada cambio**: quién agregó, editó o borró qué, cuándo, y el antes → después.
@@ -39,12 +41,12 @@ con **historial de cada cambio**: quién agregó, editó o borró qué, cuándo,
 | Modo | Cuándo | Qué pasa |
 |---|---|---|
 | **Local** | Sin `.env.local` | Todo queda en el `localStorage` de ese navegador. Útil para probar. |
-| **Nube (Firebase)** | Con `.env.local` | Login con Google, sincronización en vivo entre dispositivos, funciona sin conexión. |
+| **Nube (Firebase)** | Con `.env.local` | Entrar sin cuenta (anónimo, con un nombre) o con Google (solo web), sincronización en vivo, funciona sin conexión. "Vincular con Google" y "Borrar mi cuenta" en Perfil. |
 
 ### Activar la nube (una vez)
 
 1. En <https://console.firebase.google.com> creá un proyecto (o usá uno existente).
-2. **Authentication → Sign-in method →** activá **Google**.
+2. **Authentication → Sign-in method →** activá **Anónimo** y **Google**.
 3. **Firestore Database →** crear base de datos (modo producción).
 4. **Configuración del proyecto → Tus apps →** agregá una **app web** y copiá los valores a `.env.local`
    (partí de `.env.example`).
@@ -69,6 +71,7 @@ npm install
 npm run dev      # http://localhost:5173 (y la IP de la red local para abrirlo desde el móvil)
 npm test         # tests unitarios (saldos, reparto, liquidación, historial, backend local)
 npm run build    # chequeo de tipos + build de producción en dist/
+npm run test:rules  # firestore.rules contra el emulador (descarga el emulador la primera vez; necesita Java)
 ```
 
 > El `.npmrc` del proyecto fuerza `script-shell=cmd.exe` porque el `.npmrc` global de esta PC tiene `/bin/bash`,
@@ -81,6 +84,7 @@ Es la misma app web (`dist/`) dentro de un APK: una sola base de código. Difere
 
 ```powershell
 npm run apk      # build web modo android + cap sync + gradlew assembleDebug
+npm run aab      # AAB firmado para Google Play (necesita android\keystore.properties: scripts\crear-keystore.cmd)
 ```
 
 El APK queda en `android\app\build\outputs\apk\debug\app-debug.apk`. Requiere JDK 21 y el Android SDK
@@ -89,7 +93,9 @@ El APK queda en `android\app\build\outputs\apk\debug\app-debug.apk`. Requiere JD
 
 > Los links de invitación usan `VITE_PUBLIC_URL` (la web publicada, p. ej. `https://<tu-proyecto>.web.app/`) si existe;
 > dentro del APK `location.origin` es `https://localhost`, que no le sirve a otra persona.
-> Con Firebase, el login con Google por popup no anda dentro del APK: hará falta `@capacitor-firebase/authentication`.
+> Dentro del APK se entra sin cuenta (Firebase anónimo): el popup de Google no anda en el WebView.
+> Para tener Google también en el APK hará falta login nativo (`@capacitor-firebase/authentication`; a dic. 2026 su última versión
+> pide firebase 12 y Capacitor 8, así que hay que esperar la compatible con Capacitor 9 / firebase 13).
 
 ## Estructura
 

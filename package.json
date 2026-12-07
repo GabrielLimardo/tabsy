@@ -1,5 +1,5 @@
 {
-  "name": "cuentas-claras",
+  "name": "tabsy",
   "private": true,
   "version": "0.1.0",
   "type": "module",
@@ -10,13 +10,17 @@
     "test": "vitest run",
     "typecheck": "tsc -b",
     "build:android": "tsc -b && vite build --mode android && cap sync android",
-    "apk": "npm run build:android && call scripts\\apk.cmd"
+    "apk": "npm run build:android && call scripts\\apk.cmd",
+    "test:rules": "call scripts\\rules-test.cmd",
+    "aab": "npm run build:android && call scripts\\aab.cmd"
   },
   "devDependencies": {
     "@capacitor/cli": "^9.1.0",
+    "@firebase/rules-unit-testing": "^6.0.0",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
+    "firebase-tools": "^15.38.1",
     "typescript": "^7.0.2",
     "vite": "^8.4.1",
     "vite-plugin-pwa": "^2.0.0",
