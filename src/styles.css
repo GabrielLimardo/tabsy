@@ -270,3 +270,6 @@ a.card:hover { background: var(--surface-2); }
 .install-icon { font-size: 1.8rem; }
 .lang-compact { align-self: flex-end; display: flex; align-items: center; gap: 6px; color: var(--muted); }
 .lang-compact select, .field select { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; }
+
+/* Misma altura para select y fecha en una fila (en Android el campo de fecha era más alto y desalineaba las etiquetas). */
+.row .field select, .row .field input[type='date'] { height: 50px; padding-top: 0; padding-bottom: 0; }

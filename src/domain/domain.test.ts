@@ -272,6 +272,11 @@ describe('estadísticas', () => {
       { id: 'i', amount: 1000 },
     ]);
   });
+  it('los gastos viejos en "Otros" se clasifican por el título', () => {
+    const s = spendingStats([exp({ title: 'Super', category: '🧾', amount: 2500, date: '2026-12-07', payers: { g: 2500 }, split: { g: 1 } })], { to: today });
+    expect(s.byCategory).toEqual([{ emoji: '🛒', amount: 2500, count: 1 }]);
+    expect(s.top[0].category).toBe('🛒');
+  });
   it('solo mi parte y por mes', () => {
     const s = spendingStats(list, { to: today, me: 'i' });
     expect(s.total).toBe(2000);

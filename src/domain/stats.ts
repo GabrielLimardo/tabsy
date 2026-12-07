@@ -1,5 +1,5 @@
 import { shareOf } from './balances';
-import { normalize } from './categories';
+import { OTHER, guessCategory, normalize } from './categories';
 import type { Cents, Expense } from './types';
 
 export type Period = 'month' | 'lastMonth' | 'year' | 'all';
@@ -47,13 +47,15 @@ export function spendingStats(expenses: Expense[], opts: { from?: string; to: st
   for (const e of inRange) {
     const v = value(e);
     total += v;
-    const c = cats.get(e.category) ?? { amount: 0, count: 0 };
+    // Gastos cargados como "Otros" (p. ej. antes de la categoría automática): se adivina por el título.
+    const category = e.category === OTHER ? (guessCategory(e.title) ?? OTHER) : e.category;
+    const c = cats.get(category) ?? { amount: 0, count: 0 };
     c.amount += v;
     c.count++;
-    cats.set(e.category, c);
+    cats.set(category, c);
     if (!me) for (const [id, paid] of Object.entries(e.payers)) payers.set(id, (payers.get(id) ?? 0) + paid);
     const key = normalize(e.title) || e.category;
-    const tt = titles.get(key) ?? { title: e.title, category: e.category, amount: 0, count: 0 };
+    const tt = titles.get(key) ?? { title: e.title, category, amount: 0, count: 0 };
     tt.amount += v;
     tt.count++;
     titles.set(key, tt);
