@@ -128,7 +128,8 @@ a.card:hover { background: var(--surface-2); }
 
 .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: 8px; text-align: center; padding: 6px 0; }
 .stats .money { font-size: 1.1rem; }
-.day { color: var(--muted); font-size: 0.85rem; font-weight: 600; margin: 10px 2px 2px; text-transform: capitalize; }
+.day { color: var(--muted); font-size: 0.85rem; font-weight: 600; margin: 10px 2px 2px; }
+.day::first-letter { text-transform: uppercase; }
 
 .expense-row .cat { font-size: 1.6rem; width: 42px; height: 42px; display: grid; place-items: center; background: var(--surface-2); border-radius: 12px; flex-shrink: 0; }
 .expense-row .title { font-weight: 600; }
