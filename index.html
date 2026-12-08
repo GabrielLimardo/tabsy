@@ -25,6 +25,10 @@
   .shots img { width: 100%; border-radius: 12px; border: 1px solid var(--line); }
   .note { color: var(--muted); font-size: 14px; }
   .pill { display: inline-block; border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; margin: 4px 6px 0 0; color: var(--fg); background: var(--bg2); text-decoration: none; }
+  .dl { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin: 20px 0 4px; }
+  .btn { display: inline-block; background: var(--accent); color: #fff; font-weight: 600; text-decoration: none; border-radius: 12px; padding: 12px 22px; font-size: 17px; }
+  .btn.alt { background: var(--bg2); color: var(--fg); border: 1px solid var(--line); }
+  ol.steps li { margin-bottom: 6px; }
   a { color: var(--accent); }
   footer { border-top: 1px solid var(--line); margin-top: 48px; padding-top: 16px; color: var(--muted); font-size: 14px; }
 </style>
@@ -45,6 +49,13 @@
     </div>
   </div>
 
+
+  <div class="dl" id="descargar">
+    <a class="btn" href="https://github.com/GabrielLimardo/tabsy/releases/latest/download/Tabsy.apk">⬇ Descargar para Android (APK)</a>
+    <a class="btn alt" href="https://github.com/GabrielLimardo/tabsy/releases">Todas las versiones</a>
+  </div>
+  <p class="note">Descarga directa, gratis. Pronto también en Google Play.</p>
+
   <img class="banner" src="img/grafico-destacado.png" alt="Tabsy: gastos compartidos sin discusiones">
 
   <p>Tabsy anota los gastos de tu grupo (la casa, un viaje, una cena, tu pareja) y te dice quién le debe a quién,
@@ -62,8 +73,28 @@
     <li><b>Estadísticas</b><span>En qué se va la plata: por categoría, por mes y quién pagó.</span></li>
     <li><b>Grupos “solo yo”</b><span>Para llevar tus propios gastos, sin saldos ni deudas.</span></li>
     <li><b>Sin conexión</b><span>Funciona sin internet y se sincroniza al volver.</span></li>
+    <li><b>Lector de tickets</b><span>Escaneá el ticket y separa los productos. Funciona sin internet y es opcional.</span></li>
+    <li><b>Exportar</b><span>Resumen del viaje en PDF o Excel (CSV), y copia de seguridad de tus datos.</span></li>
+    <li><b>Gastos fijos y presupuesto</b><span>El alquiler se carga solo cada mes, y ves cuánto queda del presupuesto.</span></li>
     <li><b>6 idiomas</b><span>Español, inglés, italiano, francés, alemán y portugués. Exporta a CSV.</span></li>
   </ul>
+
+  <h2>Cómo instalarla</h2>
+  <ol class="steps">
+    <li>Tocá <b>Descargar para Android</b> desde el celular.</li>
+    <li>Abrí el archivo <code>Tabsy.apk</code> que se descargó.</li>
+    <li>Si Android lo pide, permití instalar apps de esta fuente (Chrome o Archivos) y tocá <b>Instalar</b>.</li>
+    <li>Para actualizar, descargá la versión nueva e instalala encima: no perdés nada.</li>
+  </ol>
+
+  <h2>Cómo se usa</h2>
+  <ol class="steps">
+    <li><b>Poné tu nombre</b> y creá un grupo (la casa, un viaje, una cena). Elegí emoji, color y moneda.</li>
+    <li><b>Invitá</b> con un link o un QR. Cada uno entra desde su celular y elige quién es en el grupo.</li>
+    <li><b>Cargá los gastos</b>: quién pagó, cuánto y entre quiénes. Podés repartir en partes iguales, por partes, por importes, por porcentaje o por días.</li>
+    <li>En <b>Saldos</b> ves quién le debe a quién, con el mínimo de pagos. Mandá un recordatorio por WhatsApp y registrá el pago cuando se salde.</li>
+    <li>En <b>Actividad</b> queda cada cambio, con el antes y el después. Si borraste algo por error, tocá Deshacer.</li>
+  </ol>
 
   <h2>Capturas</h2>
   <div class="shots" id="shots"></div>
@@ -94,7 +125,7 @@
     const box = document.getElementById("shots");
     for (const src of list) {
       const img = document.createElement("img");
-      img.src = src; img.alt = "Captura de Tabsy"; img.loading = "lazy";
+      img.src = src; img.alt = "Captura de Tabsy"; img.decoding = "async"; img.loading = "lazy";
       box.appendChild(img);
     }
     document.getElementById("shots-note").remove();
