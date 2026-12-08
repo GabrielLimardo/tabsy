@@ -53,6 +53,8 @@ function Form({ group, expenses, editing, template }: { group: Group; expenses: 
   const [title, setTitle] = useState(template?.title ?? '');
   // '' = sin elegir: si la categoría no es obligatoria se adivina por el título.
   const [category, setCategory] = useState(template?.category ?? '');
+  /** Un ref por fila de reparto, para devolver el foco al campo tras tocar "+". */
+  const weightInputs = useRef<Record<string, HTMLInputElement | null>>({});
   const [amountText, setAmountText] = useState(template ? centsToText(template.originalAmount ?? template.amount) : '');
   // Moneda en la que se pagó (por defecto la del grupo) y a cuánto se cambió.
   const [currency, setCurrency] = useState(template?.currency ?? group.currency);
@@ -665,6 +667,9 @@ function Form({ group, expenses, editing, template }: { group: Group; expenses: 
                     </label>
                     {splitMode !== 'equal' && included[m.id] && (
                       <input
+                        ref={(el) => {
+                          weightInputs.current[m.id] = el;
+                        }}
                         className={`weight ${auto ? 'auto' : ''}`}
                         inputMode="decimal"
                         placeholder={splitMode === 'shares' ? '1' : splitMode === 'days' ? t('días') : splitMode === 'percent' ? '%' : '0,00'}
@@ -675,6 +680,25 @@ function Form({ group, expenses, editing, template }: { group: Group; expenses: 
                           setTouched({ ...touched, [m.id]: e.target.value.trim() !== '' });
                         }}
                       />
+                    )}
+                    {/* El teclado numérico del teléfono no trae "+": este botón lo pone, igual que en el importe de arriba. */}
+                    {splitMode === 'amounts' && included[m.id] && (
+                      <button
+                        type="button"
+                        className="plus-btn small"
+                        aria-label={t('Sumar otra parte')}
+                        title={t('Sumar otra parte')}
+                        onClick={() => {
+                          const base = (weights[m.id] ?? (auto ? centsToText(effective[m.id] ?? 0) : '')).trim();
+                          if (base) {
+                            setWeights({ ...weights, [m.id]: `${base} + ` });
+                            setTouched({ ...touched, [m.id]: true });
+                          }
+                          weightInputs.current[m.id]?.focus();
+                        }}
+                      >
+                        +
+                      </button>
                     )}
                     <span className="muted share">{preview[m.id] ? formatMoney(preview[m.id], group.currency) : '—'}</span>
                   </div>
