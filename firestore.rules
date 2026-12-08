@@ -35,18 +35,28 @@ service cloud.firestore {
       }
 
       // Un miembro edita el grupo, pero no la lista de cuentas con acceso: ni sacar a otros ni cambiar
-      // quién lo creó (memberUids[0]). Lo único permitido es salirse uno mismo (al borrar la cuenta).
-      // El owner puede programar la eliminación (deleteAt).
+      // quién lo creó (memberUids[0]). Lo único permitido es salirse uno mismo.
       function isMemberEdit() {
         let before = resource.data.memberUids;
         let after = request.resource.data.memberUids;
-        let isOwner = resource.data.memberUids[0] == request.auth.uid;
-        let deleteAtChanged = request.resource.data.get('deleteAt', null) != resource.data.get('deleteAt', null);
         return isMember()
           && request.resource.data.id == resource.data.id
           && request.resource.data.createdAt == resource.data.createdAt
           && (after == before || after == before.removeAll([request.auth.uid]))
-          && (!deleteAtChanged || isOwner);
+          && ownVoteOnly();
+      }
+
+      // Borrar un grupo compartido lo tienen que aceptar todas las cuentas (deleteVotes).
+      // Cada una pone o saca la suya y nada más: nadie acepta en nombre de otro.
+      function ownVoteOnly() {
+        let before = resource.data.get('deleteVotes', []).toSet();
+        let after = request.resource.data.get('deleteVotes', []).toSet();
+        return after.difference(before).hasOnly([request.auth.uid])
+          && before.difference(after).hasOnly([request.auth.uid]);
+      }
+
+      function allAgreedToDelete() {
+        return resource.data.memberUids.toSet().difference(resource.data.get('deleteVotes', []).toSet()).size() == 0;
       }
 
       allow create: if signedIn()
@@ -54,12 +64,17 @@ service cloud.firestore {
         && request.resource.data.id == groupId;
       allow read: if isMember();
       allow update: if isMemberEdit() || isSelfJoin();
-      // Los grupos compartidos se archivan, no se borran. Uno donde quedás solo se borra al borrar tu cuenta.
-      allow delete: if isMember() && resource.data.memberUids == [request.auth.uid];
+      // Un grupo se borra si sos la única cuenta, o si todas las cuentas aceptaron borrarlo.
+      allow delete: if isMember() && (resource.data.memberUids == [request.auth.uid] || allAgreedToDelete());
 
       function parent() { return get(/databases/$(database)/documents/groups/$(groupId)).data; }
       function memberOfParent() { return signedIn() && request.auth.uid in parent().memberUids; }
       function soleMemberOfParent() { return signedIn() && parent().memberUids == [request.auth.uid]; }
+      /** Se puede vaciar el grupo: o sos la única cuenta, o todas aceptaron borrarlo. */
+      function canPurgeParent() {
+        return soleMemberOfParent()
+          || (memberOfParent() && parent().memberUids.toSet().difference(parent().get('deleteVotes', []).toSet()).size() == 0);
+      }
 
       // Quién creó un gasto no se puede reescribir, y cada cambio va firmado por quien lo hace.
       match /expenses/{expenseId} {
@@ -76,7 +91,7 @@ service cloud.firestore {
           && request.resource.data.createdAt == resource.data.createdAt
           && request.resource.data.updatedBy.uid == request.auth.uid;
         // Borrado lógico (deleted: true) para poder deshacer; borrar de verdad solo al borrar tu grupo "solo yo".
-        allow delete: if soleMemberOfParent();
+        allow delete: if canPurgeParent();
       }
 
       // Links de invitación. El código (24 caracteres aleatorios) es el secreto: quien lo tiene puede
@@ -111,7 +126,7 @@ service cloud.firestore {
           && request.resource.data.data is string
           && request.resource.data.data.size() <= 800000;
         allow update: if false;
-        allow delete: if soleMemberOfParent();
+        allow delete: if canPurgeParent();
       }
 
       // El historial es de solo agregar: nadie puede reescribirlo ni borrarlo
@@ -124,7 +139,7 @@ service cloud.firestore {
           && request.resource.data.actor.uid == request.auth.uid
           && request.resource.data.groupId == groupId;
         allow update: if false;
-        allow delete: if soleMemberOfParent();
+        allow delete: if canPurgeParent();
       }
     }
   }

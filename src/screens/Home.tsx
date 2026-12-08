@@ -4,7 +4,7 @@ import { suggestedGroup } from '../app/lastGroup';
 import { AdSlot } from '../app/monetization';
 import { isUnseen, useSeen } from '../app/seen';
 import { useExpenses, useGroups, useSession, useStore } from '../app/store';
-import { actorFor, editGroup, isGroupOwner, scheduleDelete } from '../data/ops';
+import { actorFor, deleteVotesMissing, editGroup, everyoneAgreedToDelete, unvoteDelete, voteDelete } from '../data/ops';
 import { computeBalances } from '../domain/balances';
 import { timeAgo, todayIso } from '../domain/text';
 import { t } from '../i18n/i18n';
@@ -14,6 +14,7 @@ import { BottomNav, Empty, Loading, Money, TopBar, toast } from '../ui/ui';
 import { PeopleCard } from '../ui/PeopleCard';
 import { createDemoGroup } from '../app/demoGroup';
 import { JoinSheet } from '../ui/JoinSheet';
+import { cancelGroupDelete, scheduleGroupDelete, usePendingDeletes } from '../app/pendingDelete';
 
 const GROUP_ORDER_KEY = 'cc:group-order';
 /** Separación entre filas de `.list` (hace falta para calcular el arrastre). */
@@ -289,7 +290,7 @@ function GroupRow({
   const unseen = isUnseen(group.lastActivity, seenAt, uid);
   const solo = group.members.length === 1;
   const last = group.lastActivity;
-  const daysUntilDelete = group.deleteAt ? Math.ceil((group.deleteAt - Date.now()) / (24 * 60 * 60 * 1000)) : null;
+  const missingVotes = group.deleteVotes?.length ? deleteVotesMissing(group) : 0;
 
   return (
     <li className={gestures ? 'swipe-row' : undefined}>
@@ -309,7 +310,7 @@ function GroupRow({
           <div className="group-name">
             {group.name}
             {unseen && <span className="dot" aria-label={t('Cambios nuevos')} />}
-            {daysUntilDelete !== null && <span className="badge warn" title={t('Se elimina en {d} días', { d: daysUntilDelete })}>{t('Se elimina en {d}d', { d: daysUntilDelete })}</span>}
+            {missingVotes > 0 && <span className="badge warn">{t('faltan {n} por confirmar', { n: missingVotes })}</span>}
           </div>
           {last && (
             <div className="sub">
@@ -348,13 +349,16 @@ export function Home() {
   /** Grupos que ya se fueron de la lista por un gesto, antes de que vuelva la escritura. */
   const [swept, setSwept] = useState<string[]>([]);
   const listRef = useRef<HTMLUListElement | null>(null);
+  const pending = usePendingDeletes();
+  /** Purgas ya lanzadas, para no mandarlas dos veces mientras llega el cambio. */
+  const purging = useRef(new Set<string>());
 
   const inst = useInstall();
   const [hideInstall, setHideInstall] = useState(() => localStorage.getItem('cc:hideInstall') === '1');
   const onBalance = useCallback((id: string, v: Cents) => setBalances((b) => (b[id] === v ? b : { ...b, [id]: v })), []);
   const activeGroups = useMemo(
-    () => (groups ?? []).filter((g) => !g.archived && !swept.includes(g.id)),
-    [groups, swept],
+    () => (groups ?? []).filter((g) => !g.archived && !swept.includes(g.id) && !pending.includes(g.id)),
+    [groups, swept, pending],
   );
   const { sortedGroups, reorder } = useGroupOrder(activeGroups);
   const visible = useMemo(
@@ -377,18 +381,66 @@ export function Home() {
     });
   }, [repo, session.uid, session.name]);
 
-  const deleteGroup = useCallback(async (group: Group) => {
-    const actor = actorFor(group, session.uid, session.name);
-    const archiveR = editGroup(group, { name: group.name, emoji: group.emoji, members: group.members, archived: true }, actor);
-    if (archiveR) await repo.patchGroup(group.id, archiveR.groupPatch, archiveR.event);
-    if (isGroupOwner(group, session.uid)) {
-      const deleteR = scheduleDelete(group, session.uid);
-      if (deleteR) await repo.patchGroup(group.id, deleteR.groupPatch, deleteR.event);
-      toast(t('Se elimina en 5 días'));
-    } else {
-      toast(t('Grupo archivado'));
+  /**
+   * Borrar un grupo. Si sos la única cuenta se borra, con unos segundos de gracia para deshacer.
+   * Si lo comparten varios no se puede borrar por tu cuenta: queda archivado hasta que lo acepten
+   * todos, y ahí se borra entero.
+   */
+  const deleteGroup = useCallback((group: Group) => {
+    const unsweep = () => setSwept((x) => x.filter((id) => id !== group.id));
+
+    if (group.memberUids.length === 1) {
+      scheduleGroupDelete(
+        group.id,
+        () => repo.removeGroups([group.id], session.uid),
+        () => {
+          unsweep();
+          toast(t('No se pudo borrar. Probá de nuevo.'));
+        },
+      );
+      toast(t('Grupo borrado'), {
+        label: t('Deshacer'),
+        run: () => {
+          cancelGroupDelete(group.id);
+          unsweep();
+        },
+      });
+      return;
     }
-  }, [repo, session.uid, session.name]);
+
+    void (async () => {
+      const r = voteDelete(group, session.uid);
+      if (!r) return unsweep();
+      try {
+        await repo.patchGroup(group.id, r.groupPatch, r.event);
+      } catch (e) {
+        console.warn(e);
+        unsweep();
+        return toast(t('No se pudo borrar. Probá de nuevo.'));
+      }
+      const voted = { ...group, deleteVotes: r.groupPatch.deleteVotes, archived: true };
+      const missing = deleteVotesMissing(voted);
+      toast(missing ? t('Queda en archivados: faltan {n} por confirmar', { n: missing }) : t('Grupo borrado'), {
+        label: t('Deshacer'),
+        run: async () => {
+          const u = unvoteDelete(voted, session.uid);
+          if (u) await repo.patchGroup(group.id, u.groupPatch, u.event);
+          unsweep();
+        },
+      });
+    })();
+  }, [repo, session.uid]);
+
+  /** Cuando ya aceptaron todos, el primero que lo ve lo borra de verdad. */
+  useEffect(() => {
+    const ready = (groups ?? []).filter((g) => everyoneAgreedToDelete(g) && !purging.current.has(g.id));
+    if (!ready.length) return;
+    for (const g of ready) purging.current.add(g.id);
+    void repo.removeGroups(ready.map((g) => g.id), session.uid).catch((e) => {
+      console.warn(e);
+      for (const g of ready) purging.current.delete(g.id);
+    });
+  }, [groups, repo, session.uid]);
 
   /**
    * Limpieza de los archivados: los grupos donde quedó sola esta cuenta se borran de verdad,
@@ -427,7 +479,7 @@ export function Home() {
 
   const quick = suggestedGroup(groups);
   const makeDemo = async () => go(`/g/${await createDemoGroup(repo, session)}?tab=balances`);
-  const archived = groups.filter((g) => g.archived);
+  const archived = groups.filter((g) => g.archived && !pending.includes(g.id));
 
   // Totales por moneda (no se mezclan euros con dólares).
   const totals = new Map<string, { owed: Cents; owe: Cents }>();

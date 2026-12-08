@@ -541,3 +541,8 @@ img.avatar { display: inline-block; }
 .invite-code { display: flex; align-items: center; gap: 8px; }
 .invite-code code { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 0.8rem; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; }
 .pin-code { letter-spacing: 0.25em; font-size: 1.1rem !important; font-weight: 700; }
+
+/* Aviso de "borrar este grupo entre todos" dentro del grupo. */
+.delete-vote { border-color: color-mix(in srgb, var(--neg) 45%, var(--line)); }
+.delete-vote h3 { margin: 0 0 4px; }
+.delete-vote p { margin: 0 0 10px; }

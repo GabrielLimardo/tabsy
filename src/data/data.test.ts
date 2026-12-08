@@ -6,12 +6,16 @@ import {
   createExpense,
   createGroup,
   createInvite,
+  deleteVotesMissing,
   editGroup,
+  everyoneAgreedToDelete,
   isGroupOwner,
   linkEvent,
   setExpenseDeleted,
   spendInvite,
+  unvoteDelete,
   updateExpense,
+  voteDelete,
   type ExpenseDraft,
 } from './ops';
 import { type ActivityEvent, type Expense, type Group } from '../domain/types';
@@ -135,6 +139,65 @@ describe('LocalRepo', () => {
     const [g] = await next<Group[]>((cb) => repo.watchGroups(imman.uid, cb));
     expect(g.memberUids).toEqual([gabo.uid, imman.uid]);
     expect(g.joinedVia).toEqual({ [imman.uid]: invite.id });
+  });
+
+  describe('borrar entre todos', () => {
+    const shared = () => {
+      const { group } = newGroup();
+      return { ...group, memberUids: [gabo.uid, imman.uid] };
+    };
+
+    it('mientras falte alguien el grupo queda archivado y no se borra', () => {
+      const g = shared();
+      const r = voteDelete(g, gabo.uid)!;
+      expect(r.groupPatch.deleteVotes).toEqual([gabo.uid]);
+      expect(r.groupPatch.archived).toBe(true);
+      const after = { ...g, ...r.groupPatch };
+      expect(deleteVotesMissing(after)).toBe(1);
+      expect(everyoneAgreedToDelete(after)).toBe(false);
+    });
+
+    it('cuando aceptan todas las cuentas, el grupo se puede borrar', () => {
+      const g = shared();
+      const one = { ...g, ...voteDelete(g, gabo.uid)!.groupPatch };
+      const both = { ...one, ...voteDelete(one, imman.uid)!.groupPatch };
+      expect(deleteVotesMissing(both)).toBe(0);
+      expect(everyoneAgreedToDelete(both)).toBe(true);
+    });
+
+    it('aceptar dos veces no suma, y arrepentirse desarchiva', () => {
+      const g = shared();
+      const one = { ...g, ...voteDelete(g, gabo.uid)!.groupPatch };
+      expect(voteDelete(one, gabo.uid)).toBeNull();
+      const undone = { ...one, ...unvoteDelete(one, gabo.uid)!.groupPatch };
+      expect(undone.deleteVotes).toEqual([]);
+      expect(undone.archived).toBe(false);
+      expect(everyoneAgreedToDelete(undone)).toBe(false);
+      expect(unvoteDelete(undone, gabo.uid)).toBeNull();
+    });
+
+    it('quien no es del grupo no puede aceptar, y un grupo sin cuentas no se borra solo', () => {
+      expect(voteDelete(shared(), 'uid-ajeno')).toBeNull();
+      expect(everyoneAgreedToDelete({ ...shared(), memberUids: [], deleteVotes: [] })).toBe(false);
+    });
+
+    it('el repo borra el grupo entero cuando lo aceptaron todos', async () => {
+      const repo = new LocalRepo(new MemoryStorage());
+      const { group, event } = newGroup();
+      await repo.addGroup(group, event);
+      const invite = createInvite(group, gabo.uid);
+      await repo.createInvite(invite);
+      await repo.join(group.id, invite.id, imman.uid);
+      const [g] = await next<Group[]>((cb) => repo.watchGroups(gabo.uid, cb));
+      const one = voteDelete(g, gabo.uid)!;
+      await repo.patchGroup(g.id, one.groupPatch, one.event);
+      const two = voteDelete({ ...g, ...one.groupPatch }, imman.uid)!;
+      await repo.patchGroup(g.id, two.groupPatch, two.event);
+      await repo.removeGroups([g.id], gabo.uid);
+      // Se fue para los dos, no solo para quien lo borró.
+      expect(await next<Group[]>((cb) => repo.watchGroups(gabo.uid, cb))).toHaveLength(0);
+      expect(await next<Group[]>((cb) => repo.watchGroups(imman.uid, cb))).toHaveLength(0);
+    });
   });
 
   describe('links de invitación', () => {

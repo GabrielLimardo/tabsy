@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { track } from '../app/analytics';
-import { actorFor, createExpense, editGroup, isGroupOwner, leaveGroup, scheduleDelete, cancelDelete, linkEvent, materializeRecurring, setExpenseDeleted } from '../data/ops';
+import { actorFor, createExpense, deleteVotesMissing, editGroup, leaveGroup, linkEvent, materializeRecurring, setExpenseDeleted, unvoteDelete, voteDelete } from '../data/ops';
 import { go, groupUrl, type Route } from '../app/router';
 import { exportCsv, exportPdf } from '../app/exportTrip';
 import { markSeen } from '../app/seen';
@@ -82,6 +82,7 @@ export function GroupView({ id, route }: { id: string; route: Route }) {
           {group.archived && <span className="badge">{t('archivado')}</span>}
           {solo && <span className="badge">{t('solo yo')}</span>}
         </div>
+        {(group.deleteVotes?.length ?? 0) > 0 && <DeleteVote group={group} />}
         {!me && !solo && <WhoAmI group={group} />}
         {invite && !solo && <InviteSheet group={group} justCreated={invite === 'new'} onClose={() => go(`/g/${id}`, true)} />}
         <Segmented<Tab>
@@ -113,6 +114,51 @@ export function GroupView({ id, route }: { id: string; route: Route }) {
  * (la misma persona con dos teléfonos, o alguien que se equivocó): las dos cuentas comparten saldo.
  * Agregar nombres nuevos es cosa del grupo, en "Editar grupo"; acá solo se elige.
  */
+/**
+ * Un grupo compartido se borra solo si lo aceptan todas las cuentas. Mientras falte alguna queda
+ * archivado y acá se ve quién falta, con el botón para aceptar o para arrepentirse.
+ */
+function DeleteVote({ group }: { group: Group }) {
+  const { repo } = useStore();
+  const session = useSession();
+  const [busy, setBusy] = useState(false);
+  const missing = deleteVotesMissing(group);
+  const iVoted = (group.deleteVotes ?? []).includes(session.uid);
+
+  const run = async (make: () => ReturnType<typeof voteDelete>) => {
+    setBusy(true);
+    try {
+      const r = make();
+      if (r) await repo.patchGroup(group.id, r.groupPatch, r.event);
+    } catch (e) {
+      console.warn(e);
+      toast(t('No se pudo borrar. Probá de nuevo.'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <section className="card delete-vote">
+      <h3>🗑 {t('Borrar este grupo')}</h3>
+      <p className="muted small">
+        {missing === 1
+          ? t('Falta 1 persona por confirmar. Cuando confirmen todas, el grupo y sus gastos se borran para siempre.')
+          : t('Faltan {n} personas por confirmar. Cuando confirmen todas, el grupo y sus gastos se borran para siempre.', { n: missing })}
+      </p>
+      {iVoted ? (
+        <button className="btn ghost wide" disabled={busy} onClick={() => void run(() => unvoteDelete(group, session.uid))}>
+          {t('No, dejarlo')}
+        </button>
+      ) : (
+        <button className="btn danger wide" disabled={busy} onClick={() => void run(() => voteDelete(group, session.uid))}>
+          {t('Confirmar que se borre')}
+        </button>
+      )}
+    </section>
+  );
+}
+
 function WhoAmI({ group }: { group: Group }) {
   const { repo } = useStore();
   const session = useSession();
@@ -159,13 +205,31 @@ function GroupMenu({ group, expenses }: { group: Group; expenses: Expense[] }) {
     }
   };
 
-  const toggleDelete = async () => {
-    if (!isGroupOwner(group, session.uid)) return;
-    const r = group.deleteAt ? cancelDelete(group, session.uid) : scheduleDelete(group, session.uid);
-    if (r) {
-      await repo.patchGroup(group.id, r.groupPatch, r.event);
-      toast(group.deleteAt ? t('Cancelado. El grupo sigue aquí.') : t('Se elimina en 5 días.'));
+  /** Grupo de una sola cuenta: se borra y listo. */
+  const removeForever = async () => {
+    try {
+      await repo.removeGroups([group.id], session.uid);
+      go('/', true);
+      toast(t('Grupo borrado'));
+    } catch (e) {
+      console.warn(e);
+      toast(t('No se pudo borrar. Probá de nuevo.'));
     }
+  };
+
+  /** Grupo compartido: lo tienen que aceptar todos. Queda archivado mientras falte alguno. */
+  const askDelete = async () => {
+    const r = voteDelete(group, session.uid);
+    if (!r) return;
+    try {
+      await repo.patchGroup(group.id, r.groupPatch, r.event);
+    } catch (e) {
+      console.warn(e);
+      return toast(t('No se pudo borrar. Probá de nuevo.'));
+    }
+    const missing = deleteVotesMissing({ ...group, deleteVotes: r.groupPatch.deleteVotes });
+    go('/', true);
+    toast(missing ? t('Queda en archivados: faltan {n} por confirmar', { n: missing }) : t('Grupo borrado'));
   };
 
   const items: [string, () => void][] = [
@@ -176,10 +240,12 @@ function GroupMenu({ group, expenses }: { group: Group; expenses: Expense[] }) {
     [t('Resumen en PDF'), run(() => exportPdf(group, expenses))],
     [t('Exportar a Excel'), run(() => exportCsv(group, expenses))],
     [group.archived ? t('Desarchivar') : t('Archivar'), toggleArchive],
-    ...(isGroupOwner(group, session.uid) && !group.archived
-      ? ([[group.deleteAt ? t('Cancelar eliminación') : t('Programar eliminación'), toggleDelete]] as [string, () => void][])
-      : []),
-    [t('Salir del grupo'), leave],
+    ...(group.memberUids.length === 1
+      ? ([[t('Eliminar grupo'), removeForever]] as [string, () => void][])
+      : ([
+          [t('Eliminar para todos'), askDelete],
+          [t('Salir del grupo'), leave],
+        ] as [string, () => void][])),
   ];
   return (
     <div className="menu-wrap">

@@ -251,7 +251,7 @@ export function spendInvite(invite: Invite | null | undefined, groupId: string, 
 
 // ── Salir del grupo / Eliminar grupo ────────────────────────────────────
 
-/** Salir de un grupo (elimina el uid de memberUids). Si era el último miembro, programa la eliminación a 5 días. */
+/** Salir de un grupo (elimina el uid de memberUids). */
 export function leaveGroup(group: Group, uid: string, now = Date.now()): { groupPatch: Partial<Group>; event: ActivityEvent } | null {
   if (!group.memberUids.includes(uid)) return null;
   const remaining = group.memberUids.filter((id) => id !== uid);
@@ -262,31 +262,51 @@ export function leaveGroup(group: Group, uid: string, now = Date.now()): { group
     groupPatch: {
       memberUids: remaining,
       links: isLast ? {} : Object.fromEntries(Object.entries(group.links).filter(([u]) => u !== uid)),
-      ...(isLast ? { deleteAt: now + 5 * 24 * 60 * 60 * 1000 } : {}),
       updatedAt: now,
     },
     event: ev,
   };
 }
 
-/** Admin del grupo programa la eliminación (5 días = 432000000 ms). */
-export function scheduleDelete(group: Group, uid: string, now = Date.now()): { groupPatch: Partial<Group>; event: ActivityEvent } | null {
-  if (!isGroupOwner(group, uid)) return null;
-  const deleteAt = now + 5 * 24 * 60 * 60 * 1000; // 5 días
-  const ev = event(group.id, { uid, name: 'Admin' }, now, { type: 'group.updated', title: 'Grupo programado para eliminarse' });
-  return {
-    groupPatch: { deleteAt, updatedAt: now },
-    event: ev,
-  };
+// ── Borrar entre todos ──────────────────────────────────────────────────
+
+/** ¿Aceptaron borrar el grupo todas las cuentas que lo tienen? */
+export function everyoneAgreedToDelete(group: Group): boolean {
+  const votes = new Set(group.deleteVotes ?? []);
+  return group.memberUids.length > 0 && group.memberUids.every((uid) => votes.has(uid));
 }
 
-/** Cancelar la eliminación programada (solo admin). */
-export function cancelDelete(group: Group, uid: string, now = Date.now()): { groupPatch: Partial<Group>; event: ActivityEvent } | null {
-  if (!isGroupOwner(group, uid)) return null;
-  if (!group.deleteAt) return null;
-  const ev = event(group.id, { uid, name: 'Admin' }, now, { type: 'group.updated', title: 'Cancelada la eliminación del grupo' });
-  return {
-    groupPatch: { deleteAt: undefined, updatedAt: now },
-    event: ev,
-  };
+/** Cuántas cuentas faltan para que el grupo se borre. */
+export function deleteVotesMissing(group: Group): number {
+  const votes = new Set(group.deleteVotes ?? []);
+  return group.memberUids.filter((uid) => !votes.has(uid)).length;
+}
+
+/**
+ * Esta cuenta acepta borrar el grupo entero. El grupo queda archivado mientras falten otras;
+ * cuando aceptan todas, `everyoneAgreedToDelete` da true y quien lo note lo borra.
+ * Devuelve null si ya había aceptado.
+ */
+export function voteDelete(group: Group, uid: string, now = Date.now()): { groupPatch: Partial<Group>; event: ActivityEvent } | null {
+  if (!group.memberUids.includes(uid)) return null;
+  const votes = group.deleteVotes ?? [];
+  if (votes.includes(uid)) return null;
+  const after = [...votes, uid];
+  const name = group.members.find((m) => m.id === group.links[uid])?.name ?? 'Alguien';
+  const missing = group.memberUids.filter((u) => !after.includes(u)).length;
+  const ev = event(group.id, { uid, name }, now, {
+    type: 'group.updated',
+    title: missing ? `${name} quiere borrar el grupo` : 'Lo aceptaron todos: el grupo se borra',
+  });
+  return { groupPatch: { deleteVotes: after, archived: true, lastActivity: summary(ev), updatedAt: now }, event: ev };
+}
+
+/** Se arrepintió: saca su aceptación y desarchiva el grupo. Devuelve null si no había aceptado. */
+export function unvoteDelete(group: Group, uid: string, now = Date.now()): { groupPatch: Partial<Group>; event: ActivityEvent } | null {
+  const votes = group.deleteVotes ?? [];
+  if (!votes.includes(uid)) return null;
+  const after = votes.filter((u) => u !== uid);
+  const name = group.members.find((m) => m.id === group.links[uid])?.name ?? 'Alguien';
+  const ev = event(group.id, { uid, name }, now, { type: 'group.updated', title: `${name} ya no quiere borrar el grupo` });
+  return { groupPatch: { deleteVotes: after, archived: false, lastActivity: summary(ev), updatedAt: now }, event: ev };
 }

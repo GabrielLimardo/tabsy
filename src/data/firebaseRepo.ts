@@ -43,7 +43,7 @@ import {
 import { isNative } from '../app/native';
 import { queuePush } from '../app/push';
 import type { ActivityEvent, Expense, Group, Invite, StoredFile } from '../domain/types';
-import { spendInvite, type Write } from './ops';
+import { spendInvite, type Write, everyoneAgreedToDelete} from './ops';
 import type { Repo, Session, Unsub } from './repo';
 
 /**
@@ -64,8 +64,7 @@ function clean<T extends object>(o: T): T {
 
 /**
  * Patch de un documento que ya existe: un campo con valor `undefined` significa
- * "borrá este campo" (clean() lo tiraría a la basura y el campo quedaría como estaba:
- * era por eso que "Cancelar eliminación" no sacaba el `deleteAt`).
+ * "borrá este campo". clean() lo tiraría a la basura y el campo quedaría como estaba.
  */
 function patchOps<T extends object>(o: T): Record<string, unknown> {
   const out = clean(o) as Record<string, unknown>;
@@ -165,8 +164,8 @@ export class FirebaseRepo implements Repo {
       if (!snap.exists()) continue;
       const group = snap.data() as Group;
       if (!group.memberUids.includes(uid)) continue;
-      if (group.memberUids.length === 1) {
-        // Grupo solo mío: se borra entero (las reglas lo permiten únicamente si sos el único miembro).
+      if (group.memberUids.length === 1 || everyoneAgreedToDelete(group)) {
+        // Se borra entero: o soy la única cuenta, o todas aceptaron borrarlo.
         for (const sub of ['expenses', 'activity', 'invites', 'files']) {
           const docs = (await getDocs(collection(this.db, 'groups', id, sub))).docs;
           for (let i = 0; i < docs.length; i += 400) {
@@ -195,8 +194,8 @@ export class FirebaseRepo implements Repo {
     const groups = await getDocs(query(collection(this.db, 'groups'), where('memberUids', 'array-contains', uid)));
     for (const g of groups.docs) {
       const group = g.data() as Group;
-      if (group.memberUids.length === 1) {
-        // Grupo solo mío: se borra entero (las reglas lo permiten únicamente si sos el único miembro).
+      if (group.memberUids.length === 1 || everyoneAgreedToDelete(group)) {
+        // Se borra entero: o soy la única cuenta, o todas aceptaron borrarlo.
         for (const sub of ['expenses', 'activity', 'invites', 'files']) {
           const docs = (await getDocs(collection(this.db, 'groups', g.id, sub))).docs;
           for (let i = 0; i < docs.length; i += 400) {

@@ -714,15 +714,8 @@ export const DICT: Record<string, Row> = {
   "Unirme": ["Join", "Unisciti", "Rejoindre", "Beitreten", "Entrar"],
   // ── v1.3: gestos de la lista, eliminación programada, invitar con PIN
   'Saliste del grupo': ['You left the group', 'Hai lasciato il gruppo', 'Vous avez quitté le groupe', 'Du hast die Gruppe verlassen', 'Você saiu do grupo'],
-  'Cancelado. El grupo sigue aquí.': ['Cancelled. The group stays.', 'Annullato. Il gruppo resta.', 'Annulé. Le groupe reste.', 'Abgebrochen. Die Gruppe bleibt.', 'Cancelado. O grupo fica.'],
-  'Se elimina en 5 días.': ['It will be deleted in 5 days.', 'Verrà eliminato tra 5 giorni.', 'Il sera supprimé dans 5 jours.', 'Wird in 5 Tagen gelöscht.', 'Será excluído em 5 dias.'],
-  'Se elimina en 5 días': ['Deleted in 5 days', 'Eliminato tra 5 giorni', 'Supprimé dans 5 jours', 'Löschung in 5 Tagen', 'Excluído em 5 dias'],
-  'Cancelar eliminación': ['Cancel deletion', 'Annulla eliminazione', 'Annuler la suppression', 'Löschung abbrechen', 'Cancelar exclusão'],
-  'Programar eliminación': ['Schedule deletion', 'Programma eliminazione', 'Programmer la suppression', 'Löschung planen', 'Programar exclusão'],
   'Salir del grupo': ['Leave group', 'Esci dal gruppo', 'Quitter le groupe', 'Gruppe verlassen', 'Sair do grupo'],
   'Eliminar': ['Delete', 'Elimina', 'Supprimer', 'Löschen', 'Excluir'],
-  'Se elimina en {d} días': ['Deleted in {d} days', 'Eliminato tra {d} giorni', 'Supprimé dans {d} jours', 'Löschung in {d} Tagen', 'Excluído em {d} dias'],
-  'Se elimina en {d}d': ['{d}d left', '{d}g', '{d}j', '{d}T', '{d}d'],
   'Deslizá una fila: → archivar · ← eliminar. Mantenela apretada para cambiarla de lugar.': ['Swipe a row: → archive · ← delete. Press and hold to move it.', 'Scorri una riga: → archivia · ← elimina. Tieni premuto per spostarla.', 'Balayez une ligne : → archiver · ← supprimer. Maintenez pour la déplacer.', 'Zeile wischen: → archivieren · ← löschen. Halten, um sie zu verschieben.', 'Arraste uma linha: → arquivar · ← excluir. Mantenha pressionado para mover.'],
   '¡Grupo creado!': ['Group created!', 'Gruppo creato!', 'Groupe créé !', 'Gruppe erstellt!', 'Grupo criado!'],
   'Continuar': ['Continue', 'Continua', 'Continuer', 'Weiter', 'Continuar'],
@@ -737,5 +730,19 @@ export const DICT: Record<string, Row> = {
   'Link de invitación': ['Invitation link', 'Link di invito', 'Lien d’invitation', 'Einladungslink', 'Link de convite'],
 
   'ya en uso': ['already in use', 'già in uso', 'déjà utilisé', 'schon vergeben', 'já em uso'],
+
+  '¿Borrar "{name}" con todos sus gastos? No se puede deshacer.': ['Delete "{name}" with all its expenses? This cannot be undone.', 'Eliminare "{name}" con tutte le sue spese? Non si può annullare.', 'Supprimer "{name}" avec toutes ses dépenses ? Irréversible.', '"{name}" mit allen Ausgaben löschen? Das lässt sich nicht rückgängig machen.', 'Excluir "{name}" com todas as suas despesas? Não dá para desfazer.'],
+  'Grupo borrado': ['Group deleted', 'Gruppo eliminato', 'Groupe supprimé', 'Gruppe gelöscht', 'Grupo excluído'],
+  'No se pudo borrar. Probá de nuevo.': ['Could not delete it. Try again.', 'Non è stato possibile eliminarlo. Riprova.', 'Impossible de le supprimer. Réessayez.', 'Konnte nicht gelöscht werden. Versuche es erneut.', 'Não foi possível excluir. Tente de novo.'],
+  'Eliminar grupo': ['Delete group', 'Elimina gruppo', 'Supprimer le groupe', 'Gruppe löschen', 'Excluir grupo'],
+
+  'Borrar este grupo': ['Delete this group', 'Elimina questo gruppo', 'Supprimer ce groupe', 'Diese Gruppe löschen', 'Excluir este grupo'],
+  'Falta 1 persona por confirmar. Cuando confirmen todas, el grupo y sus gastos se borran para siempre.': ['1 person still has to confirm. Once everyone confirms, the group and its expenses are gone for good.', 'Manca 1 persona da confermare. Quando confermano tutte, il gruppo e le sue spese spariscono per sempre.', 'Il reste 1 personne à confirmer. Quand tout le monde confirme, le groupe et ses dépenses disparaissent définitivement.', 'Es fehlt noch 1 Person. Wenn alle zustimmen, sind die Gruppe und ihre Ausgaben endgültig weg.', 'Falta 1 pessoa confirmar. Quando todas confirmarem, o grupo e as despesas somem para sempre.'],
+  'Faltan {n} personas por confirmar. Cuando confirmen todas, el grupo y sus gastos se borran para siempre.': ['{n} people still have to confirm. Once everyone confirms, the group and its expenses are gone for good.', 'Mancano {n} persone da confermare. Quando confermano tutte, il gruppo e le sue spese spariscono per sempre.', 'Il reste {n} personnes à confirmer. Quand tout le monde confirme, le groupe et ses dépenses disparaissent définitivement.', 'Es fehlen noch {n} Personen. Wenn alle zustimmen, sind die Gruppe und ihre Ausgaben endgültig weg.', 'Faltam {n} pessoas confirmar. Quando todas confirmarem, o grupo e as despesas somem para sempre.'],
+  'No, dejarlo': ['No, keep it', 'No, lascialo', 'Non, le garder', 'Nein, behalten', 'Não, manter'],
+  'Confirmar que se borre': ['Confirm deletion', 'Conferma eliminazione', 'Confirmer la suppression', 'Löschen bestätigen', 'Confirmar exclusão'],
+  'Queda en archivados: faltan {n} por confirmar': ['Moved to archived: {n} still to confirm', 'Va negli archiviati: mancano {n} conferme', 'Placé dans les archivés : {n} confirmations manquantes', 'Liegt im Archiv: {n} fehlen noch', 'Vai para arquivados: faltam {n} confirmar'],
+  'Eliminar para todos': ['Delete for everyone', 'Elimina per tutti', 'Supprimer pour tout le monde', 'Für alle löschen', 'Excluir para todos'],
+  'faltan {n} por confirmar': ['{n} still to confirm', 'mancano {n} conferme', '{n} à confirmer', '{n} fehlen noch', 'faltam {n} confirmar'],
 
 };

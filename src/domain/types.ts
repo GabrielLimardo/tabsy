@@ -27,6 +27,11 @@ export interface Group {
   updatedAt: number;
   lastActivity?: ActivitySummary;
   archived?: boolean;
+  /**
+   * Cuentas que aceptaron borrar el grupo entero. Mientras falte alguna, el grupo queda archivado
+   * esperando; cuando están todas las de `memberUids`, se borra de verdad.
+   */
+  deleteVotes?: string[];
   /** Qué hay que completar sí o sí al cargar un gasto (si falta, vale DEFAULT_REQUIRED). */
   required?: RequiredFields;
   /** Categorías propias del grupo (además de las de siempre). */
@@ -39,8 +44,6 @@ export interface Group {
   recurring?: RecurringExpense[];
   /** Presupuesto total del viaje/grupo, en céntimos (opcional). */
   budget?: Cents;
-  /** Timestamp de cuándo se elimina de verdad (admin). Aparece después de 5 días de "Programar eliminación". */
-  deleteAt?: number;
 }
 
 /** Colores que se pueden elegir para un grupo. */

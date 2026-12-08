@@ -1,5 +1,5 @@
 import type { ActivityEvent, Expense, Group, Invite, StoredFile } from '../domain/types';
-import { newId, spendInvite, type Write } from './ops';
+import { newId, spendInvite, type Write, everyoneAgreedToDelete} from './ops';
 import type { Repo, Session, Unsub } from './repo';
 
 /**
@@ -113,7 +113,7 @@ export class LocalRepo implements Repo {
     for (const id of groupIds) {
       const g = this.db.groups[id];
       if (!g || !g.memberUids.includes(uid)) continue;
-      if (g.memberUids.length === 1) {
+      if (g.memberUids.length === 1 || everyoneAgreedToDelete(g)) {
         for (const e of Object.values(this.db.expenses)) if (e.groupId === id) delete this.db.expenses[e.id];
         for (const a of Object.values(this.db.activity)) if (a.groupId === id) delete this.db.activity[a.id];
         for (const [k, inv] of Object.entries(this.db.invites)) if (inv.groupId === id) delete this.db.invites[k];
