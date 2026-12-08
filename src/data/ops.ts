@@ -280,23 +280,43 @@ export function leaveGroup(group: Group, uid: string, now = Date.now()): { group
 function seats(group: Group): Map<string, string[]> {
   const out = new Map<string, string[]>();
   for (const uid of group.memberUids) {
-    const seat = group.links[uid] ?? `uid:${uid}`;
-    out.set(seat, [...(out.get(seat) ?? []), uid]);
+    const seat = seatOf(group, uid);
+    if (seat) out.set(seat, [...(out.get(seat) ?? []), uid]);
   }
   return out;
 }
 
+/**
+ * El nombre que ocupa esta cuenta, o undefined si no ocupa ninguno: entró por el link y todavía
+ * no eligió quién es, o el nombre que tenía ya no está. Esas cuentas no son una persona más;
+ * si contaran, una que entró de curiosa y nunca volvió dejaría el grupo sin poder borrarse nunca.
+ */
+function seatOf(group: Group, uid: string): string | undefined {
+  const seat = group.links[uid];
+  return seat && group.members.some((m) => m.id === seat) ? seat : undefined;
+}
+
+/** Cuentas del grupo que no ocupan ningún nombre. No votan: las arrastra el último voto. */
+function strays(group: Group): string[] {
+  return group.memberUids.filter((uid) => !seatOf(group, uid));
+}
+
 /** Las cuentas sentadas en el mismo nombre que `uid`, él incluido. Una vota por todas. */
 function seatMates(group: Group, uid: string): string[] {
-  const seat = group.links[uid] ?? `uid:${uid}`;
-  return group.memberUids.filter((u) => (group.links[u] ?? `uid:${u}`) === seat);
+  const seat = seatOf(group, uid);
+  if (!seat) return [uid];
+  return group.memberUids.filter((u) => seatOf(group, u) === seat);
 }
 
 /** ¿Aceptaron borrar el grupo todos los nombres que tienen cuenta? */
 export function everyoneAgreedToDelete(group: Group): boolean {
   const votes = new Set(group.deleteVotes ?? []);
   const s = seats(group);
-  return s.size > 0 && [...s.values()].every((uids) => uids.some((u) => votes.has(u)));
+  // Las cuentas sin nombre también tienen que estar en la lista: las reglas de Firestore piden
+  // todos los uids para dejar borrar. Las mete el voto que completa a la gente.
+  return s.size > 0
+    && [...s.values()].every((uids) => uids.some((u) => votes.has(u)))
+    && strays(group).every((u) => votes.has(u));
 }
 
 /** Cuántas personas faltan para que el grupo se borre. */
@@ -315,9 +335,12 @@ export function voteDelete(group: Group, uid: string, now = Date.now()): { group
   const votes = group.deleteVotes ?? [];
   const mates = seatMates(group, uid);
   if (mates.every((u) => votes.includes(u))) return null;
-  const after = [...votes, ...mates.filter((u) => !votes.includes(u))];
+  let after = [...votes, ...mates.filter((u) => !votes.includes(u))];
   const name = group.members.find((m) => m.id === group.links[uid])?.name ?? 'Alguien';
   const missing = deleteVotesMissing({ ...group, deleteVotes: after });
+  // Al completarse la gente, el grupo se borra de verdad: arrastramos a las cuentas sin nombre
+  // para que la lista tenga todos los uids y Firestore deje borrarlo.
+  if (!missing) after = [...after, ...strays(group).filter((u) => !after.includes(u))];
   const ev = event(group.id, { uid, name }, now, {
     type: 'group.updated',
     title: missing ? `${name} quiere borrar el grupo` : 'Lo aceptaron todos: el grupo se borra',
@@ -330,7 +353,8 @@ export function unvoteDelete(group: Group, uid: string, now = Date.now()): { gro
   const votes = group.deleteVotes ?? [];
   const mates = seatMates(group, uid);
   if (!mates.some((u) => votes.includes(u))) return null;
-  const after = votes.filter((u) => !mates.includes(u));
+  const sueltas = strays(group);
+  const after = votes.filter((u) => !mates.includes(u) && !sueltas.includes(u));
   const name = group.members.find((m) => m.id === group.links[uid])?.name ?? 'Alguien';
   const ev = event(group.id, { uid, name }, now, { type: 'group.updated', title: `${name} ya no quiere borrar el grupo` });
   return { groupPatch: { deleteVotes: after, archived: false, lastActivity: summary(ev), updatedAt: now }, event: ev };

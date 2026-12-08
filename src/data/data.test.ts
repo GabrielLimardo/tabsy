@@ -142,9 +142,11 @@ describe('LocalRepo', () => {
   });
 
   describe('borrar entre todos', () => {
+    // Gabo e Imman, cada uno en su nombre: así queda un grupo ya armado de verdad.
     const shared = () => {
       const { group } = newGroup();
-      return { ...group, memberUids: [gabo.uid, imman.uid] };
+      const [g1, i1] = group.members;
+      return { ...group, memberUids: [gabo.uid, imman.uid], links: { [gabo.uid]: g1.id, [imman.uid]: i1.id } };
     };
 
     it('mientras falte alguien el grupo queda archivado y no se borra', () => {
@@ -191,6 +193,28 @@ describe('LocalRepo', () => {
       expect(deleteVotesMissing(nada)).toBe(1);
     });
 
+    it('la cuenta que entró y no eligió nombre no cuenta como persona ni bloquea el borrado', () => {
+      const g = shared();
+      // Alguien abrió el link, entró y nunca eligió quién era.
+      const conCuriosa = { ...g, memberUids: [...g.memberUids, 'uid-curiosa'] };
+      expect(deleteVotesMissing(conCuriosa)).toBe(2);
+
+      const uno = { ...conCuriosa, ...voteDelete(conCuriosa, gabo.uid)!.groupPatch };
+      expect(deleteVotesMissing(uno)).toBe(1);
+      expect(everyoneAgreedToDelete(uno)).toBe(false);
+
+      // Con Gabo e Imman alcanza, y la curiosa se va con ellos para que Firestore deje borrarlo.
+      const dos = { ...uno, ...voteDelete(uno, imman.uid)!.groupPatch };
+      expect(deleteVotesMissing(dos)).toBe(0);
+      expect(everyoneAgreedToDelete(dos)).toBe(true);
+      expect(dos.deleteVotes).toContain('uid-curiosa');
+
+      // Si alguno se arrepiente, la curiosa también sale de la lista.
+      const nada = { ...dos, ...unvoteDelete(dos, imman.uid)!.groupPatch };
+      expect(nada.deleteVotes).toEqual([gabo.uid]);
+      expect(everyoneAgreedToDelete(nada)).toBe(false);
+    });
+
     it('aceptar dos veces no suma, y arrepentirse desarchiva', () => {
       const g = shared();
       const one = { ...g, ...voteDelete(g, gabo.uid)!.groupPatch };
@@ -214,7 +238,11 @@ describe('LocalRepo', () => {
       const invite = createInvite(group, gabo.uid);
       await repo.createInvite(invite);
       await repo.join(group.id, invite.id, imman.uid);
-      const [g] = await next<Group[]>((cb) => repo.watchGroups(gabo.uid, cb));
+      let [g] = await next<Group[]>((cb) => repo.watchGroups(gabo.uid, cb));
+      // Imman elige su nombre al entrar: hasta que lo hace no es una persona del grupo.
+      const link = linkEvent(g, { uid: imman.uid, name: 'Imman' }, g.members[1].id);
+      await repo.patchGroup(g.id, link.groupPatch, link.event);
+      [g] = await next<Group[]>((cb) => repo.watchGroups(gabo.uid, cb));
       const one = voteDelete(g, gabo.uid)!;
       await repo.patchGroup(g.id, one.groupPatch, one.event);
       const two = voteDelete({ ...g, ...one.groupPatch }, imman.uid)!;
