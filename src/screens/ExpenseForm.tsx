@@ -12,7 +12,7 @@ import { CURRENCIES, convert, fetchRate, parseRate } from '../domain/currency';
 import { fillRemainder, formatMoney, parseAmount, parseSum } from '../domain/money';
 import { itemsTotal, splitByItems } from '../domain/receipt';
 import { formatShortDay, suggestTitles, todayIso } from '../domain/text';
-import { DEFAULT_REQUIRED, type Attachment, type Expense, type ExpenseKind, type Group, type ReceiptItem, type SplitMode } from '../domain/types';
+import { DEFAULT_REQUIRED, type Actor, type Attachment, type Expense, type ExpenseKind, type Group, type ReceiptItem, type RecurringExpense, type SplitMode } from '../domain/types';
 import { locale, t } from '../i18n/i18n';
 import { ItemsSheet } from '../ui/ItemsSheet';
 import { Loading, Segmented, TopBar, toast } from '../ui/ui';
@@ -94,13 +94,26 @@ function Form({ group, expenses, editing, template }: { group: Group; expenses: 
     template && (template.splitMode === 'amounts' || template.splitMode === 'percent') ? Object.fromEntries(Object.keys(template.split).map((k) => [k, true])) : {},
   );
   const [recipient, setRecipient] = useState(template?.kind === 'transfer' ? Object.keys(template.split)[0] : (ids.find((i) => i !== me) ?? ''));
+  // El desplegable "Para" esconde a quien paga, pero el valor guardado no se mueve solo: si ponés
+  // "De" a quien ya estaba en "Para", quedaban los dos en la misma persona y la transferencia se
+  // rechazaba por ir de alguien a sí mismo, aunque en pantalla se vieran dos nombres distintos.
+  useEffect(() => {
+    if (kind === 'transfer' && recipient === payer) setRecipient(ids.find((i) => i !== payer) ?? '');
+  }, [kind, payer, recipient, ids]);
+
   const [note, setNote] = useState(template?.note ?? '');
   const [errors, setErrors] = useState<string[]>([]);
   /** Campos obligatorios que faltaron al tocar "Agregar": se marcan en rojo y se sube hasta el primero. */
   const [missing, setMissing] = useState<string[]>([]);
   const [showTitleSugg, setShowTitleSugg] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [repeat, setRepeat] = useState(false);
+  /**
+   * Los gastos que genera un gasto fijo llevan su id dentro: rec_<idDelFijo>_<añoMes>.
+   * Así, al abrir uno, sabemos de qué regla salió y podemos dejar de repetirla desde acá.
+   */
+  const ruleId = editing?.id.startsWith('rec_') ? editing.id.split('_')[1] : undefined;
+  const rule = (group.recurring ?? []).find((r) => r.id === ruleId);
+  const [repeat, setRepeat] = useState(!!rule);
 
   // El campo de importe suma: "12,50 + 3 + 8,20", como las partes de un ticket.
   const sum = parseSum(amountText);
@@ -194,6 +207,19 @@ function Form({ group, expenses, editing, template }: { group: Group; expenses: 
 
   const preview = draft.amount > 0 ? shareOf(draft) : {};
 
+  /**
+   * Cómo queda la lista de gastos fijos del grupo después de editar este gasto, o undefined si no
+   * cambia nada. Marcar la casilla crea la regla; desmarcarla la saca; si ya estaba, le pasamos el
+   * gasto recién editado para que los meses que vienen salgan con los datos nuevos.
+   */
+  const nextRecurring = (final: ExpenseDraft, actor: Actor): RecurringExpense[] | undefined => {
+    const list = group.recurring ?? [];
+    if (!repeat) return rule ? list.filter((r) => r.id !== rule.id) : undefined;
+    const { receipt: _r, items: _i, date: _d, ...tpl } = final;
+    if (!rule) return [...list, newRecurring(tpl, final.date, actor)];
+    return list.map((r) => (r.id === rule.id ? { ...r, template: tpl, day: Math.min(Number(final.date.slice(8, 10)), 28) } : r));
+  };
+
   const save = async () => {
     // El título vacío solo es error si es obligatorio (si no, usamos el nombre de la categoría).
     const errs = validateExpense({ ...draft, title: required.title ? title : draft.title }, required).map((e) => t(e));
@@ -231,7 +257,12 @@ function Form({ group, expenses, editing, template }: { group: Group; expenses: 
       if (editing) {
         const w = updateExpense(group, editing, final, actor);
         if (w) await repo.commit(w);
-        toast(w ? t('Cambios guardados') : t('No había cambios'));
+        const recurring = nextRecurring(final, actor);
+        if (recurring) {
+          const r = editGroup(group, { name: group.name, emoji: group.emoji, members: group.members, recurring }, actor);
+          if (r) await repo.patchGroup(group.id, r.groupPatch, r.event);
+        }
+        toast(w || recurring ? t('Cambios guardados') : t('No había cambios'));
         back(`/g/${group.id}`);
       } else {
         const w = createExpense(group, final, actor);
@@ -587,6 +618,16 @@ function Form({ group, expenses, editing, template }: { group: Group; expenses: 
         {date > today && kind !== 'transfer' && (
           <p className="hint future-hint">📅 {t('Gasto a futuro: no cuenta en el saldo hasta el {date}.', { date: formatShortDay(date) })}</p>
         )}
+        {kind !== 'transfer' && (
+          <label className="check repeat-check">
+            <input type="checkbox" checked={repeat} onChange={(e) => setRepeat(e.target.checked)} />
+            <span>
+              🔁 {t('Repetir cada mes')}
+              {repeat && <span className="muted small"> · {t('se carga solo el día {d} de cada mes', { d: Math.min(Number(date.slice(8, 10)), 28) })}</span>}
+            </span>
+          </label>
+        )}
+
 
         {kind === 'expense' && !solo && (
           <label className="check">
@@ -635,7 +676,9 @@ function Form({ group, expenses, editing, template }: { group: Group; expenses: 
               <select value={splitMode} onChange={(e) => setSplitMode(e.target.value as SplitMode)} aria-label={t('Modo de reparto')}>
                 <option value="equal">{t('Partes iguales')}</option>
                 <option value="shares">{t('Por partes')}</option>
-                <option value="days">{t('Por días')}</option>
+                {/* "Por días" ya no se ofrece. Sigue ahí si el gasto que estás editando lo usaba,
+                    para no obligarte a rehacer el reparto de un gasto viejo. */}
+                {splitMode === 'days' && <option value="days">{t('Por días')}</option>}
                 <option value="amounts">{t('Por importes')}</option>
                 <option value="percent">{t('Por porcentaje')}</option>
               </select>
@@ -713,16 +756,6 @@ function Form({ group, expenses, editing, template }: { group: Group; expenses: 
           <Label text={required.note ? t('Nota') : t('Nota (opcional)')} required={required.note} />
           <textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} placeholder={t('Detalles, número de ticket, lo que sea útil…')} />
         </label>
-
-        {!editing && kind !== 'transfer' && (
-          <label className="check repeat-check">
-            <input type="checkbox" checked={repeat} onChange={(e) => setRepeat(e.target.checked)} />
-            <span>
-              🔁 {t('Repetir cada mes')}
-              {repeat && <span className="muted small"> · {t('se carga solo el día {d} de cada mes', { d: Math.min(Number(date.slice(8, 10)), 28) })}</span>}
-            </span>
-          </label>
-        )}
 
         {errors.length > 0 && (
           <ul className="errors">

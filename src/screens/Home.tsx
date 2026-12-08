@@ -477,7 +477,6 @@ export function Home() {
 
   if (!groups) return <Loading />;
 
-  const quick = suggestedGroup(groups);
   const makeDemo = async () => go(`/g/${await createDemoGroup(repo, session)}?tab=balances`);
   const archived = groups.filter((g) => g.archived && !pending.includes(g.id));
 
@@ -543,16 +542,6 @@ export function Home() {
               </div>
             ))}
           </section>
-        )}
-
-        {quick && (
-          <button className="card quick-add" onClick={() => go(`/g/${quick.id}/add`)} style={quick.color ? ({ '--gc': quick.color } as CSSProperties) : undefined}>
-            <span className="quick-plus">＋</span>
-            <span className="grow">
-              <b>{t('Nuevo gasto')}</b>
-              <span className="muted small"> · {quick.emoji} {quick.name}</span>
-            </span>
-          </button>
         )}
 
         {groups.length > 4 && <input className="search" placeholder={t('Buscar grupo…')} value={q} onChange={(e) => setQ(e.target.value)} />}

@@ -558,6 +558,7 @@ export const DICT: Record<string, Row> = {
   'Todavía hay saldos pendientes. Podés terminarlo igual y saldar después.': ['There are still open balances. You can finish anyway and settle later.', 'Ci sono ancora saldi aperti. Puoi chiudere comunque e saldare dopo.', 'Il reste des soldes en cours. Tu peux terminer quand même et régler après.', 'Es gibt noch offene Salden. Du kannst trotzdem beenden und später begleichen.', 'Ainda há saldos pendentes. Pode terminar na mesma e acertar depois.'],
   'Excel': ['Excel', 'Excel', 'Excel', 'Excel', 'Excel'],
   'Terminar y archivar': ['Finish and archive', 'Chiudi e archivia', 'Terminer et archiver', 'Beenden und archivieren', 'Terminar e arquivar'],
+  'se repite el {d} de cada mes': ['repeats on the {d}th each month', 'si ripete il {d} di ogni mese', 'se répète le {d} de chaque mois', 'wiederholt sich am {d}. jedes Monats', 'repete no dia {d} de cada mês'],
   'Gasto fijo': ['Recurring expense', 'Spesa fissa', 'Dépense récurrente', 'Fixkosten', 'Despesa fixa'],
   '¿Quién le paga a quién?': ['Who pays whom?', 'Chi paga chi?', 'Qui paie qui ?', 'Wer zahlt wem?', 'Quem paga a quem?'],
   '1 pago': ['1 payment', '1 pagamento', '1 paiement', '1 Zahlung', '1 pagamento'],

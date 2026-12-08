@@ -313,6 +313,16 @@ function ExpensesTab({ group, expenses, me, seenAt }: { group: Group; expenses: 
   };
   const shownMonths = filtering || showOld ? months : recent;
 
+  /**
+   * El día del mes en que se repite un gasto, o undefined si no es de un gasto fijo. Los que genera
+   * un gasto fijo llevan su id dentro (rec_<idDelFijo>_<añoMes>), así que la fila puede decir
+   * cuándo vuelve sin tener que entrar a Editar grupo a buscarlo.
+   */
+  const repeatDay = (e: Expense): number | undefined => {
+    if (!e.id.startsWith('rec_')) return undefined;
+    return group.recurring?.find((r) => r.id === e.id.split('_')[1])?.day;
+  };
+
   const renderDay = (day: string, list: Expense[]) => (
     <section key={day}>
       <h4 className="day">{formatDay(day)}</h4>
@@ -321,6 +331,7 @@ function ExpensesTab({ group, expenses, me, seenAt }: { group: Group; expenses: 
           const fresh = e.updatedBy.uid !== session.uid && e.updatedAt > seenAt;
           const edited = e.updatedAt > e.createdAt;
           const future = e.date > today;
+          const repeat = repeatDay(e);
           return (
             <li key={e.id}>
               <a className={`expense-row card ${fresh ? 'unseen' : ''} ${future ? 'future' : ''}`} href={`#/g/${group.id}/e/${e.id}`}>
@@ -329,7 +340,7 @@ function ExpensesTab({ group, expenses, me, seenAt }: { group: Group; expenses: 
                   <div className="title">
                     {e.title}
                     {e.receipt && <span className="clip" title={t('Comprobante')}>📎</span>}
-                    {e.id.startsWith('rec_') && <span className="clip" title={t('Gasto fijo')}>🔁</span>}
+                    {repeat && <span className="clip" title={t('Gasto fijo')}>🔁</span>}
                     {future && <span className="badge future">{t('a futuro')}</span>}
                     {fresh && <span className="badge">{edited ? t('editado') : t('nuevo')}</span>}
                   </div>
@@ -345,6 +356,7 @@ function ExpensesTab({ group, expenses, me, seenAt }: { group: Group; expenses: 
                         {e.kind === 'income' ? t('Recibió') : t('Pagó')} <b>{Object.keys(e.payers).map(name).join(' + ')}</b>
                       </>
                     )}
+                    {repeat && <span className="muted"> · {t('se repite el {d} de cada mes', { d: repeat })}</span>}
                     {e.currency && e.originalAmount != null && <span className="muted"> · {formatMoney(e.originalAmount, e.currency)}</span>}
                     {edited && (
                       <span className="muted"> · {t('editado por {name}', { name: e.updatedBy.uid === session.uid ? t('vos') : e.updatedBy.name })}</span>
