@@ -107,15 +107,15 @@ export function validateExpense(
   required: RequiredFields = DEFAULT_REQUIRED,
 ): string[] {
   const errors: string[] = [];
-  if (required.title && !e.title.trim()) errors.push('Poné un título.');
-  if (required.category && !e.category) errors.push('Elegí una categoría.');
-  if (required.note && !e.note?.trim()) errors.push('Agregá una nota.');
+  if (required.title && !e.title.trim()) errors.push('Pon un título.');
+  if (required.category && !e.category) errors.push('Elige una categoría.');
+  if (required.note && !e.note?.trim()) errors.push('Agrega una nota.');
   if (!(e.amount > 0)) errors.push('El importe tiene que ser mayor que cero.');
   const paid = Object.values(e.payers).reduce((a, b) => a + b, 0);
-  if (!Object.keys(e.payers).length) errors.push('Elegí quién pagó.');
+  if (!Object.keys(e.payers).length) errors.push('Elige quién pagó.');
   else if (paid !== e.amount) errors.push('Lo pagado por cada uno no suma el importe total.');
   const participants = Object.entries(e.split).filter(([, v]) => v > 0);
-  if (!participants.length) errors.push('Elegí al menos un participante.');
+  if (!participants.length) errors.push('Elige al menos un participante.');
   if (e.splitMode === 'amounts') {
     const sum = participants.reduce((a, [, v]) => a + v, 0);
     if (sum !== e.amount) errors.push('Los importes de cada participante no suman el total.');

@@ -237,7 +237,7 @@ export function createInvite(group: Group, uid: string, now = Date.now()): Invit
   return { id: newId(24), groupId: group.id, createdBy: uid, createdAt: now, usedBy: [] };
 }
 
-export const INVITE_INVALID = 'Este link de invitación no es válido. Pedí uno nuevo a alguien del grupo.';
+export const INVITE_INVALID = 'Este link de invitación no es válido. Pide uno nuevo a alguien del grupo.';
 
 /**
  * ¿Puede `uid` entrar con este link? Devuelve el link con el uid anotado, el mismo si ya había entrado,

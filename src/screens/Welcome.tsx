@@ -23,11 +23,11 @@ export function Welcome() {
       <LangSelect compact />
       <img src="/icon.svg" alt="" width={84} height={84} />
       <h1>Tabsy</h1>
-      <p className="lead">{t('Gastos compartidos sin discusiones. Desde el móvil o el navegador, y siempre sabés quién cambió qué.')}</p>
+      <p className="lead">{t('Gastos compartidos sin discusiones. Desde el móvil o el navegador, y siempre sabes quién cambió qué.')}</p>
       <ul className="features">
         <li>⟳ {t('Historial de cada cambio: quién, cuándo y qué')}</li>
         <li>◎ {t('Tu saldo en cada grupo de un vistazo')}</li>
-        <li>📊 {t('Estadísticas: en qué se va la plata')}</li>
+        <li>📊 {t('Estadísticas: en qué se va el dinero')}</li>
         <li>⇄ {t('Liquidación con el mínimo de pagos')}</li>
       </ul>
       <form
@@ -38,16 +38,16 @@ export function Welcome() {
         }}
       >
         <label className="field">
-          <span>{t('¿Cómo te llamás?')}</span>
+          <span>{t('¿Cómo te llamas?')}</span>
           <input autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder={t('Tu nombre')} />
         </label>
         <button className="btn primary big" disabled={!name.trim()}>
           {t('Empezar')}
         </button>
         {cloud ? (
-          <p className="hint">{t('Sin cuenta ni contraseña. Si cambiás de celular, pedile a tu grupo un link nuevo y elegí tu nombre de nuevo.')}</p>
+          <p className="hint">{t('Sin cuenta ni contraseña. Si cambias de móvil, pide a tu grupo un link nuevo y elige tu nombre otra vez.')}</p>
         ) : (
-          <p className="hint">{t('Modo local: los datos quedan solo en este navegador. Configurá Firebase para sincronizar entre dispositivos.')}</p>
+          <p className="hint">{t('Modo local: los datos quedan solo en este navegador. Configura Firebase para sincronizar entre dispositivos.')}</p>
         )}
       </form>
       {cloud && repo.canUseGoogle && (

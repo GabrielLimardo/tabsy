@@ -75,7 +75,7 @@ export function StatsTab({ group, expenses, me }: { group: Group; expenses: Expe
 
       {!s.count ? (
         <Empty icon="📊" title={t('Sin gastos en este período')}>
-          {t('Probá con otro período o cargá gastos para ver en qué se va la plata.')}
+          {t('Prueba con otro período o carga gastos para ver en qué se va el dinero.')}
         </Empty>
       ) : (
         <>
@@ -116,14 +116,14 @@ export function StatsTab({ group, expenses, me }: { group: Group; expenses: Expe
 
           {!mine && !solo && s.byPayer.length > 0 && (
             <>
-              <h4 className="day">{t('Quién puso la plata')}</h4>
+              <h4 className="day">{t('Quién puso el dinero')}</h4>
               <ul className="list">
                 {s.byPayer.map((p) => (
                   <li key={p.id} className="card balance-row">
                     <MemberAvatar member={group.members.find((m) => m.id === p.id)} name={name(p.id)} />
                     <div className="grow">
                       <div className="stat-line">
-                        <span>{p.id === me ? t('Vos') : name(p.id)}</span>
+                        <span>{p.id === me ? t('Tú') : name(p.id)}</span>
                         <Money cents={p.amount} currency={cur} />
                       </div>
                       <div className="bar">

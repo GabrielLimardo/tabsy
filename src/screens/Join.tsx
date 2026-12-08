@@ -34,13 +34,13 @@ export function Join({ groupId, code }: { groupId: string; code?: string }) {
         <TopBar onBack="/" />
         <main className="page join-choice">
           <Empty icon="🔗" title={t('Te invitaron a un grupo')}>
-            {t('¿Tenés Tabsy en la pantalla de inicio? Unite desde ahí, así el grupo aparece en la app.')}
+            {t('¿Tienes Tabsy en la pantalla de inicio? Únete desde ahí, así el grupo aparece en la app.')}
           </Empty>
           {copied ? (
             <section className="card steps">
               <b>{t('Link copiado ✓')}</b>
               <ol>
-                <li>{t('Abrí Tabsy desde el ícono de la pantalla de inicio.')}</li>
+                <li>{t('Abre Tabsy desde el icono de la pantalla de inicio.')}</li>
                 <li>{t('Tocá "Unirme a un grupo con un link o código".')}</li>
                 <li>{t('Tocá "Pegar".')}</li>
               </ol>
@@ -57,7 +57,7 @@ export function Join({ groupId, code }: { groupId: string; code?: string }) {
             </button>
           )}
           <button className="btn ghost wide" onClick={() => setAsk(false)}>
-            {t('Unirme acá, en el navegador')}
+            {t('Unirme aquí, en el navegador')}
           </button>
           <p className="muted small center">{t('Si querés tenerla como app: Compartir (□↑) → "Añadir a pantalla de inicio", y después unite desde ahí.')}</p>
         </main>

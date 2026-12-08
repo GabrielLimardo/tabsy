@@ -32,7 +32,7 @@ export function ExpenseDetail({ groupId, expenseId }: { groupId: string; expense
   const shares = shareOf(e);
   const history = activity.filter((a) => a.expenseId === e.id);
   const actor = actorFor(group, session.uid, session.name);
-  const who = (a: { uid: string; name: string }) => (a.uid === session.uid ? t('vos') : a.name);
+  const who = (a: { uid: string; name: string }) => (a.uid === session.uid ? t('tú') : a.name);
   const solo = group.members.length === 1;
 
   const setDeleted = async (deleted: boolean) => {
@@ -53,7 +53,7 @@ export function ExpenseDetail({ groupId, expenseId }: { groupId: string; expense
               <button
                 className="btn danger"
                 onClick={() => {
-                  if (confirm(t('¿Borrar "{title}"? Vas a poder deshacerlo.', { title: e.title }))) setDeleted(true);
+                  if (confirm(t('¿Borrar "{title}"? Podrás deshacerlo.', { title: e.title }))) setDeleted(true);
                 }}
               >
                 {t('Borrar')}

@@ -92,7 +92,7 @@ export async function buildTripPdf(group: Group, expenses: Expense[], today = to
     line(t('Persona'), `${t('Puso')}  /  ${t('Le tocaba')}  /  ${t('Saldo')}`, { muted: true, size: 9 });
     for (const p of s.people) line(p.name, `${money(p.paid)}  /  ${money(p.share)}  /  ${money(p.balance, true)}`);
 
-    section(t('Para quedar a mano'));
+    section(t('Para quedar en paz'));
     if (!s.transfers.length) line(t('Nadie le debe nada a nadie.'));
     for (const x of s.transfers) line(`${name(x.from)} ${t('le paga a')} ${name(x.to)}`, money(x.amount));
   }

@@ -27,8 +27,8 @@ export function NewGroup() {
 
   const save = async () => {
     const names = (solo ? [people[0] || session.name] : people).map((p) => p.trim()).filter(Boolean);
-    if (!name.trim()) return setError(t('Ponele un nombre al grupo.'));
-    if (!solo && names.length < 2) return setError(t('Agregá al menos otra persona (o elegí "Solo yo").'));
+    if (!name.trim()) return setError(t('Ponle un nombre al grupo.'));
+    if (!solo && names.length < 2) return setError(t('Agrega al menos otra persona (o elige "Solo yo").'));
     if (new Set(names.map((n) => n.toLowerCase())).size !== names.length) return setError(t('Hay nombres repetidos.'));
     const { group, event } = createGroup({ name, emoji, currency, memberNames: names, meIndex: 0 }, { uid: session.uid, name: names[0] });
     await repo.addGroup({ ...group, required, ...(color ? { color } : {}) }, event);
@@ -48,7 +48,7 @@ export function NewGroup() {
             ['solo', t('Solo yo')],
           ]}
         />
-        {solo && <p className="hint">{t('Para anotar tus propios gastos y ver en qué se te va la plata. Sin saldos ni deudas.')}</p>}
+        {solo && <p className="hint">{t('Para anotar tus propios gastos y ver en qué se te va el dinero. Sin saldos ni deudas.')}</p>}
         <EmojiPicker value={emoji} onChange={setEmoji} />
         <ColorPicker value={color} onChange={setColor} />
         <label className="field">
@@ -72,7 +72,7 @@ export function NewGroup() {
               <input
                 className="grow"
                 value={p}
-                placeholder={i === 0 ? t('Vos') : t('Persona {n}', { n: i + 1 })}
+                placeholder={i === 0 ? t('Tú') : t('Persona {n}', { n: i + 1 })}
                 onChange={(e) => {
                   const next = [...people];
                   next[i] = e.target.value;
@@ -80,11 +80,11 @@ export function NewGroup() {
                   setPeople(next);
                 }}
               />
-              {i === 0 && <span className="badge">{t('vos')}</span>}
+              {i === 0 && <span className="badge">{t('tú')}</span>}
             </div>
           ))}
         </div>
-        <p className="hint">{t('Después podés invitarlos con un link para que carguen gastos desde su móvil o navegador.')}</p>
+        <p className="hint">{t('Después puedes invitarlos con un link para que carguen gastos desde su móvil o navegador.')}</p>
           </>
         )}
         <RequiredPicker value={required} onChange={setRequired} />
@@ -176,7 +176,7 @@ function CategoriesEditor({ value, onChange }: { value: CustomCategory[]; onChan
           </button>
         </div>
       </div>
-      <p className="hint">{t('Usá cualquier emoji de tu teclado.')}</p>
+      <p className="hint">{t('Usa cualquier emoji de tu teclado.')}</p>
     </>
   );
 }
@@ -211,7 +211,7 @@ function EditGroupForm({ group, usedIds }: { group: Group; usedIds: Set<string> 
     if (!clean.length) return setError(t('El grupo necesita al menos una persona.'));
     if (new Set(clean.map((m) => m.name.toLowerCase())).size !== clean.length) return setError(t('Hay nombres repetidos.'));
     const budget = budgetText.trim() ? parseAmount(budgetText) : 0;
-    if (budget === null || budget < 0) return setError(t('No entiendo el presupuesto. Usá números, p. ej. 1500.'));
+    if (budget === null || budget < 0) return setError(t('No entiendo el presupuesto. Usa números, p. ej. 1500.'));
     const r = editGroup(
       group,
       { name: name.trim(), emoji, members: clean, required, categories, color, recurring, budget, ...(owner ? { undo } : {}) },
@@ -270,7 +270,7 @@ function EditGroupForm({ group, usedIds }: { group: Group; usedIds: Set<string> 
             + {t('Agregar participante')}
           </button>
         </div>
-        <p className="hint">{t('Solo se puede quitar a quien no participa en ningún gasto. Tocá un avatar para ponerle emoji, foto o alias para cobrar.')}</p>
+        <p className="hint">{t('Solo se puede quitar a quien no participa en ningún gasto. Toca un avatar para ponerle emoji, foto o alias para cobrar.')}</p>
         {editingLook && (
           <AvatarSheet
             member={members.find((m) => m.id === editingLook)!}

@@ -62,7 +62,7 @@ export function ActivityList({
   if (!events.length)
     return (
       <Empty icon="⟳" title={t('Sin actividad todavía')}>
-        {t('Acá vas a ver cada gasto que se agrega, edita o borra, y quién lo hizo.')}
+        {t('Aquí verás cada gasto que se agrega, edita o borra, y quién lo hizo.')}
       </Empty>
     );
   // Solo el último evento de cada gasto se puede deshacer (los anteriores quedaron superados).
@@ -81,7 +81,7 @@ export function ActivityList({
         const isNew = ev.actor.uid !== myUid && ev.at > (seenAt ? (seenAt[ev.groupId] ?? 0) : Infinity);
         const link = ev.expenseId ? `#/g/${ev.groupId}/e/${ev.expenseId}` : `#/g/${ev.groupId}?tab=activity`;
         const undoable = expenses && g && latest.has(ev.id) && canUndo(g, myUid) && undoEvent(g, ev, byId.get(ev.expenseId ?? ''), { uid: myUid, name: '' }, ev.at + 1) !== null;
-        const who = ev.actor.uid === myUid ? t('Vos') : ev.actor.name;
+        const who = ev.actor.uid === myUid ? t('Tú') : ev.actor.name;
         return (
           <li key={ev.id} className={[isNew && 'new', undoable && 'has-undo'].filter(Boolean).join(' ')}>
             <a href={link}>

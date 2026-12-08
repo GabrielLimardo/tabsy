@@ -223,8 +223,8 @@ function Form({ group, expenses, editing, template }: { group: Group; expenses: 
   const save = async () => {
     // El título vacío solo es error si es obligatorio (si no, usamos el nombre de la categoría).
     const errs = validateExpense({ ...draft, title: required.title ? title : draft.title }, required).map((e) => t(e));
-    if (amountText.trim() && !sum) errs.unshift(t('No entiendo el importe. Usá números y +, p. ej. 12,50 + 3.'));
-    if (foreign && !rate) errs.unshift(t('Escribí a cuánto se cambió la moneda.'));
+    if (amountText.trim() && !sum) errs.unshift(t('No entiendo el importe. Usa números y +, p. ej. 12,50 + 3.'));
+    if (foreign && !rate) errs.unshift(t('Escribe a cuánto se cambió la moneda.'));
     setErrors(errs);
     if (errs.length) {
       // En orden de pantalla: el primero que falta es al que se sube.
@@ -313,10 +313,10 @@ function Form({ group, expenses, editing, template }: { group: Group; expenses: 
       if (r.items.length) setItems(r.items.map((i) => ({ name: i.name, amount: i.amount, who: [] })));
       if (!title.trim() && r.merchant) setTitle(r.merchant);
       if (r.date && r.date <= today) setDate(r.date);
-      if (!r.items.length) toast(t('No encontré productos en la foto. Cargalos a mano.'));
+      if (!r.items.length) toast(t('No encontré productos en la foto. Cárgalos a mano.'));
     } catch (e) {
       console.warn('readReceipt', e);
-      toast(t('No se pudo leer el ticket. Podés cargar los productos a mano.'));
+      toast(t('No se pudo leer el ticket. Puedes cargar los productos a mano.'));
     } finally {
       setScanning(false);
       setItemsOpen(true);
@@ -333,7 +333,7 @@ function Form({ group, expenses, editing, template }: { group: Group; expenses: 
     if (!newCat) return;
     const emoji = firstGrapheme(newCat.emoji);
     const name = newCat.name.trim();
-    if (!emoji || !name) return toast(t('Elegí un emoji y un nombre.'));
+    if (!emoji || !name) return toast(t('Elige un emoji y un nombre.'));
     const custom = group.categories ?? [];
     if (!custom.some((c) => c.emoji === emoji)) {
       const r = editGroup(group, { name: group.name, emoji: group.emoji, members: group.members, categories: [...custom, { emoji, name }] }, actorFor(group, session.uid, session.name));
@@ -409,7 +409,7 @@ function Form({ group, expenses, editing, template }: { group: Group; expenses: 
                       {t('Guardar')}
                     </button>
                   </div>
-                  <p className="muted small">{t('Usá cualquier emoji de tu teclado.')}</p>
+                  <p className="muted small">{t('Usa cualquier emoji de tu teclado.')}</p>
                 </div>
               ) : null}
               {!newCat &&
@@ -444,7 +444,7 @@ function Form({ group, expenses, editing, template }: { group: Group; expenses: 
                 setShowTitleSugg(true);
               }}
               onBlur={() => setTimeout(() => setShowTitleSugg(false), 150)}
-              placeholder={kind === 'transfer' ? t('Ej.: Bizum alquiler') : t('Ej.: Súper, cena, nafta…')}
+              placeholder={kind === 'transfer' ? t('Ej.: Bizum alquiler') : t('Ej.: Súper, cena, gasolina…')}
               autoFocus={!editing}
             />
             {showTitleSugg && suggestions.length > 0 && (
@@ -474,9 +474,9 @@ function Form({ group, expenses, editing, template }: { group: Group; expenses: 
               {guessed && <span className="badge">{t('automática')}</span>}
             </>
           ) : missing.includes('category') ? (
-            <span className="error">↑ {t('Falta la categoría: tocá el ícono para elegirla')}</span>
+            <span className="error">↑ {t('Falta la categoría: toca el icono para elegirla')}</span>
           ) : (
-            <span className="warn">{t('Tocá el ícono para elegir la categoría')}</span>
+            <span className="warn">{t('Toca el icono para elegir la categoría')}</span>
           )}
         </p>
 
@@ -685,8 +685,8 @@ function Form({ group, expenses, editing, template }: { group: Group; expenses: 
             </div>
             <div className="card people">
               <div className="person head">
-                {splitMode === 'amounts' && <span className="muted small grow">{t('Escribí uno y el resto se completa solo. Podés sumar: 10 + 5')}</span>}
-                {splitMode === 'percent' && <span className="muted small grow">{t('Escribí uno y el resto se completa solo')}</span>}
+                {splitMode === 'amounts' && <span className="muted small grow">{t('Escribe uno y el resto se completa solo. Puedes sumar: 10 + 5')}</span>}
+                {splitMode === 'percent' && <span className="muted small grow">{t('Escribe uno y el resto se completa solo')}</span>}
                 {splitMode === 'days' && <span className="muted small grow">{t('Días que estuvo cada uno. Vacío = todo el tiempo.')}</span>}
                 <button
                   type="button"

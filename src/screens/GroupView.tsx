@@ -63,7 +63,7 @@ export function GroupView({ id, route }: { id: string; route: Route }) {
       <>
         <TopBar onBack="/" />
         <Empty icon="?" title={t('No encontramos este grupo')}>
-          {t('Puede que no tengas acceso. Pedí el link de invitación a alguien del grupo.')}
+          {t('Puede que no tengas acceso. Pide el link de invitación a alguien del grupo.')}
         </Empty>
       </>
     );
@@ -132,7 +132,7 @@ function DeleteVote({ group }: { group: Group }) {
       if (r) await repo.patchGroup(group.id, r.groupPatch, r.event);
     } catch (e) {
       console.warn(e);
-      toast(t('No se pudo borrar. Probá de nuevo.'));
+      toast(t('No se pudo borrar. Prueba de nuevo.'));
     } finally {
       setBusy(false);
     }
@@ -169,7 +169,7 @@ function WhoAmI({ group }: { group: Group }) {
   };
   return (
     <section className="card whoami">
-      <h3>{t('¿Quién sos en este grupo?')}</h3>
+      <h3>{t('¿Quién eres en este grupo?')}</h3>
       <p className="muted small">{t('Así tus cambios quedan firmados con tu nombre y ves tu saldo.')}</p>
       <div className="chips">
         {group.members.map((m) => (
@@ -213,7 +213,7 @@ function GroupMenu({ group, expenses }: { group: Group; expenses: Expense[] }) {
       toast(t('Grupo borrado'));
     } catch (e) {
       console.warn(e);
-      toast(t('No se pudo borrar. Probá de nuevo.'));
+      toast(t('No se pudo borrar. Prueba de nuevo.'));
     }
   };
 
@@ -225,7 +225,7 @@ function GroupMenu({ group, expenses }: { group: Group; expenses: Expense[] }) {
       await repo.patchGroup(group.id, r.groupPatch, r.event);
     } catch (e) {
       console.warn(e);
-      return toast(t('No se pudo borrar. Probá de nuevo.'));
+      return toast(t('No se pudo borrar. Prueba de nuevo.'));
     }
     const missing = deleteVotesMissing({ ...group, deleteVotes: r.groupPatch.deleteVotes });
     go('/', true);
@@ -359,7 +359,7 @@ function ExpensesTab({ group, expenses, me, seenAt }: { group: Group; expenses: 
                     {repeat && <span className="muted"> · {t('se repite el {d} de cada mes', { d: repeat })}</span>}
                     {e.currency && e.originalAmount != null && <span className="muted"> · {formatMoney(e.originalAmount, e.currency)}</span>}
                     {edited && (
-                      <span className="muted"> · {t('editado por {name}', { name: e.updatedBy.uid === session.uid ? t('vos') : e.updatedBy.name })}</span>
+                      <span className="muted"> · {t('editado por {name}', { name: e.updatedBy.uid === session.uid ? t('tú') : e.updatedBy.name })}</span>
                     )}
                   </div>
                 </div>
@@ -419,7 +419,7 @@ function ExpensesTab({ group, expenses, me, seenAt }: { group: Group; expenses: 
 
       {!visible.length ? (
         <Empty icon="🧾" title={expenses.length ? t('Nada coincide con el filtro') : t('Sin gastos todavía')}>
-          {expenses.length ? '' : t('Tocá “+ Gasto” para cargar el primero.')}
+          {expenses.length ? '' : t('Toca “+ Gasto” para cargar el primero.')}
         </Empty>
       ) : (
         <>
@@ -472,7 +472,7 @@ function BalancesTab({ group, expenses, me }: { group: Group; expenses: Expense[
     await repo.commit(w);
     track('payment_recorded');
     const after = { ...bal, [from]: (bal[from] ?? 0) + amount, [to]: (bal[to] ?? 0) - amount };
-    if (allSettled(after)) celebrate(t('¡Están a mano! 🎉'));
+    if (allSettled(after)) celebrate(t('¡Ya está todo en paz! 🎉'));
     else toast(t('Pago registrado'), { label: t('Deshacer'), run: () => void repo.commit(setExpenseDeleted(group, w.expense!, true, actor)) });
   };
 
@@ -483,7 +483,7 @@ function BalancesTab({ group, expenses, me }: { group: Group; expenses: Expense[
     const amount = formatMoney(x.amount, group.currency);
     const text =
       x.to === me
-        ? t('¡Hola {from}! Según Tabsy me debés {amount} de «{group}». Cuando puedas, me pasás 🙌', { from: name(x.from), amount, group: group.name })
+        ? t('¡Hola {from}! Según Tabsy me debes {amount} de «{group}». Cuando puedas, me lo pasas 🙌', { from: name(x.from), amount, group: group.name })
         : x.from === me
           ? t('¡Hola {to}! Según Tabsy te debo {amount} de «{group}». Ya te lo paso 🙌', { to: name(x.to), amount, group: group.name })
           : t('Recordatorio de Tabsy: {from} le debe {amount} a {to} en «{group}».', { from: name(x.from), to: name(x.to), amount, group: group.name });
@@ -494,7 +494,7 @@ function BalancesTab({ group, expenses, me }: { group: Group; expenses: Expense[
 
   const shareSummary = () => {
     const lines = transfers.map((x) => `• ${name(x.from)} → ${name(x.to)}: ${formatMoney(x.amount, group.currency)}`);
-    shareOrCopy(group.name, `${group.emoji} ${group.name}\n${t('Para quedar a mano')}:\n${lines.join('\n')}`, groupUrl(group.id));
+    shareOrCopy(group.name, `${group.emoji} ${group.name}\n${t('Para quedar en paz')}:\n${lines.join('\n')}`, groupUrl(group.id));
   };
 
   return (
@@ -505,7 +505,7 @@ function BalancesTab({ group, expenses, me }: { group: Group; expenses: Expense[
             <h3>{t('Estás al día')} ✓</h3>
           ) : (
             <>
-              <div className="small muted">{bal[me] > 0 ? t('Te deben') : t('Debés')}</div>
+              <div className="small muted">{bal[me] > 0 ? t('Te deben') : t('Debes')}</div>
               <Money cents={Math.abs(bal[me])} currency={group.currency} />
             </>
           )}
@@ -516,7 +516,7 @@ function BalancesTab({ group, expenses, me }: { group: Group; expenses: Expense[
       {future.length > 0 && (
         <section className="card future-card">
           <h4>📅 {t('Hay gastos a futuro')}</h4>
-          <p className="muted small">{t('Todavía no cuentan en el saldo. Así va a quedar cada uno cuando lleguen:')}</p>
+          <p className="muted small">{t('Todavía no cuentan en el saldo. Así quedará cada uno cuando lleguen:')}</p>
           {future.slice(0, 4).map((p) => (
             <div key={p.date} className="future-row">
               <div className="small">
@@ -527,7 +527,7 @@ function BalancesTab({ group, expenses, me }: { group: Group; expenses: Expense[
                   const v = p.balances[m.id] ?? 0;
                   return (
                     <span key={m.id} className={`fchip ${v < 0 ? 'neg' : v > 0 ? 'pos' : ''}`}>
-                      {m.id === me ? t('Vos') : m.name} <Money cents={v} currency={group.currency} signed />
+                      {m.id === me ? t('Tú') : m.name} <Money cents={v} currency={group.currency} signed />
                     </span>
                   );
                 })}
@@ -548,7 +548,7 @@ function BalancesTab({ group, expenses, me }: { group: Group; expenses: Expense[
                 <MemberAvatar member={m} name={m.name} />
                 <div className="grow">
                   <div>
-                    {m.name} {m.id === me && <span className="badge">{t('vos')}</span>}
+                    {m.name} {m.id === me && <span className="badge">{t('tú')}</span>}
                   </div>
                   <div className="bar">
                     <span className={v >= 0 ? 'pos' : 'neg'} style={{ width: `${(Math.abs(v) / max) * 100}%` }} />
@@ -560,7 +560,7 @@ function BalancesTab({ group, expenses, me }: { group: Group; expenses: Expense[
           })}
       </ul>
 
-      <h4 className="day">{t('Para quedar a mano')}</h4>
+      <h4 className="day">{t('Para quedar en paz')}</h4>
       {!transfers.length ? (
         <p className="muted">{t('Nadie le debe nada a nadie.')} 🎉</p>
       ) : (

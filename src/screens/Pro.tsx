@@ -14,7 +14,7 @@ export function Pro() {
       <main className="page form">
         <section className="card pro-card">
           <div className="pro-badge">✦ PRO</div>
-          <h2>{pro ? t('Ya tenés Tabsy Pro. ¡Gracias!') : t('Tabsy sin publicidad')}</h2>
+          <h2>{pro ? t('Ya tienes Tabsy Pro. ¡Gracias!') : t('Tabsy sin publicidad')}</h2>
           <p className="muted">{t('Un solo pago, para siempre. Ayuda a que Tabsy siga siendo gratis para todos.')}</p>
           <ul className="pro-list">
             {PRO_FEATURES.map((f) => (

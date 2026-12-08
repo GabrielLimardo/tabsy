@@ -13,7 +13,7 @@ export function JoinSheet({ onClose }: { onClose: () => void }) {
 
   const join = (value = text) => {
     const inv = parseInvite(value);
-    if (!inv) return setError(t('No reconozco ese link. Copiá el link de invitación entero.'));
+    if (!inv) return setError(t('No reconozco ese link. Copia el link de invitación entero.'));
     onClose();
     go(`/join/${inv.groupId}/${inv.code}`);
   };
@@ -35,7 +35,7 @@ export function JoinSheet({ onClose }: { onClose: () => void }) {
       <section className="sheet" role="dialog" aria-label={t('Unirme a un grupo')}>
         <div className="sheet-grip" />
         <h3>🔗 {t('Unirme a un grupo')}</h3>
-        <p className="muted small">{t('Pegá el link de invitación que te pasaron.')}</p>
+        <p className="muted small">{t('Pega el link de invitación que te pasaron.')}</p>
         <input
           value={text}
           autoFocus

@@ -41,7 +41,7 @@ export function PeopleCard({ groups }: { groups: Group[] }) {
         );
       }
       track('settle_all', { groups: new Set(p.debts.map((d) => d.groupId)).size });
-      celebrate(t('¡Quedaste a mano con {name}! 🎉', { name: p.name }));
+      celebrate(t('¡Ya estás en paz con {name}! 🎉', { name: p.name }));
       setOpen(null);
     } catch (e) {
       console.warn(e);
@@ -68,7 +68,7 @@ export function PeopleCard({ groups }: { groups: Group[] }) {
               <span className="person-net">
                 {Object.entries(p.net).map(([cur, v]) => (
                   <span key={cur} className={v > 0 ? 'pos' : v < 0 ? 'neg' : 'muted'}>
-                    {v > 0 ? t('te debe') : v < 0 ? t('le debés') : t('a mano')} {formatMoney(Math.abs(v), cur)}
+                    {v > 0 ? t('te debe') : v < 0 ? t('le debes') : t('en paz')} {formatMoney(Math.abs(v), cur)}
                   </span>
                 ))}
               </span>

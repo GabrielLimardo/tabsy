@@ -241,10 +241,10 @@ describe('gastos a futuro', () => {
 describe('campos obligatorios', () => {
   const base = { kind: 'expense' as const, title: '', amount: 1000, payers: { a: 1000 }, splitMode: 'equal' as const, split: { a: 1 }, category: '' };
   it('por defecto el título es obligatorio y la categoría no', () => {
-    expect(validateExpense(base)).toEqual(['Poné un título.']);
+    expect(validateExpense(base)).toEqual(['Pon un título.']);
   });
   it('se puede pedir categoría y nota, y no pedir título', () => {
-    expect(validateExpense(base, { title: false, category: true, note: true })).toEqual(['Elegí una categoría.', 'Agregá una nota.']);
+    expect(validateExpense(base, { title: false, category: true, note: true })).toEqual(['Elige una categoría.', 'Agrega una nota.']);
     expect(validateExpense({ ...base, category: '🛒', note: 'x' }, { title: false, category: true, note: true })).toEqual([]);
   });
 });

@@ -314,7 +314,7 @@ function GroupRow({
           </div>
           {last && (
             <div className="sub">
-              {last.actor.uid === uid ? t('Vos') : last.actor.name} · {last.title} · {timeAgo(last.at)}
+              {last.actor.uid === uid ? t('Tú') : last.actor.name} · {last.title} · {timeAgo(last.at)}
             </div>
           )}
         </div>
@@ -327,7 +327,7 @@ function GroupRow({
             <span className="muted small">{t('al día')}</span>
           ) : (
             <>
-              <span className="small muted">{bal > 0 ? t('te deben') : t('debés')}</span>
+              <span className="small muted">{bal > 0 ? t('te deben') : t('debes')}</span>
               <Money cents={bal} currency={group.currency} tone />
             </>
           )}
@@ -395,7 +395,7 @@ export function Home() {
         () => repo.removeGroups([group.id], session.uid),
         () => {
           unsweep();
-          toast(t('No se pudo borrar. Probá de nuevo.'));
+          toast(t('No se pudo borrar. Prueba de nuevo.'));
         },
       );
       toast(t('Grupo borrado'), {
@@ -416,7 +416,7 @@ export function Home() {
       } catch (e) {
         console.warn(e);
         unsweep();
-        return toast(t('No se pudo borrar. Probá de nuevo.'));
+        return toast(t('No se pudo borrar. Prueba de nuevo.'));
       }
       const voted = { ...group, deleteVotes: r.groupPatch.deleteVotes, archived: true };
       const missing = deleteVotesMissing(voted);
@@ -449,14 +449,14 @@ export function Home() {
   const emptyArchived = useCallback(async (list: Group[]) => {
     if (!list.length) return;
     const names = list.map((g) => `${g.emoji} ${g.name}`).join(', ');
-    const msg = t('¿Vaciar los archivados? Son {n}: {names}. Los grupos donde estás solo se borran con todos sus gastos; de los compartidos salís y los demás los siguen viendo. No se puede deshacer.', { n: list.length, names });
+    const msg = t('¿Vaciar los archivados? Son {n}: {names}. Los grupos donde estás solo se borran con todos sus gastos; de los compartidos sales y los demás los siguen viendo. No se puede deshacer.', { n: list.length, names });
     if (!confirm(msg)) return;
     try {
       await repo.removeGroups(list.map((g) => g.id), session.uid);
       toast(t('Archivados vaciados ({n})', { n: list.length }));
     } catch (e) {
       console.warn(e);
-      toast(t('No se pudieron borrar todos. Probá de nuevo.'));
+      toast(t('No se pudieron borrar todos. Prueba de nuevo.'));
     }
   }, [repo, session.uid]);
 
@@ -499,7 +499,7 @@ export function Home() {
           <section className="card install-card">
             <span className="install-icon">📲</span>
             <div className="grow">
-              <b>{t('Instalá la app')}</b>
+              <b>{t('Instala la app')}</b>
               <div className="muted small">
                 {inst.iosManual
                   ? t('En Safari: tocá Compartir (□↑) y después "Añadir a pantalla de inicio".')
@@ -532,7 +532,7 @@ export function Home() {
                   <Money cents={tot.owed} currency={cur} tone />
                 </div>
                 <div>
-                  <div className="small muted">{t('Debés')}</div>
+                  <div className="small muted">{t('Debes')}</div>
                   <Money cents={tot.owe} currency={cur} tone />
                 </div>
                 <div>
@@ -548,8 +548,8 @@ export function Home() {
 
         {groups.length === 0 ? (
           <>
-            <Empty icon="◎" title={t('Todavía no tenés grupos')}>
-              {t('Creá uno para un viaje, la casa o una salida (o solo para tus gastos), o abrí el link de invitación que te pasaron.')}
+            <Empty icon="◎" title={t('Todavía no tienes grupos')}>
+              {t('Crea uno para un viaje, la casa o una salida (o solo para tus gastos), o abre el link de invitación que te pasaron.')}
             </Empty>
             <button className="btn ghost wide" onClick={makeDemo}>
               🏖️ {t('Ver un ejemplo')}
@@ -571,7 +571,7 @@ export function Home() {
             </ul>
             {visible.length > 1 && (
               <p className="muted small gesture-hint">
-                {t('Deslizá una fila: → archivar · ← eliminar. Mantenela apretada para cambiarla de lugar.')}
+                {t('Desliza una fila: → archivar · ← eliminar. Mantenla pulsada para cambiarla de lugar.')}
               </p>
             )}
           </>
@@ -629,7 +629,7 @@ export function QuickAdd() {
     if (g) go(`/g/${g.id}/add`, true);
     else {
       go('/', true);
-      if (groups.some((x) => !x.archived)) toast(t('Elegí el grupo del gasto.'));
+      if (groups.some((x) => !x.archived)) toast(t('Elige el grupo del gasto.'));
     }
   }, [groups]);
   return <Loading />;

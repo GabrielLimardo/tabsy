@@ -200,7 +200,7 @@ export async function copyText(text: string, okMsg = t('Copiado')) {
     await navigator.clipboard.writeText(text);
     toast(okMsg);
   } catch {
-    window.prompt(t('Copiá el texto:'), text);
+    window.prompt(t('Copia el texto:'), text);
   }
 }
 

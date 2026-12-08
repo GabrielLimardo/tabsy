@@ -149,7 +149,7 @@ export class FirebaseRepo implements Repo {
     } catch (e) {
       const code = (e as { code?: string }).code ?? '';
       if (code === 'auth/credential-already-in-use')
-        throw new Error('Esa cuenta de Google ya se usa en Tabsy. Cerrá sesión y entrá con Google (los grupos de esta cuenta sin login no pasan a esa).');
+        throw new Error('Esa cuenta de Google ya se usa en Tabsy. Cierra sesión y entra con Google (los grupos de esta cuenta sin login no pasan a esa).');
       throw e;
     }
     // Conservamos el nombre que ya usaba en los grupos (link no lo pisa, pero por las dudas).

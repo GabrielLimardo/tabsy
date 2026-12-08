@@ -37,7 +37,7 @@ export function InviteSheet({ group, onClose, justCreated }: { group: Group; onC
     }
   };
 
-  const share = () => void run((url) => shareOrCopy(group.name, t('Sumate a "{name}" en Tabsy', { name: group.name }), url));
+  const share = () => void run((url) => shareOrCopy(group.name, t('Únete a "{name}" en Tabsy', { name: group.name }), url));
   const copy = () => void run((url) => copyText(url, t('Link copiado')));
 
   return (
@@ -46,7 +46,7 @@ export function InviteSheet({ group, onClose, justCreated }: { group: Group; onC
       <section className="sheet" role="dialog" aria-label={t('Invitar')}>
         <div className="sheet-grip" />
         <h3>{justCreated ? t('¡Grupo creado!') : t('Invitar')} {group.emoji}</h3>
-        <p className="muted small">{t('Pasá este link a quien quieras. Cada uno entra y elige quién es de la lista.')}</p>
+        <p className="muted small">{t('Pasa este link a quien quieras. Cada uno entra y elige quién es de la lista.')}</p>
 
         <button className="btn primary big wide" disabled={busy} onClick={share}>
           {t('Compartir link')}

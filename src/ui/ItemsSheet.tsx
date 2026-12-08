@@ -51,7 +51,7 @@ export function ItemsSheet({
       <div className="sheet items-sheet" role="dialog" aria-label={t('Productos del ticket')}>
         <div className="sheet-grip" />
         <h3>{t('Productos del ticket')}</h3>
-        {shared && <p className="muted small">{t('Marcá quién se llevó cada cosa. Sin marcar, se reparte entre todos.')}</p>}
+        {shared && <p className="muted small">{t('Marca quién se llevó cada cosa. Sin marcar, se reparte entre todos.')}</p>}
         <div className="items-list">
           {rows.map((r, i) => (
             <div key={i} className="item-row">

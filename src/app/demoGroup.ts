@@ -8,7 +8,7 @@ import { track } from './analytics';
 export async function createDemoGroup(repo: Repo, session: Session): Promise<string> {
   const r = demoGroup(
     { uid: session.uid, name: session.name },
-    { group: t('Ejemplo: viaje a la costa'), friends: [t('Lucía'), t('Tomás')], expenses: [t('Hotel'), t('Súper'), t('Cena'), t('Nafta')] },
+    { group: t('Ejemplo: viaje a la costa'), friends: [t('Lucía'), t('Tomás')], expenses: [t('Hotel'), t('Súper'), t('Cena'), t('Gasolina')] },
     'EUR',
     todayIso(),
   );
