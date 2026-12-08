@@ -126,10 +126,13 @@ function Form({ group, expenses, editing, template }: { group: Group; expenses: 
   const guessed = !category && !required.category ? guessCategory(title, expenses) : null;
   const shownCategory = category || guessed || (required.category ? '' : OTHER);
 
-  /** Valor de cada participante en "por importes"/"por porcentaje", con el autocompletado aplicado. */
+  /**
+   * Valor de cada participante en "por importes"/"por porcentaje", con el autocompletado aplicado.
+   * En "por importes" se puede escribir una cuenta, igual que en el importe de arriba: "10 + 5 - 2".
+   */
   const effective = useMemo(() => {
     if (splitMode !== 'amounts' && splitMode !== 'percent') return {};
-    const parse = splitMode === 'amounts' ? (s: string) => parseAmount(s) ?? 0 : parsePercent;
+    const parse = splitMode === 'amounts' ? (s: string) => parseSum(s)?.total ?? 0 : parsePercent;
     const total = splitMode === 'amounts' ? amount : 10000;
     const inc = ids.filter((id) => included[id]);
     const fixed = Object.fromEntries(inc.filter((id) => touched[id]).map((id) => [id, parse(weights[id] ?? '')]));
@@ -637,7 +640,8 @@ function Form({ group, expenses, editing, template }: { group: Group; expenses: 
             </div>
             <div className="card people">
               <div className="person head">
-                {(splitMode === 'amounts' || splitMode === 'percent') && <span className="muted small grow">{t('Escribí uno y el resto se completa solo')}</span>}
+                {splitMode === 'amounts' && <span className="muted small grow">{t('Escribí uno y el resto se completa solo. Podés sumar: 10 + 5')}</span>}
+                {splitMode === 'percent' && <span className="muted small grow">{t('Escribí uno y el resto se completa solo')}</span>}
                 {splitMode === 'days' && <span className="muted small grow">{t('Días que estuvo cada uno. Vacío = todo el tiempo.')}</span>}
                 <button
                   type="button"

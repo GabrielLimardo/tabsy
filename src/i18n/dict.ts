@@ -745,4 +745,6 @@ export const DICT: Record<string, Row> = {
   'Eliminar para todos': ['Delete for everyone', 'Elimina per tutti', 'Supprimer pour tout le monde', 'Für alle löschen', 'Excluir para todos'],
   'faltan {n} por confirmar': ['{n} still to confirm', 'mancano {n} conferme', '{n} à confirmer', '{n} fehlen noch', 'faltam {n} confirmar'],
 
+  'Escribí uno y el resto se completa solo. Podés sumar: 10 + 5': ['Type one and the rest fills in. You can add up: 10 + 5', 'Scrivine uno e il resto si completa. Puoi sommare: 10 + 5', 'Saisissez-en un et le reste se remplit. Vous pouvez additionner : 10 + 5', 'Trag eine ein, der Rest füllt sich. Du kannst rechnen: 10 + 5', 'Escreva um e o resto se completa. Dá para somar: 10 + 5'],
+
 };
