@@ -11,6 +11,7 @@ export function shareOf(expense: Pick<Expense, 'amount' | 'splitMode' | 'split'>
       return allocate(amount, w);
     }
     case 'shares':
+    case 'days':
     case 'percent':
       return allocate(amount, split);
     case 'amounts': {

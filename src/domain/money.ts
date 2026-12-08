@@ -72,3 +72,23 @@ export function fillRemainder(total: Cents, fixed: Record<string, Cents>, auto: 
   const out: Record<string, Cents> = Object.fromEntries(auto.map((id) => [id, 0]));
   return { ...out, ...allocate(rest, Object.fromEntries(auto.map((id) => [id, 1]))) };
 }
+
+/**
+ * Suma escrita en el campo de importe, como al sumar las partes de un ticket:
+ * "12,50 + 3,20 + 8" → 2370. Acepta también restas ("20 - 2,5").
+ * Devuelve null si alguna parte no es un importe válido.
+ */
+export function parseSum(input: string): { total: Cents; parts: Cents[] } | null {
+  const s = input.replace(/−/g, '-').trim();
+  if (!s) return null;
+  const tokens = s.match(/[+-]?[^+-]+/g);
+  if (!tokens) return null;
+  const parts: Cents[] = [];
+  for (const tok of tokens) {
+    const sign = tok.trim().startsWith('-') ? -1 : 1;
+    const v = parseAmount(tok.replace(/^\s*[+-]/, ''));
+    if (v == null) return null;
+    parts.push(sign * v);
+  }
+  return { total: parts.reduce((a, b) => a + b, 0), parts };
+}

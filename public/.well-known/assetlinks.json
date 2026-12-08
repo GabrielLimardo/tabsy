@@ -1,0 +1,13 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "app.tabsy",
+      "sha256_cert_fingerprints": [
+        "64:CB:DD:40:B3:B4:6D:D5:47:D6:D3:9B:13:67:25:1C:81:7B:45:C4:4F:2F:3E:36:F9:C5:EA:DF:D8:CC:B6:31",
+        "DE:BA:AA:42:2B:3D:F4:53:D5:64:6B:3E:80:39:CB:74:26:CF:23:34:F6:A3:33:D5:8A:04:34:42:17:1A:D7:04"
+      ]
+    }
+  }
+]

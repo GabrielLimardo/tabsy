@@ -4,9 +4,12 @@ import { App } from './App';
 import './app/install'; // registra el aviso de instalación antes de que llegue
 import { listenDeepLinks } from './app/native';
 import { StoreProvider } from './app/store';
+import { applyTheme, watchSystemTheme } from './app/theme';
 import './styles.css';
 
 listenDeepLinks();
+applyTheme();
+watchSystemTheme();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

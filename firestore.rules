@@ -2,6 +2,16 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
+    // Tokens de avisos push de cada cuenta (los lee el Worker de avisos con su cuenta de servicio).
+    match /pushTokens/{uid} {
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['tokens', 'lang', 'updatedAt'])
+        && request.resource.data.tokens is list
+        && request.resource.data.tokens.size() <= 10
+        && request.resource.data.lang is string;
+    }
+
     function signedIn() { return request.auth != null; }
 
     match /groups/{groupId} {
@@ -26,13 +36,17 @@ service cloud.firestore {
 
       // Un miembro edita el grupo, pero no la lista de cuentas con acceso: ni sacar a otros ni cambiar
       // quién lo creó (memberUids[0]). Lo único permitido es salirse uno mismo (al borrar la cuenta).
+      // El owner puede programar la eliminación (deleteAt).
       function isMemberEdit() {
         let before = resource.data.memberUids;
         let after = request.resource.data.memberUids;
+        let isOwner = resource.data.memberUids[0] == request.auth.uid;
+        let deleteAtChanged = request.resource.data.get('deleteAt', null) != resource.data.get('deleteAt', null);
         return isMember()
           && request.resource.data.id == resource.data.id
           && request.resource.data.createdAt == resource.data.createdAt
-          && (after == before || after == before.removeAll([request.auth.uid]));
+          && (after == before || after == before.removeAll([request.auth.uid]))
+          && (!deleteAtChanged || isOwner);
       }
 
       allow create: if signedIn()
@@ -66,28 +80,38 @@ service cloud.firestore {
       }
 
       // Links de invitación. El código (24 caracteres aleatorios) es el secreto: quien lo tiene puede
-      // leer ese link y gastar un uso con su propia cuenta; listarlos solo pueden los miembros.
-      // Solo quien creó el grupo (memberUids[0]) puede hacer links para más de un dispositivo.
+      // leer ese link y sumarse con su propia cuenta; listarlos solo pueden los miembros.
+      // No hay tope de usos: un link sirve para todo el grupo. En `usedBy` queda anotado quién entró
+      // (cada uno se agrega a sí mismo y una sola vez), con un máximo sano para que el documento no crezca al infinito.
       match /invites/{code} {
         allow get: if signedIn();
         allow list: if memberOfParent();
         allow create: if memberOfParent()
           && request.resource.data.createdBy == request.auth.uid
           && request.resource.data.groupId == groupId
-          && request.resource.data.usedBy.size() == 0
-          && request.resource.data.maxUses is int
-          && request.resource.data.maxUses >= 1
-          && request.resource.data.maxUses <= 10
-          && (request.resource.data.maxUses == 1
-              || get(/databases/$(database)/documents/groups/$(groupId)).data.memberUids[0] == request.auth.uid);
+          && request.resource.data.usedBy.size() == 0;
         allow update: if signedIn()
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['usedBy'])
           && request.resource.data.usedBy.hasAll(resource.data.usedBy)
           && request.resource.data.usedBy.size() == resource.data.usedBy.size() + 1
           && request.auth.uid in request.resource.data.usedBy
           && !(request.auth.uid in resource.data.usedBy)
-          && request.resource.data.usedBy.size() <= resource.data.maxUses;
+          && request.resource.data.usedBy.size() <= 200;
         allow delete: if memberOfParent(); // anular un link
+      }
+
+      // Comprobantes (foto comprimida o PDF chico, en base64). Solo los miembros los ven;
+      // no se reescriben (un gasto que cambia de comprobante apunta a uno nuevo).
+      match /files/{fileId} {
+        allow read: if memberOfParent();
+        allow create: if memberOfParent()
+          && request.resource.data.id == fileId
+          && request.resource.data.groupId == groupId
+          && request.resource.data.createdBy == request.auth.uid
+          && request.resource.data.data is string
+          && request.resource.data.data.size() <= 800000;
+        allow update: if false;
+        allow delete: if soleMemberOfParent();
       }
 
       // El historial es de solo agregar: nadie puede reescribirlo ni borrarlo

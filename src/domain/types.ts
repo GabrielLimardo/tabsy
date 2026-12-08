@@ -4,6 +4,11 @@ export type Cents = number;
 export interface Member {
   id: string;
   name: string;
+  /** Avatar propio: un emoji o una foto chiquita (data: URL JPEG de ~96 px). Si no hay, van las iniciales. */
+  emoji?: string;
+  photo?: string;
+  /** Alias o cuenta para que le paguen (CBU/alias, Bizum, IBAN…). Se muestra con un botón "Copiar". */
+  payAlias?: string;
 }
 
 export interface Group {
@@ -24,12 +29,48 @@ export interface Group {
   archived?: boolean;
   /** Qué hay que completar sí o sí al cargar un gasto (si falta, vale DEFAULT_REQUIRED). */
   required?: RequiredFields;
+  /** Categorías propias del grupo (además de las de siempre). */
+  categories?: CustomCategory[];
+  /** Quién puede deshacer cambios desde Actividad (lo decide quien creó el grupo). Si falta: todos. */
+  undo?: UndoMode;
+  /** Color del grupo (de GROUP_COLORS). Sin color: el de siempre. */
+  color?: string;
+  /** Gastos fijos que se cargan solos cada mes (alquiler, Netflix…). */
+  recurring?: RecurringExpense[];
+  /** Presupuesto total del viaje/grupo, en céntimos (opcional). */
+  budget?: Cents;
+  /** Timestamp de cuándo se elimina de verdad (admin). Aparece después de 5 días de "Programar eliminación". */
+  deleteAt?: number;
 }
 
+/** Colores que se pueden elegir para un grupo. */
+export const GROUP_COLORS = ['#5b8cff', '#35d39a', '#ff8a5b', '#c77dff', '#ffd166', '#4cc9f0', '#f72585', '#90be6d'];
+
+/** Lo que se copia de un gasto fijo a cada gasto que se genera. */
+export type RecurringTemplate = Pick<Expense, 'kind' | 'title' | 'category' | 'amount' | 'payers' | 'splitMode' | 'split'> &
+  Partial<Pick<Expense, 'note' | 'currency' | 'originalAmount' | 'rate'>>;
+
+export interface RecurringExpense {
+  id: string;
+  /** Día del mes en que se carga (1–28, así existe en todos los meses). */
+  day: number;
+  /** Último mes ya cargado (YYYY-MM). */
+  lastMonth: string;
+  template: RecurringTemplate;
+  createdBy: Actor;
+}
+
+export interface CustomCategory {
+  emoji: string;
+  name: string;
+}
+
+export type UndoMode = 'all' | 'owner' | 'off';
+
 /**
- * Link de invitación. Sirve para `maxUses` dispositivos: 1 normalmente; más si quien creó el grupo
- * lo habilita (p. ej. una pareja que cuenta como una sola persona, o alguien con dos celulares).
- * Mientras no se agoten los usos, sigue andando.
+ * Link de invitación: uno por grupo alcanza y se le pasa a todos. Quien lo abre entra y elige
+ * de la lista quién es. El código de 24 caracteres del link es el secreto: no hay PIN ni tope de usos,
+ * así que un link filtrado deja entrar a cualquiera (se puede anular borrando el documento).
  */
 export interface Invite {
   /** Código secreto que va en el link. */
@@ -37,8 +78,7 @@ export interface Invite {
   groupId: string;
   createdBy: string;
   createdAt: number;
-  maxUses: number;
-  /** uids que ya entraron con este link. */
+  /** uids que ya entraron con este link (para saber quién vino de dónde; no es un tope). */
   usedBy: string[];
 }
 
@@ -49,12 +89,11 @@ export interface RequiredFields {
 }
 
 /** Tope de dispositivos por link. */
-export const MAX_INVITE_USES = 10;
 
 export const DEFAULT_REQUIRED: RequiredFields = { title: true, category: false, note: false };
 
 export type ExpenseKind = 'expense' | 'income' | 'transfer';
-export type SplitMode = 'equal' | 'shares' | 'amounts' | 'percent';
+export type SplitMode = 'equal' | 'shares' | 'days' | 'amounts' | 'percent';
 
 export interface Expense {
   id: string;
@@ -69,15 +108,51 @@ export interface Expense {
   splitMode: SplitMode;
   /**
    * Peso de cada participante según splitMode:
-   * equal → 1 (presente) · shares → partes · amounts → céntimos · percent → porcentaje × 100 (basis points).
+   * equal → 1 (presente) · shares → partes · days → días que estuvo (alquiler de un viaje: paga cada uno según los días) · amounts → céntimos · percent → porcentaje × 100 (basis points).
    */
   split: Record<string, number>;
   note?: string;
+  /**
+   * Si se pagó en otra moneda: lo que figura en el ticket y a cuánto se cambió.
+   * `amount` siempre queda en la moneda del grupo (amount ≈ originalAmount × rate).
+   */
+  currency?: string;
+  originalAmount?: Cents;
+  /** Unidades de la moneda del grupo por 1 unidad de `currency`. */
+  rate?: number;
+  /** Productos del ticket y entre quiénes se reparte cada uno (importes en la moneda del gasto). */
+  items?: ReceiptItem[];
+  /** Comprobante (foto o archivo), guardado aparte para no cargarlo con la lista de gastos. */
+  receipt?: Attachment;
   createdBy: Actor;
   createdAt: number;
   updatedBy: Actor;
   updatedAt: number;
   deleted?: boolean;
+}
+
+export interface ReceiptItem {
+  name: string;
+  amount: Cents;
+  /** ids de miembro; vacío = todos. */
+  who: string[];
+}
+
+export interface Attachment {
+  id: string;
+  name: string;
+  /** MIME: image/jpeg, application/pdf… */
+  type: string;
+  size: number;
+}
+
+/** Contenido del comprobante (doc aparte: groups/{g}/files/{id}). */
+export interface StoredFile extends Attachment {
+  groupId: string;
+  /** data: URL (base64). Las fotos se comprimen antes, para no pasar de ~300 KB. */
+  data: string;
+  createdBy: string;
+  createdAt: number;
 }
 
 /** Quién hizo un cambio: nombre visible y uid (si hay cuenta). */
@@ -112,6 +187,8 @@ export interface ActivityEvent {
   title: string;
   amount?: Cents;
   changes?: FieldChange[];
+  /** En una edición: cómo estaba el gasto antes (para poder deshacerla). */
+  before?: Record<string, unknown>;
 }
 
 export type ActivitySummary = Pick<ActivityEvent, 'type' | 'actor' | 'at' | 'title'>;

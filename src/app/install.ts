@@ -27,7 +27,12 @@ if (typeof window !== 'undefined') {
 }
 
 /** Instalada = PWA abierta como app, o directamente el APK de Android (Capacitor). */
-export const isInstalled = () => isNative() || (typeof window !== 'undefined' && window.matchMedia('(display-mode: standalone)').matches);
+export const isInstalled = () =>
+  isNative() ||
+  (typeof window !== 'undefined' && (window.matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true));
+/** iPhone/iPad (los iPad nuevos dicen "Macintosh" pero tienen pantalla táctil). Safari no tiene `beforeinstallprompt`. */
+export const isIOS = () =>
+  typeof navigator !== 'undefined' && (/iphone|ipad|ipod/i.test(navigator.userAgent) || (/macintosh/i.test(navigator.userAgent) && navigator.maxTouchPoints > 1));
 export const isAndroid = () => typeof navigator !== 'undefined' && /android/i.test(navigator.userAgent);
 
 export function useInstall() {
@@ -42,6 +47,8 @@ export function useInstall() {
   return {
     available: !!deferred,
     installed: isInstalled(),
+    /** En iPhone no hay botón de instalar: se muestran los pasos (Compartir → Añadir a pantalla de inicio). */
+    iosManual: isIOS() && !isInstalled(),
     install: async () => {
       if (!deferred) return false;
       await deferred.prompt();

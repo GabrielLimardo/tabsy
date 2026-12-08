@@ -1,7 +1,9 @@
 import { formatMoney } from '../domain/money';
 import { timeAgo } from '../domain/text';
-import type { ActivityEvent, Group } from '../domain/types';
-import { Avatar, Empty } from './ui';
+import type { ActivityEvent, Expense, Group } from '../domain/types';
+import { actorFor, canUndo, undoEvent } from '../data/ops';
+import { useSession, useStore } from '../app/store';
+import { MemberAvatar, Empty, memberOfUid, toast } from './ui';
 import { t } from '../i18n/i18n';
 
 const VERB: Record<ActivityEvent['type'], string> = {
@@ -11,6 +13,17 @@ const VERB: Record<ActivityEvent['type'], string> = {
   'expense.restored': 'restauró',
   'group.created': 'creó el grupo',
   'group.updated': 'cambió el grupo',
+  'member.joined': '',
+};
+
+/** Mismo verbo cuando lo hiciste vos ("Vos agregaste"). */
+const VERB_YOU: Record<ActivityEvent['type'], string> = {
+  'expense.created': 'agregaste',
+  'expense.updated': 'editaste',
+  'expense.deleted': 'borraste',
+  'expense.restored': 'restauraste',
+  'group.created': 'creaste el grupo',
+  'group.updated': 'cambiaste el grupo',
   'member.joined': '',
 };
 
@@ -24,38 +37,65 @@ export function ActivityList({
   myUid,
   seenAt,
   showGroup,
+  expenses,
 }: {
   events: ActivityEvent[];
   groups: Record<string, Group>;
   myUid: string;
   seenAt?: Record<string, number>;
   showGroup?: boolean;
+  /** Gastos del grupo: con ellos se ofrece "Deshacer"/"Restaurar" en cada evento que se pueda revertir. */
+  expenses?: Expense[];
 }) {
+  const { repo } = useStore();
+  const session = useSession();
+  const byId = new Map((expenses ?? []).map((e) => [e.id, e]));
+
+  const undo = async (ev: ActivityEvent, g: Group) => {
+    const w = undoEvent(g, ev, byId.get(ev.expenseId ?? ''), actorFor(g, session.uid, session.name));
+    if (!w) return;
+    if (ev.type !== 'expense.deleted' && !confirm(t('¿Deshacer este cambio? Queda anotado en la actividad.'))) return;
+    await repo.commit(w);
+    toast(ev.type === 'expense.deleted' ? t('Gasto restaurado') : t('Cambio deshecho'));
+  };
+
   if (!events.length)
     return (
       <Empty icon="⟳" title={t('Sin actividad todavía')}>
         {t('Acá vas a ver cada gasto que se agrega, edita o borra, y quién lo hizo.')}
       </Empty>
     );
+  // Solo el último evento de cada gasto se puede deshacer (los anteriores quedaron superados).
+  const latest = new Set<string>();
+  const seenExp = new Set<string>();
+  for (const ev of events) {
+    if (ev.expenseId && !seenExp.has(ev.expenseId)) {
+      seenExp.add(ev.expenseId);
+      latest.add(ev.id);
+    }
+  }
   return (
     <ul className="activity">
       {events.map((ev) => {
         const g = groups[ev.groupId];
         const isNew = ev.actor.uid !== myUid && ev.at > (seenAt ? (seenAt[ev.groupId] ?? 0) : Infinity);
-        const link = ev.expenseId && ev.type !== 'expense.deleted' ? `#/g/${ev.groupId}/e/${ev.expenseId}` : `#/g/${ev.groupId}?tab=activity`;
+        const link = ev.expenseId ? `#/g/${ev.groupId}/e/${ev.expenseId}` : `#/g/${ev.groupId}?tab=activity`;
+        const undoable = expenses && g && latest.has(ev.id) && canUndo(g, myUid) && undoEvent(g, ev, byId.get(ev.expenseId ?? ''), { uid: myUid, name: '' }, ev.at + 1) !== null;
         const who = ev.actor.uid === myUid ? t('Vos') : ev.actor.name;
         return (
-          <li key={ev.id} className={isNew ? 'new' : ''}>
+          <li key={ev.id} className={[isNew && 'new', undoable && 'has-undo'].filter(Boolean).join(' ')}>
             <a href={link}>
-              <Avatar name={ev.actor.name} size={34} />
+              <MemberAvatar member={memberOfUid(g, ev.actor.uid)} name={ev.actor.name} size={34} />
               <div className="act-body">
                 <div className="act-line">
                   {ev.type === 'member.joined' ? (
                     <b>{t('{name} se unió', { name: ev.title.replace(/ se unió$/, '') })}</b>
                   ) : (
                     <>
-                      <b>{who}</b> {t(VERB[ev.type])} {ev.type.startsWith('expense') && <b>{ev.title}</b>}
-                      {ev.amount != null && ev.type === 'expense.created' && g && <> · {formatMoney(ev.amount, g.currency)}</>}
+                      <b>{who}</b> {t((ev.actor.uid === myUid ? VERB_YOU : VERB)[ev.type])} {ev.type.startsWith('expense') && <b>{ev.title}</b>}
+                      {ev.amount != null && ev.type !== 'expense.updated' && ev.type.startsWith('expense') && g && (
+                        <span className={ev.type === 'expense.deleted' ? 'deleted-amount' : ''}> · {formatMoney(ev.amount, g.currency)}</span>
+                      )}
                     </>
                   )}
                 </div>
@@ -80,6 +120,11 @@ export function ActivityList({
                 </div>
               </div>
             </a>
+            {undoable && (
+              <button className="undo-btn" onClick={() => void undo(ev, g)}>
+                ↶ {ev.type === 'expense.deleted' ? t('Restaurar') : t('Deshacer')}
+              </button>
+            )}
           </li>
         );
       })}

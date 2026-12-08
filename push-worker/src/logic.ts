@@ -1,0 +1,96 @@
+/** Partes del Worker sin red: leer documentos de Firestore (REST) y armar el texto del aviso. */
+
+// ── Valores de Firestore REST → JSON común ──────────────────────────────
+
+export type FsValue =
+  | { stringValue: string }
+  | { integerValue: string }
+  | { doubleValue: number }
+  | { booleanValue: boolean }
+  | { nullValue: null }
+  | { timestampValue: string }
+  | { mapValue: { fields?: Record<string, FsValue> } }
+  | { arrayValue: { values?: FsValue[] } };
+
+export function decodeValue(v: FsValue): unknown {
+  if ('stringValue' in v) return v.stringValue;
+  if ('integerValue' in v) return Number(v.integerValue);
+  if ('doubleValue' in v) return v.doubleValue;
+  if ('booleanValue' in v) return v.booleanValue;
+  if ('nullValue' in v) return null;
+  if ('timestampValue' in v) return v.timestampValue;
+  if ('mapValue' in v) return decodeFields(v.mapValue.fields ?? {});
+  if ('arrayValue' in v) return (v.arrayValue.values ?? []).map(decodeValue);
+  return undefined;
+}
+
+export function decodeFields(fields: Record<string, FsValue>): Record<string, unknown> {
+  return Object.fromEntries(Object.entries(fields).map(([k, v]) => [k, decodeValue(v)]));
+}
+
+// ── Pedido de la app ────────────────────────────────────────────────────
+
+export interface NotifyRequest {
+  groupId: string;
+  eventId: string;
+  count: number;
+}
+
+const ID = /^[A-Za-z0-9_-]{1,64}$/;
+
+/** Valida el cuerpo del pedido; null si no sirve (ids con caracteres raros, cantidad absurda…). */
+export function parseNotifyRequest(body: unknown): NotifyRequest | null {
+  const b = body as Partial<NotifyRequest> | null;
+  if (!b || typeof b.groupId !== 'string' || typeof b.eventId !== 'string') return null;
+  if (!ID.test(b.groupId) || !ID.test(b.eventId)) return null;
+  const count = Number.isInteger(b.count) && (b.count as number) >= 1 ? Math.min(b.count as number, 99) : 1;
+  return { groupId: b.groupId, eventId: b.eventId, count };
+}
+
+/** A quiénes avisar: los demás del grupo (nunca a quien hizo el cambio). */
+export const recipientsOf = (memberUids: string[], actorUid: string) => [...new Set(memberUids)].filter((u) => u !== actorUid);
+
+/** Un evento viejo no se avisa (evita que alguien reenvíe pedidos para molestar). */
+export const isFresh = (at: number, now: number, maxAgeMs = 10 * 60_000) => at <= now + 60_000 && now - at <= maxAgeMs;
+
+// ── Texto del aviso ─────────────────────────────────────────────────────
+
+export type Lang = 'es' | 'en' | 'it' | 'fr' | 'de' | 'pt';
+const LOCALE: Record<Lang, string> = { es: 'es-ES', en: 'en-GB', it: 'it-IT', fr: 'fr-FR', de: 'de-DE', pt: 'pt-PT' };
+
+type Kind = 'expense.created' | 'expense.updated' | 'expense.deleted' | 'expense.restored' | 'member.joined' | 'many';
+const TEXTS: Record<Lang, Record<Kind, string>> = {
+  es: { 'expense.created': '{who} agregó «{title}»{amount}', 'expense.updated': '{who} editó «{title}»', 'expense.deleted': '{who} borró «{title}»{amount}', 'expense.restored': '{who} restauró «{title}»', 'member.joined': '{who} se unió al grupo', many: '{who} hizo {n} cambios' },
+  en: { 'expense.created': '{who} added “{title}”{amount}', 'expense.updated': '{who} edited “{title}”', 'expense.deleted': '{who} deleted “{title}”{amount}', 'expense.restored': '{who} restored “{title}”', 'member.joined': '{who} joined the group', many: '{who} made {n} changes' },
+  it: { 'expense.created': '{who} ha aggiunto «{title}»{amount}', 'expense.updated': '{who} ha modificato «{title}»', 'expense.deleted': '{who} ha eliminato «{title}»{amount}', 'expense.restored': '{who} ha ripristinato «{title}»', 'member.joined': '{who} è entrato nel gruppo', many: '{who} ha fatto {n} modifiche' },
+  fr: { 'expense.created': '{who} a ajouté « {title} »{amount}', 'expense.updated': '{who} a modifié « {title} »', 'expense.deleted': '{who} a supprimé « {title} »{amount}', 'expense.restored': '{who} a restauré « {title} »', 'member.joined': '{who} a rejoint le groupe', many: '{who} a fait {n} modifications' },
+  de: { 'expense.created': '{who} hat „{title}“ hinzugefügt{amount}', 'expense.updated': '{who} hat „{title}“ bearbeitet', 'expense.deleted': '{who} hat „{title}“ gelöscht{amount}', 'expense.restored': '{who} hat „{title}“ wiederhergestellt', 'member.joined': '{who} ist der Gruppe beigetreten', many: '{who} hat {n} Änderungen gemacht' },
+  pt: { 'expense.created': '{who} adicionou «{title}»{amount}', 'expense.updated': '{who} editou «{title}»', 'expense.deleted': '{who} apagou «{title}»{amount}', 'expense.restored': '{who} restaurou «{title}»', 'member.joined': '{who} entrou no grupo', many: '{who} fez {n} alterações' },
+};
+
+export interface EventInfo {
+  type: string;
+  actorName: string;
+  title: string;
+  amount?: number; // céntimos
+}
+
+export const asLang = (l: unknown): Lang => (typeof l === 'string' && l in TEXTS ? (l as Lang) : 'es');
+
+const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
+
+/** Título = grupo; cuerpo = qué pasó, en el idioma de quien recibe. null si ese tipo de evento no se avisa. */
+export function buildNotification(ev: EventInfo, group: { name: string; emoji: string; currency: string }, count: number, lang: Lang): { title: string; body: string } | null {
+  const kind: Kind | null = count > 1 ? 'many' : ev.type in TEXTS.es && ev.type !== 'many' ? (ev.type as Kind) : null;
+  if (!kind) return null;
+  const amount =
+    ev.amount != null && (kind === 'expense.created' || kind === 'expense.deleted')
+      ? ` · ${new Intl.NumberFormat(LOCALE[lang], { style: 'currency', currency: group.currency }).format(ev.amount / 100)}`
+      : '';
+  const body = TEXTS[lang][kind]
+    .replace('{who}', clip(ev.actorName || '?', 40))
+    .replace('{title}', clip(ev.title || '—', 60))
+    .replace('{amount}', amount)
+    .replace('{n}', String(count));
+  return { title: clip(`${group.emoji} ${group.name}`.trim(), 60), body };
+}

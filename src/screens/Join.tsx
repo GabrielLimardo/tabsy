@@ -1,25 +1,69 @@
 import { useEffect, useState } from 'react';
-import { go } from '../app/router';
+import { isIOS, isInstalled } from '../app/install';
+import { go, inviteUrl } from '../app/router';
 import { useSession, useStore } from '../app/store';
 import { INVITE_INVALID } from '../data/ops';
-import { Empty, Loading, TopBar } from '../ui/ui';
+import { Empty, Loading, TopBar, copyText } from '../ui/ui';
 import { t } from '../i18n/i18n';
 
 /**
  * Link de invitación (#/join/<grupo>/<código>): suma la cuenta al grupo, gasta un uso del link
  * y lleva a elegir "quién sos". Los links viejos sin código ya no sirven.
+ *
+ * En el iPhone los links se abren siempre en Safari, y la app de la pantalla de inicio tiene su propia
+ * sesión: si se uniera solo, el link (de un uso) se gastaría en Safari y la app quedaría afuera.
+ * Por eso ahí se pregunta primero dónde unirse.
  */
 export function Join({ groupId, code }: { groupId: string; code?: string }) {
   const { repo } = useStore();
   const session = useSession();
   const [error, setError] = useState(code ? '' : INVITE_INVALID);
+  const [ask, setAsk] = useState(() => !!code && isIOS() && !isInstalled());
+  const [copied, setCopied] = useState(false);
   useEffect(() => {
-    if (!code) return;
+    if (!code || ask) return;
     repo
       .join(groupId, code, session.uid)
       .then(() => go(`/g/${groupId}`, true))
       .catch((e: Error) => setError(e.message));
-  }, [repo, groupId, code, session.uid]);
+  }, [repo, groupId, code, session.uid, ask]);
+
+  if (ask && code)
+    return (
+      <>
+        <TopBar onBack="/" />
+        <main className="page join-choice">
+          <Empty icon="🔗" title={t('Te invitaron a un grupo')}>
+            {t('¿Tenés Tabsy en la pantalla de inicio? Unite desde ahí, así el grupo aparece en la app.')}
+          </Empty>
+          {copied ? (
+            <section className="card steps">
+              <b>{t('Link copiado ✓')}</b>
+              <ol>
+                <li>{t('Abrí Tabsy desde el ícono de la pantalla de inicio.')}</li>
+                <li>{t('Tocá "Unirme a un grupo con un link o código".')}</li>
+                <li>{t('Tocá "Pegar".')}</li>
+              </ol>
+            </section>
+          ) : (
+            <button
+              className="btn primary big wide"
+              onClick={async () => {
+                await copyText(inviteUrl(groupId, code), t('Link copiado'));
+                setCopied(true);
+              }}
+            >
+              📲 {t('Tengo la app: copiar el link')}
+            </button>
+          )}
+          <button className="btn ghost wide" onClick={() => setAsk(false)}>
+            {t('Unirme acá, en el navegador')}
+          </button>
+          <p className="muted small center">{t('Si querés tenerla como app: Compartir (□↑) → "Añadir a pantalla de inicio", y después unite desde ahí.')}</p>
+        </main>
+      </>
+    );
+
   return (
     <>
       <TopBar onBack="/" />

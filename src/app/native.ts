@@ -31,10 +31,20 @@ export async function nativeShareFile(fileName: string, content: string, title: 
 /** Links que abren la app desde afuera (cuando haya dominio propio con App Links): llevan a la ruta del hash. */
 export function listenDeepLinks() {
   if (!isNative()) return;
-  void import('@capacitor/app').then(({ App }) =>
-    App.addListener('appUrlOpen', ({ url }) => {
-      const i = url.indexOf('#/');
-      if (i >= 0) location.hash = url.slice(i);
-    }),
-  );
+  const open = (url?: string) => {
+    const i = url?.indexOf('#/') ?? -1;
+    if (url && i >= 0) location.hash = url.slice(i);
+  };
+  void import('@capacitor/app').then(({ App }) => {
+    App.addListener('appUrlOpen', ({ url }) => open(url));
+    // Abierta en frío desde un acceso directo (mantener apretado el ícono → "Nuevo gasto").
+    void App.getLaunchUrl().then((r) => open(r?.url));
+  });
+}
+
+/** Igual que nativeShareFile pero con un archivo binario (comprobante en PDF, por ejemplo). */
+export async function nativeShareBase64(fileName: string, base64: string, title: string): Promise<boolean> {
+  const { Filesystem, Directory } = await import('@capacitor/filesystem');
+  const { uri } = await Filesystem.writeFile({ path: fileName, data: base64, directory: Directory.Cache });
+  return nativeShare({ title, files: [uri] });
 }

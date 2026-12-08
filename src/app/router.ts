@@ -49,7 +49,7 @@ export function publicBase(): string {
   return env ? env.replace(/\/?$/, '/') : `${location.origin}${location.pathname}`;
 }
 
-/** Link de invitación: grupo + código del link (cada código tiene usos contados). */
+/** Link de invitación: grupo + código del link. Quien lo tenga puede entrar. */
 export function inviteUrl(groupId: string, code: string): string {
   return `${publicBase()}#/join/${groupId}/${code}`;
 }
@@ -57,4 +57,17 @@ export function inviteUrl(groupId: string, code: string): string {
 /** Link directo a un grupo (solo lo abre quien ya es miembro). */
 export function groupUrl(groupId: string): string {
   return `${publicBase()}#/g/${groupId}`;
+}
+
+/**
+ * Plan B si el link no abre la app: pegar en "Unirme a un grupo" el link entero o el código
+ * (`<grupo>-<código>`, lo que muestra la hoja de invitar). Devuelve null si no se entiende.
+ */
+export function parseInvite(text: string): { groupId: string; code: string } | null {
+  const s = text.trim();
+  const m = s.match(/join\/([A-Za-z0-9]+)\/([A-Za-z0-9]+)/);
+  if (m) return { groupId: m[1], code: m[2] };
+  const parts = s.split(/[^A-Za-z0-9]+/).filter(Boolean);
+  if (parts.length === 2 && parts.every((p) => p.length >= 6)) return { groupId: parts[0], code: parts[1] };
+  return null;
 }

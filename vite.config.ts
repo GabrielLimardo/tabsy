@@ -9,6 +9,8 @@ export default defineConfig(({ mode }) => ({
     mode !== 'android' &&
     VitePWA({
       registerType: 'autoUpdate',
+      // Lo pesado que se usa poco (PDF, lector de tickets) se baja recién cuando hace falta, no al instalar.
+      workbox: { globIgnores: ['**/jspdf*', '**/html2canvas*', '**/purify*', '**/index.es-*', '**/worker.min-*'] },
       includeAssets: ['icon.svg', 'apple-touch-icon.png'],
       manifest: {
         name: 'Tabsy',
@@ -23,6 +25,8 @@ export default defineConfig(({ mode }) => ({
         id: '/',
         orientation: 'portrait',
         categories: ['finance', 'productivity'],
+        // Mantener apretado el ícono de la app instalada → "Nuevo gasto" (va al último grupo usado).
+        shortcuts: [{ name: 'Nuevo gasto', short_name: 'Gasto', url: '/#/add', icons: [{ src: 'icon-192.png', sizes: '192x192' }] }],
         icons: [
           { src: 'icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
           { src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
@@ -33,6 +37,6 @@ export default defineConfig(({ mode }) => ({
     }),
   ],
   test: {
-    include: ['src/**/*.test.ts'],
+    include: ['src/**/*.test.ts', 'push-worker/src/**/*.test.ts'],
   },
 }));

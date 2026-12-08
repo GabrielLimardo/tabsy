@@ -5,7 +5,11 @@ import { periodRange, spendingStats, type Period } from '../domain/stats';
 import { formatMonth, todayIso } from '../domain/text';
 import type { Expense, Group } from '../domain/types';
 import { t } from '../i18n/i18n';
-import { Avatar, Empty, Money, Segmented } from '../ui/ui';
+import { AdSlot } from '../app/monetization';
+import { BudgetBar } from '../ui/BudgetBar';
+import { monthReport } from '../domain/report';
+import { formatMonthLong } from '../domain/text';
+import { Empty, MemberAvatar, Money, Segmented } from '../ui/ui';
 
 /** Dónde se va la plata: por categoría, por mes, quién pagó y en qué se gasta más. */
 export function StatsTab({ group, expenses, me }: { group: Group; expenses: Expense[]; me?: string }) {
@@ -27,6 +31,8 @@ export function StatsTab({ group, expenses, me }: { group: Group; expenses: Expe
 
   return (
     <>
+      {(solo || mine) && <MonthReportCard expenses={expenses} me={mine ? me : undefined} categories={group.categories} currency={cur} />}
+      {group.budget && scope === 'group' ? <BudgetBar budget={group.budget} spent={spendingStats(expenses, { to: todayIso() }).total} currency={group.currency} /> : null}
       {!solo && me && (
         <Segmented<'group' | 'mine'>
           value={scope}
@@ -81,7 +87,7 @@ export function StatsTab({ group, expenses, me }: { group: Group; expenses: Expe
                 <div className="grow">
                   <div className="stat-line">
                     <span>
-                      {t(categoryName(c.emoji))} <span className="muted small">· {c.count}</span>
+                      {t(categoryName(c.emoji, group.categories))} <span className="muted small">· {c.count}</span>
                     </span>
                     <span>
                       <Money cents={c.amount} currency={cur} /> <span className="muted small">{Math.round((c.amount / s.total) * 100)}%</span>
@@ -114,7 +120,7 @@ export function StatsTab({ group, expenses, me }: { group: Group; expenses: Expe
               <ul className="list">
                 {s.byPayer.map((p) => (
                   <li key={p.id} className="card balance-row">
-                    <Avatar name={name(p.id)} />
+                    <MemberAvatar member={group.members.find((m) => m.id === p.id)} name={name(p.id)} />
                     <div className="grow">
                       <div className="stat-line">
                         <span>{p.id === me ? t('Vos') : name(p.id)}</span>
@@ -144,6 +150,43 @@ export function StatsTab({ group, expenses, me }: { group: Group; expenses: Expe
           </div>
         ))}
       </div>
+      <AdSlot place="stats" />
     </>
+  );
+}
+
+/** "Este mes gastaste 12 % más que el mes pasado a esta altura, sobre todo en…" (grupos "solo yo" o "mi parte"). */
+function MonthReportCard({ expenses, me, categories, currency }: { expenses: Expense[]; me?: string; categories: Group['categories']; currency: string }) {
+  const today = todayIso();
+  const r = useMemo(() => monthReport(expenses, today, me), [expenses, today, me]);
+  if (!r.now && !r.before) return null;
+  const prevMonth = (() => {
+    const [y, m] = r.month.split('-').map(Number);
+    return m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, '0')}`;
+  })();
+  const pctText = (p: number) => (p > 0 ? t('{p} % más', { p }) : p < 0 ? t('{p} % menos', { p: -p }) : t('lo mismo'));
+  return (
+    <section className="card month-report">
+      <div className="small muted">{t('{month} hasta hoy', { month: formatMonthLong(r.month) })}</div>
+      <div className="report-total">
+        <Money cents={r.now} currency={currency} />
+        {r.pct !== null && (
+          <span className={`report-pct ${r.pct > 0 ? 'neg' : r.pct < 0 ? 'pos' : 'muted'}`}>
+            {r.pct > 0 ? '▲' : r.pct < 0 ? '▼' : '='} {pctText(r.pct)}
+          </span>
+        )}
+      </div>
+      <div className="small muted">{t('que en {month} a esta altura ({amount})', { month: formatMonthLong(prevMonth), amount: formatMoney(r.before, currency) })}</div>
+      {r.changes.slice(0, 3).map((c) => (
+        <div key={c.emoji} className="report-row small">
+          <span className="grow">
+            {c.emoji} {t(categoryName(c.emoji, categories))}
+          </span>
+          <span className={c.now > c.before ? 'neg' : 'pos'}>
+            {c.pct === null ? t('nuevo este mes') : pctText(c.pct)} · {formatMoney(c.now, currency)}
+          </span>
+        </div>
+      ))}
+    </section>
   );
 }

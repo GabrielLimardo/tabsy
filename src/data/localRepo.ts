@@ -1,4 +1,4 @@
-import type { ActivityEvent, Expense, Group, Invite } from '../domain/types';
+import type { ActivityEvent, Expense, Group, Invite, StoredFile } from '../domain/types';
 import { newId, spendInvite, type Write } from './ops';
 import type { Repo, Session, Unsub } from './repo';
 
@@ -28,6 +28,11 @@ export interface Storage {
 export class LocalRepo implements Repo {
   readonly mode = 'local' as const;
   readonly canUseGoogle = false;
+  // Modo local: no hay servidor, así que no hay avisos push.
+  async savePushToken() {}
+  async idToken() {
+    return null;
+  }
   private listeners = new Set<() => void>();
   private channel: BroadcastChannel | null;
   private db: Db;
@@ -104,6 +109,26 @@ export class LocalRepo implements Repo {
     /* sin servidor no hay cuentas de Google */
   }
 
+  async removeGroups(groupIds: string[], uid: string) {
+    for (const id of groupIds) {
+      const g = this.db.groups[id];
+      if (!g || !g.memberUids.includes(uid)) continue;
+      if (g.memberUids.length === 1) {
+        for (const e of Object.values(this.db.expenses)) if (e.groupId === id) delete this.db.expenses[e.id];
+        for (const a of Object.values(this.db.activity)) if (a.groupId === id) delete this.db.activity[a.id];
+        for (const [k, inv] of Object.entries(this.db.invites)) if (inv.groupId === id) delete this.db.invites[k];
+        delete this.db.groups[id];
+      } else {
+        const links = { ...g.links };
+        delete links[uid];
+        const joinedVia = { ...(g.joinedVia ?? {}) };
+        delete joinedVia[uid];
+        this.db.groups[id] = { ...g, memberUids: g.memberUids.filter((u) => u !== uid), links, joinedVia, updatedAt: Date.now() };
+      }
+    }
+    this.save();
+  }
+
   /** En modo local "la cuenta" son los datos de este navegador: se borra todo. */
   async deleteAccount() {
     this.db = { groups: {}, expenses: {}, activity: {}, invites: {} };
@@ -174,5 +199,19 @@ export class LocalRepo implements Repo {
     this.db.invites[inviteId] = invite;
     this.db.groups[groupId] = { ...g, memberUids: [...g.memberUids, uid], joinedVia: { ...g.joinedVia, [uid]: inviteId } };
     this.save();
+  }
+
+  /** Cada comprobante en su propia clave, para no releerlos al cargar los gastos. */
+  async putFile(file: StoredFile) {
+    try {
+      this.storage.setItem(`cc:file:${file.id}`, JSON.stringify(file));
+    } catch {
+      throw new Error('No hay espacio en este navegador para guardar el comprobante.');
+    }
+  }
+
+  async getFile(_groupId: string, fileId: string) {
+    const raw = this.storage.getItem(`cc:file:${fileId}`);
+    return raw ? (JSON.parse(raw) as StoredFile) : null;
   }
 }

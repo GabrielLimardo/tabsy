@@ -1,4 +1,4 @@
-import type { Expense } from './types';
+import type { CustomCategory, Expense } from './types';
 
 export interface Category {
   emoji: string;
@@ -36,9 +36,28 @@ export const CATEGORIES: Category[] = [
 const BY_EMOJI = new Map(CATEGORIES.map((c) => [c.emoji, c]));
 
 /** Nombre (en español, clave de traducción) de una categoría guardada; las desconocidas cuentan como "Otros". */
-export function categoryName(emoji: string): string {
+export function categoryName(emoji: string, custom: CustomCategory[] = []): string {
   if (emoji === '⇄') return 'Pagos entre ustedes';
-  return BY_EMOJI.get(emoji)?.name ?? 'Otros';
+  return custom.find((c) => c.emoji === emoji)?.name ?? BY_EMOJI.get(emoji)?.name ?? 'Otros';
+}
+
+type SegmenterCtor = new (l?: string, o?: { granularity: string }) => { segment(s: string): Iterable<{ segment: string }> };
+
+/** Caracteres visibles (un emoji con tono de piel o una bandera cuenta como uno). */
+export function graphemes(s: string): string[] {
+  const Seg = (Intl as unknown as { Segmenter?: SegmenterCtor }).Segmenter;
+  return Seg ? [...new Seg(undefined, { granularity: 'grapheme' }).segment(s)].map((x) => x.segment) : Array.from(s);
+}
+
+/** Primer emoji/carácter de lo que se escribió con el teclado (sirve cualquier emoji). */
+export function firstGrapheme(s: string): string {
+  return graphemes(s.trim())[0] ?? '';
+}
+
+/** El último escrito: en un campo de un solo emoji, lo nuevo reemplaza a lo anterior. */
+export function lastGrapheme(s: string): string {
+  const g = graphemes(s.trim());
+  return g[g.length - 1] ?? '';
 }
 
 export const normalize = (s: string) =>

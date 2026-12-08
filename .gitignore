@@ -9,3 +9,7 @@ traspaso-*.md
 
 # Cache de deploy de Firebase Hosting
 .firebase/
+capturas-play/
+
+# Config Android de Firebase (cada uno descarga la suya)
+android/app/google-services.json

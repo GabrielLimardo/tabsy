@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { LocalRepo, type Storage } from './localRepo';
 import {
   INVITE_INVALID,
-  INVITE_USED,
   actorFor,
   createExpense,
   createGroup,
@@ -15,7 +14,7 @@ import {
   updateExpense,
   type ExpenseDraft,
 } from './ops';
-import { MAX_INVITE_USES, type ActivityEvent, type Expense, type Group } from '../domain/types';
+import { type ActivityEvent, type Expense, type Group } from '../domain/types';
 
 class MemoryStorage implements Storage {
   private m = new Map<string, string>();
@@ -141,54 +140,35 @@ describe('LocalRepo', () => {
   describe('links de invitación', () => {
     const third = { uid: 'uid-tercero', name: 'Tercero' };
 
-    it('un link normal sirve una sola vez; el que ya entró puede volver a abrirlo', async () => {
+    it('un solo link sirve para todo el grupo; el que ya entró puede volver a abrirlo', async () => {
       const repo = new LocalRepo(new MemoryStorage());
       const { group, event } = newGroup();
       await repo.addGroup(group, event);
       const invite = createInvite(group, gabo.uid);
-      expect(invite.maxUses).toBe(1);
       await repo.createInvite(invite);
       await repo.join(group.id, invite.id, imman.uid);
       await repo.join(group.id, invite.id, imman.uid); // abrirlo de nuevo no falla
-      await expect(repo.join(group.id, invite.id, third.uid)).rejects.toThrow(INVITE_USED);
-      expect(await next<Group[]>((cb) => repo.watchGroups(third.uid, cb))).toHaveLength(0);
+      await repo.join(group.id, invite.id, third.uid);
+      await repo.join(group.id, invite.id, 'uid-cuarto');
+      expect(await next<Group[]>((cb) => repo.watchGroups(third.uid, cb))).toHaveLength(1);
+      const [g] = await next<Group[]>((cb) => repo.watchGroups(gabo.uid, cb));
+      expect(g.memberUids).toEqual([gabo.uid, imman.uid, third.uid, 'uid-cuarto']);
     });
 
-    it('mientras nadie lo use, el link sigue andando (aunque se cree otro)', async () => {
+    it('cualquier miembro puede hacer un link, no solo quien creó el grupo', async () => {
       const repo = new LocalRepo(new MemoryStorage());
       const { group, event } = newGroup();
       await repo.addGroup(group, event);
-      const first = createInvite(group, gabo.uid);
-      const second = createInvite(group, gabo.uid);
-      await repo.createInvite(first);
-      await repo.createInvite(second);
-      await repo.join(group.id, second.id, imman.uid);
-      await repo.join(group.id, first.id, third.uid);
+      const joined = { ...group, memberUids: [gabo.uid, imman.uid] };
+      expect(isGroupOwner(joined, gabo.uid)).toBe(true);
+      const invite = createInvite(joined, imman.uid);
+      expect(invite.createdBy).toBe(imman.uid);
+      await repo.createInvite(invite);
+      await repo.join(group.id, invite.id, third.uid);
       expect(await next<Group[]>((cb) => repo.watchGroups(third.uid, cb))).toHaveLength(1);
     });
 
-    it('quien creó el grupo puede hacer un link para N celulares', async () => {
-      const repo = new LocalRepo(new MemoryStorage());
-      const { group, event } = newGroup();
-      await repo.addGroup(group, event);
-      const invite = createInvite(group, gabo.uid, 2);
-      expect(invite.maxUses).toBe(2);
-      await repo.createInvite(invite);
-      await repo.join(group.id, invite.id, imman.uid);
-      await repo.join(group.id, invite.id, third.uid);
-      await expect(repo.join(group.id, invite.id, 'uid-cuarto')).rejects.toThrow(INVITE_USED);
-    });
-
-    it('solo quien creó el grupo puede pedir más de un uso, con tope', () => {
-      const { group } = newGroup();
-      const joined = { ...group, memberUids: [gabo.uid, imman.uid] };
-      expect(createInvite(joined, imman.uid, 3).maxUses).toBe(1);
-      expect(isGroupOwner(joined, gabo.uid)).toBe(true);
-      expect(createInvite(joined, gabo.uid, 99).maxUses).toBe(MAX_INVITE_USES);
-      expect(createInvite(joined, gabo.uid, 0).maxUses).toBe(1);
-    });
-
-    it('un código inexistente o de otro grupo no sirve; quien ya es miembro no gasta usos', async () => {
+    it('un código inexistente o de otro grupo no sirve; quien ya entró no se anota dos veces', async () => {
       const repo = new LocalRepo(new MemoryStorage());
       const a = newGroup();
       const b = newGroup();
@@ -199,7 +179,7 @@ describe('LocalRepo', () => {
       await expect(repo.join(a.group.id, 'no-existe', imman.uid)).rejects.toThrow(INVITE_INVALID);
       await expect(repo.join(b.group.id, invA.id, imman.uid)).rejects.toThrow(INVITE_INVALID);
       await repo.join(a.group.id, invA.id, gabo.uid); // el creador abre su propio link
-      await repo.join(a.group.id, invA.id, imman.uid); // sigue libre
+      await repo.join(a.group.id, invA.id, imman.uid);
       expect(spendInvite({ ...invA, usedBy: [imman.uid] }, a.group.id, imman.uid).usedBy).toEqual([imman.uid]);
     });
 
@@ -211,7 +191,9 @@ describe('LocalRepo', () => {
       const invite = createInvite(group, gabo.uid);
       await repo.createInvite(invite);
       await new LocalRepo(storage).join(group.id, invite.id, imman.uid);
-      await expect(new LocalRepo(storage).join(group.id, invite.id, third.uid)).rejects.toThrow(INVITE_USED);
+      await new LocalRepo(storage).join(group.id, invite.id, third.uid);
+      const [g] = await next<Group[]>((cb) => new LocalRepo(storage).watchGroups(gabo.uid, cb));
+      expect(g.memberUids).toEqual([gabo.uid, imman.uid, third.uid]);
     });
   });
 

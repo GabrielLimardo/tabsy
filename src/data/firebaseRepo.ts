@@ -41,7 +41,8 @@ import {
   type Firestore,
 } from 'firebase/firestore';
 import { isNative } from '../app/native';
-import type { ActivityEvent, Expense, Group, Invite } from '../domain/types';
+import { queuePush } from '../app/push';
+import type { ActivityEvent, Expense, Group, Invite, StoredFile } from '../domain/types';
 import { spendInvite, type Write } from './ops';
 import type { Repo, Session, Unsub } from './repo';
 
@@ -52,12 +53,24 @@ import type { Repo, Session, Unsub } from './repo';
  *   groups/{groupId}/expenses/{expenseId} ← Expense
  *   groups/{groupId}/activity/{eventId}   ← ActivityEvent (historial, nunca se edita)
  *   groups/{groupId}/invites/{code}       ← Invite (link de invitación; el código es el secreto)
+ *   groups/{groupId}/files/{fileId}       ← StoredFile (comprobante; se lee solo al abrirlo)
  * La caché persistente de Firestore deja usar la app sin conexión y sincroniza al volver.
  */
 
 /** Firestore no acepta `undefined` en los documentos. */
 function clean<T extends object>(o: T): T {
   return JSON.parse(JSON.stringify(o)) as T;
+}
+
+/**
+ * Patch de un documento que ya existe: un campo con valor `undefined` significa
+ * "borrá este campo" (clean() lo tiraría a la basura y el campo quedaría como estaba:
+ * era por eso que "Cancelar eliminación" no sacaba el `deleteAt`).
+ */
+function patchOps<T extends object>(o: T): Record<string, unknown> {
+  const out = clean(o) as Record<string, unknown>;
+  for (const [k, v] of Object.entries(o)) if (v === undefined) out[k] = deleteField();
+  return out;
 }
 
 export class FirebaseRepo implements Repo {
@@ -145,6 +158,36 @@ export class FirebaseRepo implements Repo {
     this.emitSession();
   }
 
+  async removeGroups(groupIds: string[], uid: string) {
+    for (const id of groupIds) {
+      const ref = doc(this.db, 'groups', id);
+      const snap = await getDoc(ref);
+      if (!snap.exists()) continue;
+      const group = snap.data() as Group;
+      if (!group.memberUids.includes(uid)) continue;
+      if (group.memberUids.length === 1) {
+        // Grupo solo mío: se borra entero (las reglas lo permiten únicamente si sos el único miembro).
+        for (const sub of ['expenses', 'activity', 'invites', 'files']) {
+          const docs = (await getDocs(collection(this.db, 'groups', id, sub))).docs;
+          for (let i = 0; i < docs.length; i += 400) {
+            const b = writeBatch(this.db);
+            docs.slice(i, i + 400).forEach((d) => b.delete(d.ref));
+            await b.commit();
+          }
+        }
+        await deleteDoc(ref);
+      } else {
+        // Grupo compartido: salgo yo y los demás lo siguen viendo igual.
+        await updateDoc(ref, {
+          memberUids: arrayRemove(uid),
+          [`links.${uid}`]: deleteField(),
+          [`joinedVia.${uid}`]: deleteField(),
+          updatedAt: Date.now(),
+        });
+      }
+    }
+  }
+
   async deleteAccount() {
     const u = this.auth.currentUser;
     if (!u) return;
@@ -154,7 +197,7 @@ export class FirebaseRepo implements Repo {
       const group = g.data() as Group;
       if (group.memberUids.length === 1) {
         // Grupo solo mío: se borra entero (las reglas lo permiten únicamente si sos el único miembro).
-        for (const sub of ['expenses', 'activity', 'invites']) {
+        for (const sub of ['expenses', 'activity', 'invites', 'files']) {
           const docs = (await getDocs(collection(this.db, 'groups', g.id, sub))).docs;
           for (let i = 0; i < docs.length; i += 400) {
             const b = writeBatch(this.db);
@@ -173,6 +216,8 @@ export class FirebaseRepo implements Repo {
         });
       }
     }
+    // Sin cuenta no hay a quién avisar: se borran sus tokens de avisos.
+    await deleteDoc(doc(this.db, 'pushTokens', uid)).catch(() => {});
     try {
       await deleteUser(u);
     } catch (e) {
@@ -218,9 +263,10 @@ export class FirebaseRepo implements Repo {
 
   async patchGroup(groupId: string, patch: Partial<Group>, event: ActivityEvent) {
     const b = writeBatch(this.db);
-    b.update(doc(this.db, 'groups', groupId), clean(patch));
+    b.update(doc(this.db, 'groups', groupId), patchOps(patch));
     b.set(doc(this.db, 'groups', groupId, 'activity', event.id), clean(event));
     await b.commit();
+    queuePush(groupId, event, () => this.idToken());
   }
 
   async commit(w: Write) {
@@ -228,8 +274,19 @@ export class FirebaseRepo implements Repo {
     const b = writeBatch(this.db);
     if (w.expense) b.set(doc(this.db, 'groups', gid, 'expenses', w.expense.id), clean(w.expense));
     b.set(doc(this.db, 'groups', gid, 'activity', w.event.id), clean(w.event));
-    b.update(doc(this.db, 'groups', gid), clean(w.groupPatch));
+    b.update(doc(this.db, 'groups', gid), patchOps(w.groupPatch));
     await b.commit();
+    queuePush(gid, w.event, () => this.idToken());
+  }
+
+  async savePushToken(token: string, lang: string, on: boolean) {
+    const uid = this.auth.currentUser?.uid;
+    if (!uid) return;
+    await setDoc(doc(this.db, 'pushTokens', uid), { tokens: on ? arrayUnion(token) : arrayRemove(token), lang, updatedAt: Date.now() }, { merge: true });
+  }
+
+  async idToken() {
+    return (await this.auth.currentUser?.getIdToken()) ?? null;
   }
 
   async createInvite(invite: Invite) {
@@ -255,5 +312,14 @@ export class FirebaseRepo implements Repo {
       // Escritura "a ciegas" sobre el grupo: las reglas solo dejan sumarse a uno mismo y con un link con usos libres.
       tx.update(groupRef, { memberUids: arrayUnion(uid), [`joinedVia.${uid}`]: inviteId, updatedAt: Date.now() });
     });
+  }
+
+  async putFile(file: StoredFile) {
+    await setDoc(doc(this.db, 'groups', file.groupId, 'files', file.id), clean(file));
+  }
+
+  async getFile(groupId: string, fileId: string) {
+    const snap = await getDoc(doc(this.db, 'groups', groupId, 'files', fileId));
+    return snap.exists() ? (snap.data() as StoredFile) : null;
   }
 }

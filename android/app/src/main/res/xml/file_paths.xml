@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Solo la caché de la app: ahí se guarda el CSV antes de abrir "Compartir". -->
+<!-- Caché de la app (CSV/PDF antes de "Compartir") y la carpeta donde la cámara deja la foto del ticket. -->
 <paths xmlns:android="http://schemas.android.com/apk/res/android">
     <cache-path name="cache" path="." />
+    <external-files-path name="pictures" path="Pictures/" />
 </paths>

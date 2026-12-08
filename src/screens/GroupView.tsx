@@ -1,19 +1,22 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { actorFor, createExpense, editGroup, linkEvent } from '../data/ops';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { track } from '../app/analytics';
+import { actorFor, createExpense, editGroup, isGroupOwner, leaveGroup, scheduleDelete, cancelDelete, linkEvent, materializeRecurring, setExpenseDeleted } from '../data/ops';
 import { go, groupUrl, type Route } from '../app/router';
-import { isNative, nativeShareFile } from '../app/native';
+import { exportCsv, exportPdf } from '../app/exportTrip';
 import { markSeen } from '../app/seen';
 import { useActivity, useExpenses, useGroup, useSession, useStore } from '../app/store';
 import { computeBalances, computeStats, futureProjection, settleUp } from '../domain/balances';
 import { formatMoney } from '../domain/money';
-import { csvEscape, formatDay, formatShortDay, todayIso } from '../domain/text';
+import { formatDay, formatMonthLong, formatShortDay, monthsAgo, todayIso } from '../domain/text';
 import { categoryName } from '../domain/categories';
+import { allSettled } from '../domain/summary';
 import type { Expense, Group } from '../domain/types';
-import { locale, t } from '../i18n/i18n';
+import { t } from '../i18n/i18n';
 import { ActivityList } from '../ui/ActivityList';
 import { InviteSheet } from '../ui/InviteSheet';
+import { BudgetBar } from '../ui/BudgetBar';
 import { StatsTab } from './StatsTab';
-import { Avatar, Empty, Loading, Money, Segmented, TopBar, shareOrCopy, toast } from '../ui/ui';
+import { Empty, Loading, MemberAvatar, MoreIcon, Money, Segmented, TopBar, celebrate, copyText, shareOrCopy, shareWhatsApp, toast } from '../ui/ui';
 
 type Tab = 'expenses' | 'balances' | 'stats' | 'activity';
 
@@ -34,6 +37,26 @@ export function GroupView({ id, route }: { id: string; route: Route }) {
     markSeen(id, group.lastActivity?.at ?? Date.now());
   }, [group, id]);
 
+  // Gastos fijos vencidos: los carga quien abra el grupo (con id fijo por mes, así no se duplican).
+  const { repo } = useStore();
+  const loading = useRef(false);
+  useEffect(() => {
+    if (!group?.recurring?.length || !expenses || loading.current || group.archived) return;
+    const writes = materializeRecurring(group, new Set(expenses.map((e) => e.id)), actorFor(group, session.uid, session.name), todayIso());
+    if (!writes.length) return;
+    loading.current = true;
+    void (async () => {
+      try {
+        for (const w of writes) await repo.commit(w);
+        toast(writes.length === 1 ? t('Se cargó el gasto fijo «{title}»', { title: writes[0].expense!.title }) : t('Se cargaron {n} gastos fijos', { n: writes.length }));
+      } catch (e) {
+        console.warn('gastos fijos', e); // otro teléfono los cargó primero
+      } finally {
+        loading.current = false;
+      }
+    })();
+  }, [group, expenses, repo, session.uid, session.name]);
+
   if (group === undefined || expenses === undefined) return <Loading />;
   if (group === null)
     return (
@@ -53,8 +76,8 @@ export function GroupView({ id, route }: { id: string; route: Route }) {
     <>
       <TopBar onBack="/" actions={<GroupMenu group={group} expenses={expenses} />} />
       <main className="page">
-        <div className="group-head">
-          <span className="group-emoji big">{group.emoji}</span>
+        <div className="group-head" style={group.color ? ({ '--gc': group.color } as CSSProperties) : undefined}>
+          <span className={`group-emoji big ${group.color ? 'colored' : ''}`}>{group.emoji}</span>
           <h1>{group.name}</h1>
           {group.archived && <span className="badge">{t('archivado')}</span>}
           {solo && <span className="badge">{t('solo yo')}</span>}
@@ -74,7 +97,7 @@ export function GroupView({ id, route }: { id: string; route: Route }) {
         {shown === 'expenses' && <ExpensesTab group={group} expenses={expenses} me={me} seenAt={seenBefore.current ?? 0} />}
         {shown === 'balances' && <BalancesTab group={group} expenses={expenses} me={me} />}
         {shown === 'stats' && <StatsTab group={group} expenses={expenses} me={me} />}
-        {shown === 'activity' && <ActivityTab group={group} seenAt={seenBefore.current ?? 0} />}
+        {shown === 'activity' && <ActivityTab group={group} seenAt={seenBefore.current ?? 0} expenses={expenses} />}
       </main>
       {shown === 'expenses' && !group.archived && (
         <button className="fab" onClick={() => go(`/g/${id}/add`)} aria-label={t('Agregar gasto')}>
@@ -114,40 +137,30 @@ function GroupMenu({ group, expenses }: { group: Group; expenses: Expense[] }) {
   const { repo } = useStore();
   const session = useSession();
 
-  const exportCsv = () => {
-    const name = (id: string) => group.members.find((m) => m.id === id)?.name ?? '?';
-    const rows = [[t('Fecha'), t('Tipo'), t('Título'), t('Categoría'), t('Importe'), t('Pagó'), t('Creado por'), t('Editado por'), t('Última edición')]];
-    for (const e of [...expenses].filter((e) => !e.deleted).sort((a, b) => a.date.localeCompare(b.date))) {
-      rows.push([
-        e.date,
-        t(e.kind === 'expense' ? 'Gasto' : e.kind === 'income' ? 'Ingreso' : 'Transferencia'),
-        e.title,
-        t(categoryName(e.category)),
-        (e.amount / 100).toFixed(2).replace('.', ','),
-        Object.keys(e.payers).map(name).join(' + '),
-        e.createdBy.name,
-        e.updatedBy.name,
-        new Date(e.updatedAt).toLocaleString(locale()),
-      ]);
-    }
-    const csv = '﻿' + rows.map((r) => r.map(csvEscape).join(';')).join('\r\n');
-    const fileName = `${group.name.replace(/[^\w\- ]+/g, '').trim() || 'tabsy'}.csv`;
-    // En el APK la descarga por blob no anda: guardamos el archivo y abrimos "Compartir".
-    if (isNative()) {
-      void nativeShareFile(fileName, csv, group.name);
-      return;
-    }
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
-    a.download = fileName;
-    a.click();
-    URL.revokeObjectURL(a.href);
-  };
-
   const toggleArchive = async () => {
     const r = editGroup(group, { name: group.name, emoji: group.emoji, members: group.members, archived: !group.archived }, actorFor(group, session.uid, session.name));
     if (r) await repo.patchGroup(group.id, r.groupPatch, r.event);
     toast(group.archived ? t('Grupo restaurado') : t('Grupo archivado'));
+  };
+
+  const run = (f: () => Promise<void>) => () => void f().catch((e) => (console.warn(e), toast(t('No se pudo exportar.'))));
+
+  const leave = async () => {
+    const r = leaveGroup(group, session.uid);
+    if (r) {
+      await repo.patchGroup(group.id, r.groupPatch, r.event);
+      go('/', true);
+      toast(t('Saliste del grupo'));
+    }
+  };
+
+  const toggleDelete = async () => {
+    if (!isGroupOwner(group, session.uid)) return;
+    const r = group.deleteAt ? cancelDelete(group, session.uid) : scheduleDelete(group, session.uid);
+    if (r) {
+      await repo.patchGroup(group.id, r.groupPatch, r.event);
+      toast(group.deleteAt ? t('Cancelado. El grupo sigue aquí.') : t('Se elimina en 5 días.'));
+    }
   };
 
   const items: [string, () => void][] = [
@@ -155,13 +168,18 @@ function GroupMenu({ group, expenses }: { group: Group; expenses: Expense[] }) {
       ? ([[t('Invitar'), () => go(`/g/${group.id}?invite=1`, true)]] as [string, () => void][])
       : []),
     [t('Editar grupo'), () => go(`/g/${group.id}/edit`)],
-    [t('Exportar CSV'), exportCsv],
+    [t('Resumen en PDF'), run(() => exportPdf(group, expenses))],
+    [t('Exportar a Excel'), run(() => exportCsv(group, expenses))],
     [group.archived ? t('Desarchivar') : t('Archivar'), toggleArchive],
+    ...(isGroupOwner(group, session.uid) && !group.archived
+      ? ([[group.deleteAt ? t('Cancelar eliminación') : t('Programar eliminación'), toggleDelete]] as [string, () => void][])
+      : []),
+    [t('Salir del grupo'), leave],
   ];
   return (
     <div className="menu-wrap">
-      <button className="icon-btn" aria-label={t('Más opciones')} onClick={() => setOpen(!open)}>
-        ⋮
+      <button className={`round-btn ${open ? 'on' : ''}`} aria-label={t('Más opciones')} aria-expanded={open} onClick={() => setOpen(!open)}>
+        <MoreIcon />
       </button>
       {open && (
         <>
@@ -192,6 +210,7 @@ function ExpensesTab({ group, expenses, me, seenAt }: { group: Group; expenses: 
   const today = todayIso();
   const stats = computeStats(expenses, me, today);
   const solo = group.members.length === 1;
+  const settleCount = solo ? 0 : settleUp(computeBalances(expenses, group.members.map((m) => m.id), today)).length;
   const name = (id: string) => group.members.find((m) => m.id === id)?.name ?? '?';
 
   const visible = useMemo(() => {
@@ -203,8 +222,72 @@ function ExpensesTab({ group, expenses, me, seenAt }: { group: Group; expenses: 
       .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt);
   }, [expenses, q, who]);
 
-  const byDay = new Map<string, Expense[]>();
-  for (const e of visible) byDay.set(e.date, [...(byDay.get(e.date) ?? []), e]);
+  // Gastos por mes: los últimos 3 meses a la vista; los anteriores, guardados detrás de un botón.
+  // Cada mes se puede plegar (se recuerda en este dispositivo).
+  const filtering = Boolean(q || who);
+  const cutoff = monthsAgo(today, 2);
+  const byMonth = new Map<string, Expense[]>();
+  for (const e of visible) byMonth.set(e.date.slice(0, 7), [...(byMonth.get(e.date.slice(0, 7)) ?? []), e]);
+  const months = [...byMonth.entries()];
+  const recent = months.filter(([ym]) => ym >= cutoff);
+  const old = months.filter(([ym]) => ym < cutoff);
+  const [showOld, setShowOld] = useState(false);
+  const foldKey = `cc:fold:${group.id}`;
+  const [folded, setFolded] = useState<Record<string, boolean>>(() => JSON.parse(localStorage.getItem(foldKey) || '{}'));
+  const isFolded = (ym: string) => !filtering && (folded[ym] ?? ym < cutoff);
+  const toggleFold = (ym: string) => {
+    const next = { ...folded, [ym]: !isFolded(ym) };
+    setFolded(next);
+    localStorage.setItem(foldKey, JSON.stringify(next));
+  };
+  const shownMonths = filtering || showOld ? months : recent;
+
+  const renderDay = (day: string, list: Expense[]) => (
+    <section key={day}>
+      <h4 className="day">{formatDay(day)}</h4>
+      <ul className="list">
+        {list.map((e) => {
+          const fresh = e.updatedBy.uid !== session.uid && e.updatedAt > seenAt;
+          const edited = e.updatedAt > e.createdAt;
+          const future = e.date > today;
+          return (
+            <li key={e.id}>
+              <a className={`expense-row card ${fresh ? 'unseen' : ''} ${future ? 'future' : ''}`} href={`#/g/${group.id}/e/${e.id}`}>
+                <span className="cat">{e.category}</span>
+                <div className="grow">
+                  <div className="title">
+                    {e.title}
+                    {e.receipt && <span className="clip" title={t('Comprobante')}>📎</span>}
+                    {e.id.startsWith('rec_') && <span className="clip" title={t('Gasto fijo')}>🔁</span>}
+                    {future && <span className="badge future">{t('a futuro')}</span>}
+                    {fresh && <span className="badge">{edited ? t('editado') : t('nuevo')}</span>}
+                  </div>
+                  <div className="sub">
+                    {solo ? (
+                      t(categoryName(e.category, group.categories))
+                    ) : e.kind === 'transfer' ? (
+                      <>
+                        <b>{Object.keys(e.payers).map(name).join(' + ')}</b> → <b>{Object.keys(e.split).map(name).join(', ')}</b>
+                      </>
+                    ) : (
+                      <>
+                        {e.kind === 'income' ? t('Recibió') : t('Pagó')} <b>{Object.keys(e.payers).map(name).join(' + ')}</b>
+                      </>
+                    )}
+                    {e.currency && e.originalAmount != null && <span className="muted"> · {formatMoney(e.originalAmount, e.currency)}</span>}
+                    {edited && (
+                      <span className="muted"> · {t('editado por {name}', { name: e.updatedBy.uid === session.uid ? t('vos') : e.updatedBy.name })}</span>
+                    )}
+                  </div>
+                </div>
+                <Money cents={e.kind === 'income' ? -e.amount : e.amount} currency={group.currency} />
+              </a>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
 
   return (
     <>
@@ -227,6 +310,14 @@ function ExpensesTab({ group, expenses, me, seenAt }: { group: Group; expenses: 
         )}
       </section>
 
+      {group.budget ? <BudgetBar budget={group.budget} spent={stats.total} currency={group.currency} /> : null}
+
+      {!solo && settleCount > 0 && (
+        <button className="settle-cta" onClick={() => go(`/g/${group.id}?tab=balances`, true)}>
+          ⇄ {t('¿Quién le paga a quién?')} <span className="muted small">· {settleCount === 1 ? t('1 pago') : t('{n} pagos', { n: settleCount })}</span>
+        </button>
+      )}
+
       {expenses.length > 0 && (
         <div className="filters">
           <input className="search" placeholder={t('Buscar gasto…')} value={q} onChange={(e) => setQ(e.target.value)} />
@@ -248,49 +339,30 @@ function ExpensesTab({ group, expenses, me, seenAt }: { group: Group; expenses: 
           {expenses.length ? '' : t('Tocá “+ Gasto” para cargar el primero.')}
         </Empty>
       ) : (
-        [...byDay.entries()].map(([day, list]) => (
-          <section key={day}>
-            <h4 className="day">{formatDay(day)}</h4>
-            <ul className="list">
-              {list.map((e) => {
-                const fresh = e.updatedBy.uid !== session.uid && e.updatedAt > seenAt;
-                const edited = e.updatedAt > e.createdAt;
-                const future = e.date > today;
-                return (
-                  <li key={e.id}>
-                    <a className={`expense-row card ${fresh ? 'unseen' : ''} ${future ? 'future' : ''}`} href={`#/g/${group.id}/e/${e.id}`}>
-                      <span className="cat">{e.category}</span>
-                      <div className="grow">
-                        <div className="title">
-                          {e.title}
-                          {future && <span className="badge future">{t('a futuro')}</span>}
-                          {fresh && <span className="badge">{edited ? t('editado') : t('nuevo')}</span>}
-                        </div>
-                        <div className="sub">
-                          {solo ? (
-                            t(categoryName(e.category))
-                          ) : e.kind === 'transfer' ? (
-                            <>
-                              <b>{Object.keys(e.payers).map(name).join(' + ')}</b> → <b>{Object.keys(e.split).map(name).join(', ')}</b>
-                            </>
-                          ) : (
-                            <>
-                              {e.kind === 'income' ? t('Recibió') : t('Pagó')} <b>{Object.keys(e.payers).map(name).join(' + ')}</b>
-                            </>
-                          )}
-                          {edited && (
-                            <span className="muted"> · {t('editado por {name}', { name: e.updatedBy.uid === session.uid ? t('vos') : e.updatedBy.name })}</span>
-                          )}
-                        </div>
-                      </div>
-                      <Money cents={e.kind === 'income' ? -e.amount : e.amount} currency={group.currency} />
-                    </a>
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
-        ))
+        <>
+          {shownMonths.map(([ym, list]) => {
+            const byDay = new Map<string, Expense[]>();
+            for (const e of list) byDay.set(e.date, [...(byDay.get(e.date) ?? []), e]);
+            const spent = list.filter((e) => e.kind === 'expense').reduce((a, e) => a + e.amount, 0);
+            const closed = isFolded(ym);
+            return (
+              <section key={ym} className={`month ${closed ? 'closed' : ''}`}>
+                <button className="month-head" onClick={() => toggleFold(ym)} aria-expanded={!closed}>
+                  <span className="chev">{closed ? '▸' : '▾'}</span>
+                  <span className="grow month-name">{formatMonthLong(ym)}</span>
+                  <span className="muted small">{list.length === 1 ? t('1 gasto') : t('{n} gastos', { n: list.length })}</span>
+                  <Money cents={spent} currency={group.currency} />
+                </button>
+                {!closed && [...byDay.entries()].map(([day, l]) => renderDay(day, l))}
+              </section>
+            );
+          })}
+          {!filtering && old.length > 0 && (
+            <button className="btn ghost wide" onClick={() => setShowOld(!showOld)}>
+              {showOld ? t('Ocultar meses anteriores') : t('Ver {n} meses anteriores', { n: old.length })}
+            </button>
+          )}
+        </>
       )}
     </>
   );
@@ -315,7 +387,26 @@ function BalancesTab({ group, expenses, me }: { group: Group; expenses: Expense[
       actor,
     );
     await repo.commit(w);
-    toast(t('Pago registrado'));
+    track('payment_recorded');
+    const after = { ...bal, [from]: (bal[from] ?? 0) + amount, [to]: (bal[to] ?? 0) - amount };
+    if (allSettled(after)) celebrate(t('¡Están a mano! 🎉'));
+    else toast(t('Pago registrado'), { label: t('Deshacer'), run: () => void repo.commit(setExpenseDeleted(group, w.expense!, true, actor)) });
+  };
+
+  const aliasOf = (id: string) => group.members.find((m) => m.id === id)?.payAlias?.trim() || undefined;
+
+  /** Recordatorio amable por WhatsApp, con el link al grupo (y el alias de quien cobra, si lo cargó). */
+  const remind = (x: { from: string; to: string; amount: number }) => {
+    const amount = formatMoney(x.amount, group.currency);
+    const text =
+      x.to === me
+        ? t('¡Hola {from}! Según Tabsy me debés {amount} de «{group}». Cuando puedas, me pasás 🙌', { from: name(x.from), amount, group: group.name })
+        : x.from === me
+          ? t('¡Hola {to}! Según Tabsy te debo {amount} de «{group}». Ya te lo paso 🙌', { to: name(x.to), amount, group: group.name })
+          : t('Recordatorio de Tabsy: {from} le debe {amount} a {to} en «{group}».', { from: name(x.from), to: name(x.to), amount, group: group.name });
+    track('reminder_sent', { alias: !!aliasOf(x.to) });
+    const alias = aliasOf(x.to);
+    void shareWhatsApp(`${text}${alias ? `\n${t('Alias para pagar')}: ${alias}` : ''}\n${groupUrl(group.id)}`);
   };
 
   const shareSummary = () => {
@@ -371,7 +462,7 @@ function BalancesTab({ group, expenses, me }: { group: Group; expenses: Expense[
             const v = bal[m.id] ?? 0;
             return (
               <li key={m.id} className="card balance-row">
-                <Avatar name={m.name} />
+                <MemberAvatar member={m} name={m.name} />
                 <div className="grow">
                   <div>
                     {m.name} {m.id === me && <span className="badge">{t('vos')}</span>}
@@ -400,10 +491,20 @@ function BalancesTab({ group, expenses, me }: { group: Group; expenses: Expense[
                   <div>
                     <Money cents={x.amount} currency={group.currency} />
                   </div>
+                  {aliasOf(x.to) && (
+                    <button className="alias-chip" onClick={() => copyText(aliasOf(x.to)!, t('Alias copiado'))} title={t('Copiar alias')}>
+                      💳 <span className="alias-text">{aliasOf(x.to)}</span> <span className="muted">⧉</span>
+                    </button>
+                  )}
                 </div>
-                <button className="btn" onClick={() => record(x.from, x.to, x.amount)}>
-                  {t('Registrar pago')}
-                </button>
+                <div className="settle-btns">
+                  <button className="btn" onClick={() => record(x.from, x.to, x.amount)}>
+                    {t('Registrar pago')}
+                  </button>
+                  <button className="btn ghost wa-btn" onClick={() => remind(x)} aria-label={t('Recordar por WhatsApp')}>
+                    💬 {t('Recordar')}
+                  </button>
+                </div>
               </li>
             ))}
           </ul>
@@ -416,9 +517,10 @@ function BalancesTab({ group, expenses, me }: { group: Group; expenses: Expense[
   );
 }
 
-function ActivityTab({ group, seenAt }: { group: Group; seenAt: number }) {
+function ActivityTab({ group, seenAt, expenses }: { group: Group; seenAt: number; expenses: Expense[] }) {
   const events = useActivity(group.id);
   const session = useSession();
   if (!events) return <Loading />;
-  return <ActivityList events={events} groups={{ [group.id]: group }} myUid={session.uid} seenAt={{ [group.id]: seenAt }} />;
+  return <ActivityList events={events} groups={{ [group.id]: group }} myUid={session.uid} seenAt={{ [group.id]: seenAt }} expenses={expenses} />;
 }
+

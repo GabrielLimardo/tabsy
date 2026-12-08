@@ -1,0 +1,9 @@
+# Worker de avisos push de Tabsy. Ver README.md (deploy gratis, sin tarjeta).
+name = "tabsy-push"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+
+[vars]
+PROJECT_ID = "tabsy-2b313"
+# SA_EMAIL y SA_PRIVATE_KEY van como secretos: npx wrangler secret put SA_EMAIL / SA_PRIVATE_KEY
+# ALLOWED_ORIGINS = "https://mi-dominio.com"

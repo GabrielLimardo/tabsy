@@ -1,4 +1,4 @@
-import type { ActivityEvent, Expense, Group, Invite } from '../domain/types';
+import type { ActivityEvent, Expense, Group, Invite, StoredFile } from '../domain/types';
 import type { Write } from './ops';
 
 export type Unsub = () => void;
@@ -33,6 +33,11 @@ export interface Repo {
    * Lo exige Google Play para las apps donde se crea una cuenta.
    */
   deleteAccount(): Promise<void>;
+  /**
+   * Saca de la cuenta los grupos elegidos: los que solo tenía esta cuenta se borran enteros,
+   * de los compartidos se sale (los gastos quedan, son parte de las cuentas de los demás).
+   */
+  removeGroups(groupIds: string[], uid: string): Promise<void>;
 
   // Lecturas
   watchGroups(uid: string, cb: (groups: Group[]) => void): Unsub;
@@ -51,4 +56,14 @@ export interface Repo {
    * Si ya era miembro no gasta nada. Tira error si el link no existe o ya se usó.
    */
   join(groupId: string, inviteId: string, uid: string): Promise<void>;
+
+  // Comprobantes (foto o archivo de un gasto)
+  putFile(file: StoredFile): Promise<void>;
+  getFile(groupId: string, fileId: string): Promise<StoredFile | null>;
+
+  // Avisos push (solo en la nube)
+  /** Suma o saca el token de este teléfono en pushTokens/{uid}. */
+  savePushToken(token: string, lang: string, on: boolean): Promise<void>;
+  /** Token de identidad (JWT) para que el Worker de avisos sepa quién sos. null en modo local. */
+  idToken(): Promise<string | null>;
 }

@@ -9,5 +9,7 @@ export function firebaseConfigFromEnv(): FirebaseOptions | null {
     authDomain: env.VITE_FIREBASE_AUTH_DOMAIN,
     projectId: env.VITE_FIREBASE_PROJECT_ID,
     appId: env.VITE_FIREBASE_APP_ID,
+    // Solo si se activó Analytics en el proyecto (estadísticas de uso anónimas, con consentimiento).
+    ...(env.VITE_FIREBASE_MEASUREMENT_ID ? { measurementId: env.VITE_FIREBASE_MEASUREMENT_ID } : {}),
   };
 }

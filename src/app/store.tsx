@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { firebaseConfigFromEnv } from '../data/config';
 import { LocalRepo } from '../data/localRepo';
-import type { Repo, Session } from '../data/repo';
+import type { Repo, Session, Unsub } from '../data/repo';
 import type { ActivityEvent, Expense, Group } from '../domain/types';
 
 /** Firebase (~650 KB) solo se descarga si está configurado. */
@@ -90,4 +90,34 @@ export function useAllActivity(groupIds: string[]): ActivityEvent[] | undefined 
   return Object.values(byGroup)
     .flat()
     .sort((a, b) => b.at - a.at);
+}
+
+/** Gastos de varios grupos a la vez (saldo por persona, copia de seguridad). undefined hasta tener todos. */
+export function useAllExpenses(groupIds: string[]): Record<string, Expense[]> | undefined {
+  const { repo } = useStore();
+  const key = groupIds.join(',');
+  const [byGroup, setByGroup] = useState<Record<string, Expense[]>>({});
+  useEffect(() => {
+    setByGroup({});
+    const uns = groupIds.map((gid) => repo.watchExpenses(gid, (es) => setByGroup((prev) => ({ ...prev, [gid]: es }))));
+    return () => uns.forEach((u) => u());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [repo, key]);
+  if (groupIds.some((id) => !byGroup[id])) return undefined;
+  return byGroup;
+}
+
+/** Lee una sola vez los gastos de un grupo (para exportar sin quedar suscripto). */
+export function readExpensesOnce(repo: Repo, groupId: string): Promise<Expense[]> {
+  return new Promise((resolve) => {
+    let un: Unsub | null = null;
+    let done = false;
+    un = repo.watchExpenses(groupId, (es) => {
+      if (done) return;
+      done = true;
+      resolve(es);
+      queueMicrotask(() => un?.());
+    });
+    if (done) un();
+  });
 }

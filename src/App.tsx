@@ -8,19 +8,30 @@ import { GroupView } from './screens/GroupView';
 import { Home } from './screens/Home';
 import { Join } from './screens/Join';
 import { Profile } from './screens/Profile';
+import { Pro } from './screens/Pro';
+import { QuickAdd } from './screens/Home';
 import { Welcome } from './screens/Welcome';
-import { Loading, ToastHost } from './ui/ui';
+import { CelebrationHost, Loading, ToastHost } from './ui/ui';
+import { Onboarding, needsOnboarding } from './ui/Onboarding';
+import { useEffect, useState } from 'react';
+import { initPush } from './app/push';
 import { t } from './i18n/i18n';
 
 export function App() {
   const { session, repo } = useStore();
   const route = useRoute();
+  const [onboarding, setOnboarding] = useState(needsOnboarding);
+  useEffect(() => {
+    if (session) void initPush(repo).catch((e) => console.warn('push', e));
+  }, [repo, session]);
   if (session === undefined) return <Loading />;
   return (
     <div className="app">
       {repo.mode === 'local' && session && <div className="local-banner">{t('Modo local · los datos quedan solo en este navegador')}</div>}
       {session ? <Screen route={route} /> : <Welcome />}
+      {session && onboarding && <Onboarding onDone={() => setOnboarding(false)} />}
       <ToastHost />
+      <CelebrationHost />
     </div>
   );
 }
@@ -29,6 +40,8 @@ function Screen({ route }: { route: ReturnType<typeof useRoute> }) {
   const [a, b, c, d, e] = route.path;
   if (a === 'activity') return <Activity />;
   if (a === 'profile') return <Profile />;
+  if (a === 'pro') return <Pro />;
+  if (a === 'add') return <QuickAdd />;
   if (a === 'new') return <NewGroup />;
   if (a === 'join' && b) return <Join groupId={b} code={c} />;
   if (a === 'g' && b) {

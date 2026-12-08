@@ -65,7 +65,7 @@ beforeEach(async () => {
     await setDoc(doc(f, 'groups/solo'), group('solo', [OWNER]));
     await setDoc(doc(f, 'groups/solo/expenses/e2'), expense('e2', 'solo', OWNER));
     await setDoc(doc(f, 'groups/solo/activity/a2'), { id: 'a2', groupId: 'solo', type: 'group.created', actor: { uid: OWNER, name: 'O' }, at: 1, title: 'Solo' });
-    await setDoc(doc(f, 'groups/shared/invites/CODE1'), { id: 'CODE1', groupId: 'shared', createdBy: OWNER, createdAt: 1, maxUses: 1, usedBy: [] });
+    await setDoc(doc(f, 'groups/shared/invites/CODE1'), { id: 'CODE1', groupId: 'shared', createdBy: OWNER, createdAt: 1, usedBy: [] });
   });
 });
 
@@ -119,22 +119,27 @@ describe('invitaciones', () => {
     });
   };
 
-  it('con un link libre se entra y el link se gasta', async () => {
+  it('con el link del grupo entra cualquiera, y más de uno', async () => {
     await assertSucceeds(join(EVE, 'CODE1'));
     await assertSucceeds(getDoc(doc(db(EVE), 'groups/shared')));
-    await assertFails(join('uid-otro', 'CODE1'));
+    await assertSucceeds(join('uid-otro', 'CODE1'));
+    // El mismo uid no se puede anotar dos veces.
+    await assertFails(join(EVE, 'CODE1'));
   });
 
   it('sin gastar un link no se puede entrar', async () => {
     await assertFails(updateDoc(doc(db(EVE), 'groups/shared'), { memberUids: arrayUnion(EVE), 'joinedVia.uid-eve': 'NOEXISTE', updatedAt: 9 }));
   });
 
-  it('solo el creador hace links para varios celulares', async () => {
-    const inv = (by: string, maxUses: number) => ({ id: 'C2', groupId: 'shared', createdBy: by, createdAt: 1, maxUses, usedBy: [] });
-    await assertFails(setDoc(doc(db(BOB), 'groups/shared/invites/C2'), inv(BOB, 3)));
-    await assertSucceeds(setDoc(doc(db(BOB), 'groups/shared/invites/C2'), inv(BOB, 1)));
-    await assertSucceeds(setDoc(doc(db(OWNER), 'groups/shared/invites/C3'), { ...inv(OWNER, 3), id: 'C3' }));
-    await assertFails(setDoc(doc(db(OWNER), 'groups/shared/invites/C4'), { ...inv(OWNER, 11), id: 'C4' }));
+  it('cualquier miembro puede hacer un link, firmado por él y sin usos previos', async () => {
+    const inv = (by: string) => ({ id: 'C2', groupId: 'shared', createdBy: by, createdAt: 1, usedBy: [] });
+    await assertSucceeds(setDoc(doc(db(BOB), 'groups/shared/invites/C2'), inv(BOB)));
+    await assertSucceeds(setDoc(doc(db(OWNER), 'groups/shared/invites/C3'), { ...inv(OWNER), id: 'C3' }));
+    // No vale firmar el link con el nombre de otro ni crearlo con gente ya anotada.
+    await assertFails(setDoc(doc(db(BOB), 'groups/shared/invites/C4'), { ...inv(OWNER), id: 'C4' }));
+    await assertFails(setDoc(doc(db(BOB), 'groups/shared/invites/C5'), { ...inv(BOB), id: 'C5', usedBy: [EVE] }));
+    // Quien no es del grupo no puede crear links.
+    await assertFails(setDoc(doc(db(EVE), 'groups/shared/invites/C6'), { ...inv(EVE), id: 'C6' }));
   });
 });
 
@@ -173,5 +178,40 @@ describe('historial', () => {
     const ev = (uid: string) => ({ id: 'n', groupId: 'shared', type: 'expense.created', actor: { uid, name: 'X' }, at: 9, title: 'T' });
     await assertFails(setDoc(doc(db(OWNER), 'groups/shared/activity/n'), ev(BOB)));
     await assertSucceeds(setDoc(doc(db(OWNER), 'groups/shared/activity/n'), ev(OWNER)));
+  });
+});
+
+describe('comprobantes', () => {
+  const file = (uid: string, data = 'data:image/jpeg;base64,AAAA') => ({ id: 'f1', groupId: 'shared', name: 'ticket.jpg', type: 'image/jpeg', size: data.length, data, createdBy: uid, createdAt: 1 });
+
+  it('un miembro sube y lee un comprobante; alguien de afuera no', async () => {
+    await assertSucceeds(setDoc(doc(db(BOB), 'groups/shared/files/f1'), file(BOB)));
+    await assertSucceeds(getDoc(doc(db(OWNER), 'groups/shared/files/f1')));
+    await assertFails(getDoc(doc(db(EVE), 'groups/shared/files/f1')));
+    await assertFails(setDoc(doc(db(EVE), 'groups/shared/files/f2'), { ...file(EVE), id: 'f2' }));
+  });
+
+  it('no se firma a nombre de otro, no se reescribe y no pasa del tope', async () => {
+    await assertFails(setDoc(doc(db(BOB), 'groups/shared/files/f1'), file(OWNER)));
+    await assertSucceeds(setDoc(doc(db(BOB), 'groups/shared/files/f1'), file(BOB)));
+    await assertFails(setDoc(doc(db(BOB), 'groups/shared/files/f1'), file(BOB, 'data:x')));
+    await assertFails(setDoc(doc(db(BOB), 'groups/shared/files/big'), { ...file(BOB, 'x'.repeat(800001)), id: 'big' }));
+  });
+});
+
+describe('tokens de avisos', () => {
+  it('cada uno escribe y lee solo su propio documento', async () => {
+    const mine = doc(db(BOB), 'pushTokens', BOB);
+    await assertSucceeds(setDoc(mine, { tokens: arrayUnion('t1'), lang: 'es', updatedAt: 1 }, { merge: true }));
+    await assertSucceeds(getDoc(mine));
+    await assertFails(getDoc(doc(db(EVE), 'pushTokens', BOB)));
+    await assertFails(setDoc(doc(db(EVE), 'pushTokens', BOB), { tokens: ['robado'], lang: 'es', updatedAt: 1 }));
+    await assertSucceeds(deleteDoc(mine));
+  });
+
+  it('no acepta campos extra ni más de 10 tokens', async () => {
+    const mine = doc(db(BOB), 'pushTokens', BOB);
+    await assertFails(setDoc(mine, { tokens: ['t'], lang: 'es', updatedAt: 1, name: 'Bob' }));
+    await assertFails(setDoc(mine, { tokens: Array.from({ length: 11 }, (_, i) => `t${i}`), lang: 'es', updatedAt: 1 }));
   });
 });

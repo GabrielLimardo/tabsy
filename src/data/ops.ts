@@ -1,5 +1,6 @@
 import { diffExpense } from '../domain/diff';
-import { DEFAULT_REQUIRED, MAX_INVITE_USES, type ActivityEvent, type Invite, type ActivitySummary, type Actor, type Expense, type Group, type Member, type RequiredFields } from '../domain/types';
+import { dueMonths, recurringDate, recurringExpenseId } from '../domain/recurring';
+import { DEFAULT_REQUIRED, type CustomCategory, type UndoMode, type ActivityEvent, type Invite, type ActivitySummary, type Actor, type Expense, type Group, type Member, type RecurringExpense, type RequiredFields } from '../domain/types';
 
 /**
  * Operaciones puras: dado el estado actual y lo que quiere hacer el usuario, devuelven
@@ -45,8 +46,15 @@ export function updateExpense(group: Group, before: Expense, draft: ExpenseDraft
   const after: Expense = { ...before, ...draft, updatedBy: actor, updatedAt: now };
   const changes = diffExpense(before, after, group.members, group.currency);
   if (!changes.length) return null;
-  const ev = event(group.id, actor, now, { type: 'expense.updated', expenseId: after.id, title: after.title, amount: after.amount, changes });
+  const ev = event(group.id, actor, now, { type: 'expense.updated', expenseId: after.id, title: after.title, amount: after.amount, changes, before: snapshot(before) });
   return { expense: after, event: ev, groupPatch: { lastActivity: summary(ev), updatedAt: now } };
+}
+
+/** Campos que el usuario edita en un gasto (lo que se guarda para poder deshacer una edición). */
+const DRAFT_KEYS = ['kind', 'title', 'category', 'amount', 'date', 'payers', 'splitMode', 'split', 'note', 'currency', 'originalAmount', 'rate', 'items', 'receipt'] as const;
+
+function snapshot(e: Expense): Record<string, unknown> {
+  return Object.fromEntries(DRAFT_KEYS.filter((k) => e[k] !== undefined).map((k) => [k, e[k]]));
 }
 
 export function setExpenseDeleted(group: Group, e: Expense, deleted: boolean, actor: Actor, now = Date.now()): Write {
@@ -91,7 +99,7 @@ export function createGroup(draft: GroupDraft, actor: Actor, now = Date.now()): 
 
 export function editGroup(
   group: Group,
-  patch: Pick<Group, 'name' | 'emoji' | 'members'> & { archived?: boolean; required?: RequiredFields },
+  patch: Pick<Group, 'name' | 'emoji' | 'members'> & { archived?: boolean; required?: RequiredFields; categories?: CustomCategory[]; undo?: UndoMode; color?: string; recurring?: RecurringExpense[]; budget?: number },
   actor: Actor,
   now = Date.now(),
 ): { groupPatch: Partial<Group>; event: ActivityEvent } | null {
@@ -110,9 +118,92 @@ export function editGroup(
     const after = describe(patch.required);
     if (before !== after) changes.push({ field: 'required', label: 'Obligatorios', before, after });
   }
+  if (patch.categories) {
+    const list = (cs: CustomCategory[] = []) => cs.map((c) => `${c.emoji} ${c.name}`).join(', ');
+    if (list(patch.categories) !== list(group.categories)) changes.push({ field: 'categories', label: 'Categorías', before: list(group.categories), after: list(patch.categories) });
+  }
+  if (patch.undo && patch.undo !== (group.undo ?? 'all')) {
+    const label = { all: 'Todos', owner: 'Solo quien creó el grupo', off: 'Nadie' } as const;
+    changes.push({ field: 'undo', label: 'Deshacer', before: label[group.undo ?? 'all'], after: label[patch.undo] });
+  }
+  if (patch.color !== undefined && patch.color !== (group.color ?? '')) changes.push({ field: 'color', label: 'Color', before: group.color ?? '—', after: patch.color || '—' });
+  if (patch.recurring) {
+    const list = (rs: RecurringExpense[] = []) => rs.map((r) => r.template.title).join(', ');
+    if (list(patch.recurring) !== list(group.recurring)) changes.push({ field: 'recurring', label: 'Gastos fijos', before: list(group.recurring), after: list(patch.recurring) });
+  }
+  if (patch.budget !== undefined && patch.budget !== (group.budget ?? 0)) {
+    const fmt = (c?: number) => (c ? (c / 100).toFixed(2).replace('.', ',') : '—');
+    changes.push({ field: 'budget', label: 'Presupuesto', before: fmt(group.budget), after: fmt(patch.budget) });
+  }
+  // Fotos y emojis de los participantes también cuentan como cambio (sin detalle: una foto no se lee en el historial).
+  const looks = (ms: Member[]) => ms.map((m) => `${m.emoji ?? ''}${m.photo ? m.photo.length : ''}${m.payAlias ?? ''}`).join('|');
+  if (!changes.length && looks(patch.members) !== looks(group.members)) changes.push({ field: 'avatars', label: 'Avatares y alias', before: '', after: '✓' });
   if (!changes.length) return null;
   const ev = event(group.id, actor, now, { type: 'group.updated', title: patch.name, changes });
   return { groupPatch: { ...patch, lastActivity: summary(ev), updatedAt: now }, event: ev };
+}
+
+// ── Gastos fijos ────────────────────────────────────────────────────────
+
+/**
+ * Carga los gastos fijos que vencieron (uno por mes, con id fijo para no duplicar si dos teléfonos
+ * lo hacen a la vez) y deja anotado hasta qué mes se cargó: va en el groupPatch de la última escritura.
+ */
+export function materializeRecurring(group: Group, existingIds: Set<string>, actor: Actor, today: string, now = Date.now()): Write[] {
+  const writes: Write[] = [];
+  let changed = false;
+  const next = (group.recurring ?? []).map((r) => {
+    const months = dueMonths(r, today);
+    if (!months.length) return r;
+    changed = true;
+    for (const m of months) {
+      const id = recurringExpenseId(r.id, m);
+      if (existingIds.has(id)) continue;
+      const w = createExpense(group, { ...r.template, date: recurringDate(m, r.day) }, actor, now);
+      writes.push({ ...w, expense: { ...w.expense!, id }, event: { ...w.event, expenseId: id } });
+    }
+    return { ...r, lastMonth: months[months.length - 1] };
+  });
+  if (!changed || !writes.length) return [];
+  const last = writes[writes.length - 1];
+  last.groupPatch = { ...last.groupPatch, recurring: next };
+  return writes;
+}
+
+/** Nuevo gasto fijo a partir de un gasto recién cargado: este mes ya cuenta, sigue el próximo. */
+export function newRecurring(template: RecurringExpense['template'], date: string, actor: Actor): RecurringExpense {
+  return { id: newId(10), day: Math.min(Number(date.slice(8, 10)), 28), lastMonth: date.slice(0, 7), template, createdBy: actor };
+}
+
+// ── Deshacer desde Actividad ────────────────────────────────────────────
+
+/** Quien creó el grupo elige si pueden deshacer todos, solo él o nadie. */
+export function canUndo(group: Group, uid: string): boolean {
+  const mode = group.undo ?? 'all';
+  return mode === 'all' || (mode === 'owner' && isGroupOwner(group, uid));
+}
+
+/**
+ * Lo contrario de un evento de gasto, si todavía tiene sentido:
+ * agregado/restaurado → se borra · borrado → se restaura · editado → vuelve a como estaba
+ * (solo si fue el último cambio; si alguien lo editó después, no pisamos lo nuevo).
+ */
+export function undoEvent(group: Group, ev: ActivityEvent, current: Expense | undefined, actor: Actor, now = Date.now()): Write | null {
+  if (!current) return null;
+  switch (ev.type) {
+    case 'expense.created':
+    case 'expense.restored':
+      return current.deleted ? null : setExpenseDeleted(group, current, true, actor, now);
+    case 'expense.deleted':
+      return current.deleted ? setExpenseDeleted(group, current, false, actor, now) : null;
+    case 'expense.updated': {
+      if (!ev.before || current.deleted || current.updatedAt !== ev.at) return null;
+      const empty = Object.fromEntries(DRAFT_KEYS.map((k) => [k, undefined]));
+      return updateExpense(group, current, { ...empty, ...ev.before } as ExpenseDraft, actor, now);
+    }
+    default:
+      return null;
+  }
 }
 
 export function linkEvent(group: Group, actor: Actor, memberId: string, now = Date.now()): { groupPatch: Partial<Group>; event: ActivityEvent } {
@@ -138,22 +229,64 @@ export function isGroupOwner(group: Group, uid: string): boolean {
   return group.memberUids[0] === uid;
 }
 
-/** Solo quien creó el grupo puede hacer links para más de un dispositivo. */
-export function createInvite(group: Group, uid: string, maxUses = 1, now = Date.now()): Invite {
-  const uses = isGroupOwner(group, uid) ? Math.min(Math.max(1, Math.floor(maxUses)), MAX_INVITE_USES) : 1;
-  return { id: newId(24), groupId: group.id, createdBy: uid, createdAt: now, maxUses: uses, usedBy: [] };
+/**
+ * Un único link por grupo alcanza: cualquiera que lo tenga entra y elige quién es de la lista.
+ * El código de 24 caracteres del link es el secreto; no hay PIN ni tope de usos.
+ */
+export function createInvite(group: Group, uid: string, now = Date.now()): Invite {
+  return { id: newId(24), groupId: group.id, createdBy: uid, createdAt: now, usedBy: [] };
 }
 
 export const INVITE_INVALID = 'Este link de invitación no es válido. Pedí uno nuevo a alguien del grupo.';
-export const INVITE_USED = 'Este link ya se usó. Pedí uno nuevo a alguien del grupo.';
 
 /**
- * ¿Puede `uid` entrar con este link? Devuelve el link con el uso sumado, el mismo si ya lo había usado,
+ * ¿Puede `uid` entrar con este link? Devuelve el link con el uid anotado, el mismo si ya había entrado,
  * o tira un error (texto en español, se traduce al mostrarlo).
  */
 export function spendInvite(invite: Invite | null | undefined, groupId: string, uid: string): Invite {
   if (!invite || invite.groupId !== groupId) throw new Error(INVITE_INVALID);
   if (invite.usedBy.includes(uid)) return invite;
-  if (invite.usedBy.length >= invite.maxUses) throw new Error(INVITE_USED);
   return { ...invite, usedBy: [...invite.usedBy, uid] };
+}
+
+// ── Salir del grupo / Eliminar grupo ────────────────────────────────────
+
+/** Salir de un grupo (elimina el uid de memberUids). Si era el último miembro, programa la eliminación a 5 días. */
+export function leaveGroup(group: Group, uid: string, now = Date.now()): { groupPatch: Partial<Group>; event: ActivityEvent } | null {
+  if (!group.memberUids.includes(uid)) return null;
+  const remaining = group.memberUids.filter((id) => id !== uid);
+  const name = group.members.find((m) => m.id === group.links[uid])?.name ?? 'Usuario';
+  const ev = event(group.id, { uid, name }, now, { type: 'member.joined', title: `${name} salió del grupo` });
+  const isLast = remaining.length === 0;
+  return {
+    groupPatch: {
+      memberUids: remaining,
+      links: isLast ? {} : Object.fromEntries(Object.entries(group.links).filter(([u]) => u !== uid)),
+      ...(isLast ? { deleteAt: now + 5 * 24 * 60 * 60 * 1000 } : {}),
+      updatedAt: now,
+    },
+    event: ev,
+  };
+}
+
+/** Admin del grupo programa la eliminación (5 días = 432000000 ms). */
+export function scheduleDelete(group: Group, uid: string, now = Date.now()): { groupPatch: Partial<Group>; event: ActivityEvent } | null {
+  if (!isGroupOwner(group, uid)) return null;
+  const deleteAt = now + 5 * 24 * 60 * 60 * 1000; // 5 días
+  const ev = event(group.id, { uid, name: 'Admin' }, now, { type: 'group.updated', title: 'Grupo programado para eliminarse' });
+  return {
+    groupPatch: { deleteAt, updatedAt: now },
+    event: ev,
+  };
+}
+
+/** Cancelar la eliminación programada (solo admin). */
+export function cancelDelete(group: Group, uid: string, now = Date.now()): { groupPatch: Partial<Group>; event: ActivityEvent } | null {
+  if (!isGroupOwner(group, uid)) return null;
+  if (!group.deleteAt) return null;
+  const ev = event(group.id, { uid, name: 'Admin' }, now, { type: 'group.updated', title: 'Cancelada la eliminación del grupo' });
+  return {
+    groupPatch: { deleteAt: undefined, updatedAt: now },
+    event: ev,
+  };
 }

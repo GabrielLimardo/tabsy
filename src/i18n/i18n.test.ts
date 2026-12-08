@@ -11,13 +11,18 @@ const EXTRA = [
   ...CATEGORIES.map((c) => c.name),
   'Pagos entre ustedes',
   'agregó', 'editó', 'borró', 'restauró', 'creó el grupo', 'cambió el grupo',
-  'a partes iguales', 'por partes', 'por importes', 'por porcentaje',
+  'Ese archivo no es una copia de seguridad de Tabsy.', 'Color', 'Gastos fijos', 'Avatares y alias', 'Presupuesto', 'Sin publicidad',
+  'agregaste', 'editaste', 'borraste', 'restauraste', 'creaste el grupo', 'cambiaste el grupo',
+  'a partes iguales', 'por partes', 'por importes', 'por porcentaje', 'por días',
   'Tipo', 'Título', 'Categoría', 'Importe', 'Fecha', 'Pagó', 'Reparto', 'Le toca a', 'Nota',
   'Nombre', 'Emoji', 'Participantes', 'Archivado', 'Obligatorios', 'sí', 'no', 'Gasto', 'Ingreso', 'Transferencia',
   'Poné un título.', 'Elegí una categoría.', 'Agregá una nota.', 'El importe tiene que ser mayor que cero.', 'Elegí quién pagó.',
   'Lo pagado por cada uno no suma el importe total.', 'Elegí al menos un participante.', 'Los importes de cada participante no suman el total.',
   'Los porcentajes tienen que sumar 100 %.', 'Una transferencia no puede ir de una persona a sí misma.',
   'El grupo no existe', 'Ese grupo no existe en este dispositivo (modo local).',
+  'Moneda', 'Comprobante', 'Categorías', 'Deshacer', 'Solo quien creó el grupo', 'Nadie',
+  'La foto es demasiado grande.', 'El archivo es demasiado grande (máximo 500 KB).', 'No se pudo leer la imagen.',
+  'No hay espacio en este navegador para guardar el comprobante.',
 ];
 
 describe('traducciones', () => {

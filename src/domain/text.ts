@@ -70,3 +70,16 @@ export function csvEscape(v: string | number): string {
   const s = String(v);
   return /[",\n;]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
+
+/** "diciembre de 2026" para "2026-12". */
+export function formatMonthLong(ym: string): string {
+  const [y, m] = ym.split('-').map(Number);
+  return new Date(y, m - 1, 1).toLocaleDateString(locale(), { month: 'long', year: 'numeric' });
+}
+
+/** "YYYY-MM" de hace `n` meses respecto de la fecha ISO dada. */
+export function monthsAgo(isoDate: string, n: number): string {
+  const [y, m] = isoDate.split('-').map(Number);
+  const d = new Date(y, m - 1 - n, 1);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+}
