@@ -736,4 +736,6 @@ export const DICT: Record<string, Row> = {
   'Pegá el link de invitación que te pasaron.': ['Paste the invitation link you were given.', 'Incolla il link di invito che ti hanno mandato.', 'Collez le lien d’invitation qu’on vous a envoyé.', 'Füge den Einladungslink ein, den du bekommen hast.', 'Cole o link de convite que te enviaram.'],
   'Link de invitación': ['Invitation link', 'Link di invito', 'Lien d’invitation', 'Einladungslink', 'Link de convite'],
 
+  'ya en uso': ['already in use', 'già in uso', 'déjà utilisé', 'schon vergeben', 'já em uso'],
+
 };

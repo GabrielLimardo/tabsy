@@ -108,6 +108,11 @@ export function GroupView({ id, route }: { id: string; route: Route }) {
   );
 }
 
+/**
+ * Quien entra con el link elige de la lista quién es. Un nombre ya tomado se puede elegir igual
+ * (la misma persona con dos teléfonos, o alguien que se equivocó): las dos cuentas comparten saldo.
+ * Agregar nombres nuevos es cosa del grupo, en "Editar grupo"; acá solo se elige.
+ */
 function WhoAmI({ group }: { group: Group }) {
   const { repo } = useStore();
   const session = useSession();
@@ -122,9 +127,9 @@ function WhoAmI({ group }: { group: Group }) {
       <p className="muted small">{t('Así tus cambios quedan firmados con tu nombre y ves tu saldo.')}</p>
       <div className="chips">
         {group.members.map((m) => (
-          <button key={m.id} className="chip" disabled={taken.has(m.id)} onClick={() => pick(m.id)}>
+          <button key={m.id} className="chip" onClick={() => pick(m.id)}>
             {m.name}
-            {taken.has(m.id) && ' ✓'}
+            {taken.has(m.id) && <span className="muted small"> · {t('ya en uso')}</span>}
           </button>
         ))}
       </div>
