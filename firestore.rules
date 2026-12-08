@@ -46,13 +46,18 @@ service cloud.firestore {
           && ownVoteOnly();
       }
 
-      // Borrar un grupo compartido lo tienen que aceptar todas las cuentas (deleteVotes).
-      // Cada una pone o saca la suya y nada más: nadie acepta en nombre de otro.
+      // Borrar un grupo compartido lo tiene que aceptar toda la gente que lo tiene (deleteVotes).
+      // El voto es del nombre, no de la sesión: una cuenta arrastra a las otras sentadas en su
+      // mismo nombre, así que el cambio puede tocar varias de una. Lo que sí se exige es que sean
+      // cuentas del grupo y que tu propio voto se mueva con el cambio: si sumás, quedás dentro;
+      // si sacás, quedás fuera. Quién se sienta en qué nombre no se puede comprobar acá (habría
+      // que recorrer links), así que esto frena a los de afuera, no a un miembro decidido.
       function ownVoteOnly() {
         let before = resource.data.get('deleteVotes', []).toSet();
         let after = request.resource.data.get('deleteVotes', []).toSet();
-        return after.difference(before).hasOnly([request.auth.uid])
-          && before.difference(after).hasOnly([request.auth.uid]);
+        return after.difference(resource.data.memberUids.toSet()).size() == 0
+          && (after.difference(before).size() == 0 || request.auth.uid in after)
+          && (before.difference(after).size() == 0 || !(request.auth.uid in after));
       }
 
       function allAgreedToDelete() {

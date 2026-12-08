@@ -270,30 +270,54 @@ export function leaveGroup(group: Group, uid: string, now = Date.now()): { group
 
 // ── Borrar entre todos ──────────────────────────────────────────────────
 
-/** ¿Aceptaron borrar el grupo todas las cuentas que lo tienen? */
-export function everyoneAgreedToDelete(group: Group): boolean {
-  const votes = new Set(group.deleteVotes ?? []);
-  return group.memberUids.length > 0 && group.memberUids.every((uid) => votes.has(uid));
+/**
+ * Los nombres del grupo que tienen alguna cuenta detrás, con las cuentas de cada uno.
+ *
+ * Con el link abierto a cualquiera, dos cuentas pueden sentarse en el mismo nombre (el mismo que
+ * cambia de teléfono, o alguien que entró de nuevo). Para borrar cuenta la gente, no las cuentas:
+ * si el grupo es Gabo e Imman, con dos votos alcanza aunque haya tres sesiones abiertas.
+ */
+function seats(group: Group): Map<string, string[]> {
+  const out = new Map<string, string[]>();
+  for (const uid of group.memberUids) {
+    const seat = group.links[uid] ?? `uid:${uid}`;
+    out.set(seat, [...(out.get(seat) ?? []), uid]);
+  }
+  return out;
 }
 
-/** Cuántas cuentas faltan para que el grupo se borre. */
+/** Las cuentas sentadas en el mismo nombre que `uid`, él incluido. Una vota por todas. */
+function seatMates(group: Group, uid: string): string[] {
+  const seat = group.links[uid] ?? `uid:${uid}`;
+  return group.memberUids.filter((u) => (group.links[u] ?? `uid:${u}`) === seat);
+}
+
+/** ¿Aceptaron borrar el grupo todos los nombres que tienen cuenta? */
+export function everyoneAgreedToDelete(group: Group): boolean {
+  const votes = new Set(group.deleteVotes ?? []);
+  const s = seats(group);
+  return s.size > 0 && [...s.values()].every((uids) => uids.some((u) => votes.has(u)));
+}
+
+/** Cuántas personas faltan para que el grupo se borre. */
 export function deleteVotesMissing(group: Group): number {
   const votes = new Set(group.deleteVotes ?? []);
-  return group.memberUids.filter((uid) => !votes.has(uid)).length;
+  return [...seats(group).values()].filter((uids) => !uids.some((u) => votes.has(u))).length;
 }
 
 /**
- * Esta cuenta acepta borrar el grupo entero. El grupo queda archivado mientras falten otras;
- * cuando aceptan todas, `everyoneAgreedToDelete` da true y quien lo note lo borra.
- * Devuelve null si ya había aceptado.
+ * Esta cuenta acepta borrar el grupo entero, y con ella las demás sentadas en su mismo nombre.
+ * El grupo queda archivado mientras falte gente; cuando aceptan todos, `everyoneAgreedToDelete`
+ * da true y quien lo note lo borra. Devuelve null si ese nombre ya había aceptado.
  */
 export function voteDelete(group: Group, uid: string, now = Date.now()): { groupPatch: Partial<Group>; event: ActivityEvent } | null {
   if (!group.memberUids.includes(uid)) return null;
   const votes = group.deleteVotes ?? [];
-  if (votes.includes(uid)) return null;
-  const after = [...votes, uid];
+  const mates = seatMates(group, uid);
+  if (mates.every((u) => votes.includes(u))) return null;
+  const after = [...votes, ...mates.filter((u) => !votes.includes(u))];
   const name = group.members.find((m) => m.id === group.links[uid])?.name ?? 'Alguien';
-  const missing = group.memberUids.filter((u) => !after.includes(u)).length;
+  const missing = deleteVotesMissing({ ...group, deleteVotes: after });
   const ev = event(group.id, { uid, name }, now, {
     type: 'group.updated',
     title: missing ? `${name} quiere borrar el grupo` : 'Lo aceptaron todos: el grupo se borra',
@@ -304,8 +328,9 @@ export function voteDelete(group: Group, uid: string, now = Date.now()): { group
 /** Se arrepintió: saca su aceptación y desarchiva el grupo. Devuelve null si no había aceptado. */
 export function unvoteDelete(group: Group, uid: string, now = Date.now()): { groupPatch: Partial<Group>; event: ActivityEvent } | null {
   const votes = group.deleteVotes ?? [];
-  if (!votes.includes(uid)) return null;
-  const after = votes.filter((u) => u !== uid);
+  const mates = seatMates(group, uid);
+  if (!mates.some((u) => votes.includes(u))) return null;
+  const after = votes.filter((u) => !mates.includes(u));
   const name = group.members.find((m) => m.id === group.links[uid])?.name ?? 'Alguien';
   const ev = event(group.id, { uid, name }, now, { type: 'group.updated', title: `${name} ya no quiere borrar el grupo` });
   return { groupPatch: { deleteVotes: after, archived: false, lastActivity: summary(ev), updatedAt: now }, event: ev };

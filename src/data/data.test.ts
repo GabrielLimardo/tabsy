@@ -165,6 +165,32 @@ describe('LocalRepo', () => {
       expect(everyoneAgreedToDelete(both)).toBe(true);
     });
 
+    it('cuenta la gente, no las sesiones: dos cuentas en el mismo nombre valen un voto', () => {
+      const { group } = newGroup();
+      const [g1, i1] = group.members;
+      // Imman entró dos veces con el link, así que hay tres cuentas para dos nombres.
+      const tres = {
+        ...group,
+        memberUids: [gabo.uid, imman.uid, 'uid-imman-viejo'],
+        links: { [gabo.uid]: g1.id, [imman.uid]: i1.id, 'uid-imman-viejo': i1.id },
+      };
+      expect(deleteVotesMissing(tres)).toBe(2);
+
+      const uno = { ...tres, ...voteDelete(tres, gabo.uid)!.groupPatch };
+      expect(deleteVotesMissing(uno)).toBe(1);
+
+      // Imman vota una vez y se lleva su sesión vieja con él: con dos votos alcanza.
+      const dos = { ...uno, ...voteDelete(uno, imman.uid)!.groupPatch };
+      expect(dos.deleteVotes).toContain('uid-imman-viejo');
+      expect(deleteVotesMissing(dos)).toBe(0);
+      expect(everyoneAgreedToDelete(dos)).toBe(true);
+
+      // Y si se arrepiente, también saca las dos.
+      const nada = { ...dos, ...unvoteDelete(dos, 'uid-imman-viejo')!.groupPatch };
+      expect(nada.deleteVotes).toEqual([gabo.uid]);
+      expect(deleteVotesMissing(nada)).toBe(1);
+    });
+
     it('aceptar dos veces no suma, y arrepentirse desarchiva', () => {
       const g = shared();
       const one = { ...g, ...voteDelete(g, gabo.uid)!.groupPatch };

@@ -215,3 +215,38 @@ describe('tokens de avisos', () => {
     await assertFails(setDoc(mine, { tokens: Array.from({ length: 11 }, (_, i) => `t${i}`), lang: 'es', updatedAt: 1 }));
   });
 });
+
+describe('borrar entre todos', () => {
+  it('un miembro pone y saca su voto; el de afuera no toca nada', async () => {
+    const g = doc(db(BOB), 'groups/shared');
+    await assertSucceeds(updateDoc(g, { deleteVotes: [BOB], archived: true, updatedAt: 2 }));
+    await assertSucceeds(updateDoc(g, { deleteVotes: [], archived: false, updatedAt: 3 }));
+    await assertFails(updateDoc(doc(db(EVE), 'groups/shared'), { deleteVotes: [EVE], updatedAt: 2 }));
+  });
+
+  it('el voto arrastra a las cuentas del mismo nombre, pero no vale votar sin ponerse uno', async () => {
+    const g = doc(db(BOB), 'groups/shared');
+    // Bob suma su voto y el de la sesión vieja que ocupa su mismo nombre.
+    await assertSucceeds(updateDoc(g, { deleteVotes: [BOB, OWNER], archived: true, updatedAt: 2 }));
+    await assertSucceeds(updateDoc(g, { deleteVotes: [], archived: false, updatedAt: 3 }));
+    // Pero no puede dejar votado a otro quedándose él afuera.
+    await assertFails(updateDoc(g, { deleteVotes: [OWNER], updatedAt: 4 }));
+    // Ni meter a alguien que no está en el grupo.
+    await assertFails(updateDoc(g, { deleteVotes: [BOB, EVE], updatedAt: 4 }));
+  });
+
+  it('el grupo compartido se borra solo cuando están todos los votos', async () => {
+    await assertFails(deleteDoc(doc(db(BOB), 'groups/shared')));
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      const f = ctx.firestore() as unknown as Firestore;
+      await updateDoc(doc(f, 'groups/shared'), { deleteVotes: [BOB] });
+    });
+    await assertFails(deleteDoc(doc(db(BOB), 'groups/shared')));
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      const f = ctx.firestore() as unknown as Firestore;
+      await updateDoc(doc(f, 'groups/shared'), { deleteVotes: [BOB, OWNER] });
+    });
+    await assertSucceeds(deleteDoc(doc(db(BOB), 'groups/shared/expenses/e1')));
+    await assertSucceeds(deleteDoc(doc(db(BOB), 'groups/shared')));
+  });
+});
