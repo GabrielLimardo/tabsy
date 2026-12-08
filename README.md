@@ -11,7 +11,7 @@ Gratis para Android y web · sin anuncios · sin registrarte · por **Nimbo Labs
 
 <a href="https://github.com/GabrielLimardo/tabsy/releases/latest/download/Tabsy.apk"><img src="img/boton-descargar.svg" height="64" alt="Descargar para Android"></a>&nbsp;&nbsp;<a href="https://tabsy-2b313.web.app/"><img src="img/boton-web.svg" height="64" alt="Usar en el navegador"></a>
 
-<a href="https://github.com/GabrielLimardo/tabsy/releases"><img src="img/insignias/version.svg" alt="versión 1.1.0"></a>
+<a href="https://github.com/GabrielLimardo/tabsy/releases"><img src="img/insignias/version.svg" alt="versión 1.2.0"></a>
 <img src="img/insignias/android.svg" alt="Android 8 o más">
 <img src="img/insignias/anuncios.svg" alt="anuncios: ninguno">
 <img src="img/insignias/registro.svg" alt="registro: no hace falta">
@@ -50,7 +50,7 @@ Ponés tu nombre y empezás. Si querés, después vinculás tu cuenta de Google.
 <td width="33%" valign="top">
 
 **🔗 Invitar con link o QR**<br>
-Cada uno carga desde su celular. Cada link sirve para una persona.
+Un mismo link para todo el grupo: cada uno entra desde su celular y elige quién es.
 
 </td>
 <td width="33%" valign="top">
