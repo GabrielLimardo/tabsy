@@ -5,36 +5,107 @@
 Gastos compartidos (estilo Tricount) que funcionan igual **en el navegador y en el móvil** (PWA instalable),
 con **historial de cada cambio**: quién agregó, editó o borró qué, cuándo, y el antes → después.
 
-## Qué tiene (fase 1)
+Este repositorio tiene el código. El **sitio público y las descargas del APK** están en otro repo,
+[GabrielLimardo/tabsy](https://github.com/GabrielLimardo/tabsy): al publicar una versión hay que subir ahí
+`Tabsy.apk` a una Release nueva y actualizar `img/insignias/version.svg`.
 
-- **Grupos** con emoji y moneda; en la pantalla de inicio ves **tu saldo en cada grupo** y el total (te deben / debés / neto).
-- **Lo último editado**: cada grupo muestra el último cambio ("Imman · Super · hace 5 min") y un punto si hay
-  cambios de otros desde tu última visita. Pestaña **Actividad** general y por grupo, con los campos cambiados.
-- **Gastos**: gasto / ingreso / transferencia, categoría, nota, fecha, **varios pagadores**, reparto en partes iguales,
-  por partes, por importes o **por porcentaje**, con vista previa de cuánto le toca a cada uno. Todos marcados por defecto.
-- **Sugerencia de títulos** ya usados (evita "Trasnfer") y **Duplicar** un gasto (p. ej. el alquiler del mes pasado).
-- **Detalle del gasto** con "Creado por… / Última edición de…" y el historial de ese gasto.
-- **Borrar con Deshacer** (borrado lógico; se puede restaurar).
-- **Saldos** con barras, **"Pagué yo" vs "Mi parte"** separados, y **liquidación con el mínimo de pagos**
-  (botón "Registrar pago" y "Compartir resumen").
-- **Invitar por link**, elegir "¿quién sos?" en el grupo, editar participantes, archivar, **exportar CSV**.
-- Búsqueda y filtro por persona.
+## Qué tiene
 
-### Agregado después (fase 1b)
+**Grupos y gente**
+- Grupos con emoji, color, moneda y presupuesto opcional. En Inicio ves tu saldo en cada grupo y el total
+  (te deben / debes / neto). Deslizar una fila archiva o elimina; mantenerla pulsada la cambia de lugar.
+- Grupos **"Solo yo"** para llevar tus propios gastos, sin saldos ni deudas.
+- Participantes con avatar (emoji, foto o iniciales) y **alias para cobrar** (Bizum, IBAN, CBU…) con botón Copiar.
+- **Invitar con un link o QR**: un mismo link sirve para todo el grupo y cada uno entra y elige de la lista
+  quién es. Sin PIN y sin tope de usos — el código de 24 caracteres del link es el secreto.
 
-- **Saldo a hoy**: los gastos con fecha futura no cuentan; la pestaña Saldos avisa "Hay gastos a futuro" y muestra
-  cómo va a quedar cada uno en cada fecha (p. ej. "15 dic · Imman −30 €").
-- **Campos obligatorios por grupo** (título, categoría, nota), marcados con `*` en el formulario.
-- **Categoría automática** según el título (palabras clave en 6 idiomas + lo que ya usó el grupo) cuando no es obligatoria.
-- **Por importes / por porcentaje se autocompleta**: escribís uno y el resto se reparte entre los demás.
-- **Estadísticas** por grupo: por categoría, por mes (6 meses), quién pagó, en qué se gasta más; "Todo el grupo" o "Solo mi parte".
-- **Grupos "Solo yo"** para llevar tus propios gastos (sin saldos ni deudas).
-- **Idiomas**: español, inglés, italiano, francés, alemán y portugués (se detecta del navegador; se cambia en Perfil).
-- **Instalar como app en Android**: botón "Instalar" (PWA con íconos PNG). Requiere https o localhost.
-- **APK de Android** (Capacitor): el mismo código web envuelto en una app nativa liviana (ver "App Android").
-- **Links de invitación de un solo uso**: al crear un grupo aparece la hoja para compartir el link. Cada link sirve
-  para una persona: cuando alguien entra deja de funcionar; mientras nadie lo use sigue andando. Quien creó el grupo
-  puede elegir que un link sirva para varios celulares (1 a 10), p. ej. una pareja que cuenta como una sola persona.
+**Gastos**
+- Gasto / ingreso / transferencia, con categoría, nota, fecha y **varios pagadores**.
+- Reparto en partes iguales, por partes, por importes o por porcentaje, con vista previa de lo que le toca a
+  cada uno. Por importes y por porcentaje se autocompletan, y aceptan cuentas: `10 + 5 - 2`.
+- **Gastos a futuro**: los que tienen fecha posterior a hoy no cuentan en el saldo, y Saldos avisa de cómo va
+  a quedar cada uno cuando lleguen.
+- **Gastos fijos**: marcar "Repetir cada mes" y se cargan solos. Se puede marcar y desmarcar al editar.
+- **Otra moneda** con tipo de cambio: el gasto se guarda convertido a la del grupo y se ve lo que pagaste.
+- **Ticket**: escanearlo con OCR offline (se descarga aparte desde Perfil, ~unos MB) o cargar los productos a
+  mano y marcar quién se llevó cada cosa. Se puede adjuntar el comprobante.
+- Sugerencia de títulos ya usados, **Duplicar** un gasto, y **borrar con Deshacer** (borrado lógico).
+
+**Saldos y cierre**
+- Saldos con barras, "Pagué yo" vs "Mi parte" separados, y **liquidación con el mínimo de pagos**.
+- Registrar un pago, compartir el resumen y **recordar por WhatsApp**.
+- Saldo **con cada persona** cruzando todos los grupos, y "saldar todo" de una.
+
+**Historial**
+- Pestaña Actividad por grupo y general, con los campos que cambiaron. **Deshacer** un cambio desde ahí;
+  quien creó el grupo decide si pueden deshacer todos, solo él o nadie.
+- Un punto marca los cambios de otros desde tu última visita (el "visto hasta" es por dispositivo).
+
+**Borrar un grupo**
+- Si eres la única cuenta, se borra al momento, con un botón **Deshacer** que espera unos segundos.
+- Si es compartido, **lo tienen que confirmar todos**: mientras falte gente queda en Archivados con
+  "faltan N por confirmar". El voto es de la persona, no de la sesión (ver "Personas vs cuentas").
+
+**Lo demás**
+- Estadísticas por categoría, por mes y por quién pagó. Informe en PDF, exportar a CSV y a Excel.
+- Copia de seguridad de todo en un JSON, y restaurarla.
+- Seis idiomas (es, en, it, fr, de, pt), tema claro / oscuro / automático.
+- Avisos push de los cambios del grupo (**solo en el APK**, y hace falta configurarlos: ver más abajo).
+
+## Cómo está hecho
+
+```
+src/domain/   lógica pura, sin React ni Firebase: dinero en céntimos, reparto, saldos (a una fecha),
+              liquidación, diff para el historial, categorías, estadísticas, tickets, gastos fijos
+src/data/     ops.ts (qué escribir), repo.ts (la interfaz), localRepo.ts y firebaseRepo.ts
+src/app/      store (suscripciones en vivo), router por hash, ficheros, OCR, push, tema, "visto hasta"
+src/screens/  Inicio, Grupo (Gastos/Saldos/Estadísticas/Actividad), Gasto, Formulario, Grupo nuevo/editar,
+              Actividad, Perfil, Unirse
+src/ui/       piezas sueltas: hojas, listas, tarjetas
+src/i18n/     t('texto en español') + dict.ts con en/it/fr/de/pt (un test avisa si falta alguna traducción)
+```
+
+**`ops.ts` no escribe nada.** Devuelve un `Write` (los documentos a tocar más el evento de actividad) y la
+pantalla se lo pasa a `repo.commit(write)`. Por eso la lógica se puede testear sin base de datos.
+
+**Hay dos repos** detrás de la misma interfaz (`src/data/repo.ts`): `localRepo` (localStorage) y
+`firebaseRepo` (Firestore). Tienen que comportarse igual; los tests corren contra el local.
+
+**El español no es una traducción.** Las claves de `dict.ts` *son* el texto en español y `t('…')` lo devuelve
+tal cual. Para cambiar un texto en español hay que renombrar la clave y todas las llamadas que la usan; el
+test de `src/i18n/i18n.test.ts` recorre los `t()` y avisa si algo queda descolgado.
+
+### Personas vs cuentas
+
+Tres cosas que se parecen y no son lo mismo:
+
+- **`members`** — las *personas* del grupo (Gabo, Imman). Los gastos se reparten entre ids de miembro.
+- **`memberUids`** — las *cuentas* con acceso. Es lo que miran las reglas de Firestore.
+- **`links`** (uid → memberId) — el puente: "esta cuenta es esta persona".
+
+No van uno a uno. Como el link de invitación lo puede usar cualquiera, **dos cuentas pueden sentarse en el
+mismo nombre** (alguien que cambió de móvil, o que volvió a entrar), y puede haber cuentas que entraron y
+**no eligieron ninguno**. Por eso, para borrar un grupo se cuenta la gente y no las sesiones: una cuenta por
+nombre basta, y las que no ocupan nombre ni cuentan ni votan.
+
+### Firestore
+
+```
+groups/{groupId}                      ← Group (memberUids controla el acceso)
+groups/{groupId}/expenses/{expenseId}
+groups/{groupId}/activity/{eventId}
+groups/{groupId}/invites/{código}
+groups/{groupId}/files/{fileId}       ← comprobantes, aparte para no pesar la lista de gastos
+pushTokens/{uid}
+```
+
+Reglas (`firestore.rules`, testeadas contra el emulador en `rules-tests/`): solo los miembros ven un grupo;
+quien tiene el link puede **sumarse a sí mismo** y nada más; nadie saca a otro, solo se sale uno mismo; el
+historial (`activity`) es de solo agregar y cada evento va firmado con el uid de quien lo hizo; un grupo
+compartido solo se borra cuando están todos los votos.
+
+> **Firestore no acepta `undefined`.** Para borrar un campo hay que mandar `deleteField()`; de eso se ocupa
+> `patchOps()` en `firebaseRepo.ts`. Si se usa el `clean()` normal, el campo se queda como estaba sin avisar.
 
 ## Modos de datos
 
@@ -45,12 +116,12 @@ con **historial de cada cambio**: quién agregó, editó o borró qué, cuándo,
 
 ### Activar la nube (una vez)
 
-1. En <https://console.firebase.google.com> creá un proyecto (o usá uno existente).
-2. **Authentication → Sign-in method →** activá **Anónimo** y **Google**.
+1. En <https://console.firebase.google.com> crea un proyecto (o usa uno existente).
+2. **Authentication → Sign-in method →** activa **Anónimo** y **Google**.
 3. **Firestore Database →** crear base de datos (modo producción).
-4. **Configuración del proyecto → Tus apps →** agregá una **app web** y copiá los valores a `.env.local`
-   (partí de `.env.example`).
-5. Publicá las reglas de seguridad y la web:
+4. **Configuración del proyecto → Tus apps →** agrega una **app web** y copia los valores a `.env.local`
+   (parte de `.env.example`).
+5. Publica las reglas de seguridad y la web:
    ```powershell
    npm install -g firebase-tools
    firebase login
@@ -58,20 +129,27 @@ con **historial de cada cambio**: quién agregó, editó o borró qué, cuándo,
    npm run build
    firebase deploy
    ```
-   Queda en `https://<tu-proyecto>.web.app`. Agregá ese dominio en **Authentication → Settings → Authorized domains** si no aparece.
+   Queda en `https://<tu-proyecto>.web.app`. Agrega ese dominio en **Authentication → Settings → Authorized
+   domains** si no aparece.
 
-Reglas (`firestore.rules`): solo los miembros ven un grupo; quien tiene un link con usos libres puede **sumarse a sí mismo**
-y nada más, gastando un uso del link (`groups/{id}/invites/{código}`); solo quien creó el grupo hace links de varios usos;
-el historial (`activity`) es de solo agregar (nadie lo puede reescribir ni borrar) y cada evento va firmado con el uid de quien lo hizo.
+> Hay **tres destinos que mantener en sincronía**: las reglas de Firestore, el Hosting y el APK. Más de un
+> "no funciona" ha sido en realidad el Hosting sin desplegar.
+
+### Avisos push
+
+Van por un Worker de Cloudflare (`push-worker/`), que comprueba quién eres y que estés en el grupo antes de
+mandar nada. La app solo los activa si existe **`VITE_PUSH_URL`**; sin esa variable no se manda ni se recibe
+nada, aunque todo lo demás funcione. **Recibirlos solo funciona en el APK** (hace falta `google-services.json`),
+nunca en el navegador. Qué eventos avisan está en la lista `NOTIFY` de `src/app/push.ts`.
 
 ## Desarrollo
 
 ```powershell
 npm install
-npm run dev      # http://localhost:5173 (y la IP de la red local para abrirlo desde el móvil)
-npm test         # tests unitarios (saldos, reparto, liquidación, historial, backend local)
-npm run build    # chequeo de tipos + build de producción en dist/
-npm run test:rules  # firestore.rules contra el emulador (descarga el emulador la primera vez; necesita Java)
+npm run dev         # http://localhost:5173 (y la IP de la red local, para abrirlo desde el móvil)
+npm test            # tests unitarios (saldos, reparto, liquidación, historial, backend local, traducciones)
+npm run build       # chequeo de tipos + build de producción en dist/
+npm run test:rules  # firestore.rules contra el emulador (lo descarga la primera vez; necesita Java)
 ```
 
 > El `.npmrc` del proyecto fuerza `script-shell=cmd.exe` porque el `.npmrc` global de esta PC tiene `/bin/bash`,
@@ -79,35 +157,39 @@ npm run test:rules  # firestore.rules contra el emulador (descarga el emulador l
 
 ## App Android (APK con Capacitor)
 
-Es la misma app web (`dist/`) dentro de un APK: una sola base de código. Diferencias nativas en `src/app/native.ts`
-(compartir con la hoja de Android, exportar CSV como archivo). El build `--mode android` no lleva service worker.
+Es la misma app web (`dist/`) dentro de un APK: una sola base de código. Diferencias nativas en
+`src/app/native.ts` (compartir con la hoja de Android, exportar CSV como archivo). El build `--mode android`
+no lleva service worker.
 
 ```powershell
-npm run apk      # build web modo android + cap sync + gradlew assembleDebug
-npm run aab      # AAB firmado para Google Play (necesita android\keystore.properties: scripts\crear-keystore.cmd)
+npm run apk          # APK de depuración
+npm run apk:release  # APK firmada, la que va a la Release de GitHub
+npm run aab          # AAB firmado para Google Play
 ```
 
-El APK queda en `android\app\build\outputs\apk\debug\app-debug.apk`. Requiere JDK 21 y el Android SDK
-(`android\local.properties` apunta a `%LOCALAPPDATA%\Android\Sdk`; no se sube a git).
-Íconos y splash: generados desde `public/icon-maskable-512.png`.
+Las dos últimas necesitan `android\keystore.properties` (`scripts\crear-keystore.cmd`). El APK queda en
+`android\app\build\outputs\apk\{debug,release}\`. Requiere JDK 21 y el Android SDK (`android\local.properties`
+apunta a `%LOCALAPPDATA%\Android\Sdk`; no se sube a git). Íconos y splash: generados desde
+`public/icon-maskable-512.png`.
 
-> Los links de invitación usan `VITE_PUBLIC_URL` (la web publicada, p. ej. `https://<tu-proyecto>.web.app/`) si existe;
-> dentro del APK `location.origin` es `https://localhost`, que no le sirve a otra persona.
+> **La APK firmada y la de depuración no se pueden instalar una encima de la otra**: Android las rechaza por
+> firma distinta y hay que desinstalar. Si la sesión de la app es anónima, al desinstalar se pierde el uid y
+> con él el acceso a los grupos; antes de cambiar, conviene vincular la cuenta con Google desde Perfil.
+
+> Los links de invitación usan `VITE_PUBLIC_URL` (la web publicada, p. ej. `https://<tu-proyecto>.web.app/`)
+> si existe; dentro del APK `location.origin` es `https://localhost`, que no le sirve a otra persona.
 > Dentro del APK se entra sin cuenta (Firebase anónimo): el popup de Google no anda en el WebView.
-> Para tener Google también en el APK hará falta login nativo (`@capacitor-firebase/authentication`; a dic. 2026 su última versión
-> pide firebase 12 y Capacitor 8, así que hay que esperar la compatible con Capacitor 9 / firebase 13).
+> Para tener Google también en el APK hará falta login nativo (`@capacitor-firebase/authentication`; a dic. 2026
+> su última versión pide firebase 12 y Capacitor 8, así que hay que esperar la compatible con Capacitor 9 / firebase 13).
 
-## Estructura
+## Pendientes conocidos
 
-```
-src/domain/   lógica pura y testeada: dinero en céntimos, reparto, saldos (a una fecha), liquidación, diff, categorías, estadísticas
-src/i18n/     t('texto en español') + dict.ts con en/it/fr/de/pt (un test avisa si falta alguna traducción)
-src/data/     ops.ts (qué escribir: gasto + evento de actividad), localRepo.ts, firebaseRepo.ts
-src/app/      store (suscripciones en vivo), router por hash, "visto hasta" por dispositivo
-src/screens/  Inicio, Grupo (Gastos/Saldos/Actividad), Gasto, Formulario, Grupo nuevo/editar, Actividad, Perfil, Unirse
-```
-
-## Próximas fases
-
-- **Fase 2:** gastos recurrentes automáticos, foto del ticket con lectura automática (OCR), estadísticas por mes y categoría.
-- **Fase 3:** links de pago (Bizum/PayPal/IBAN), recordatorios, varias monedas con tipo de cambio, notificaciones push.
+- **Avisos push apagados**: falta `VITE_PUSH_URL` en `.env.local`, así que ninguna build los lleva. Y la lista
+  `NOTIFY` no incluye `group.updated`, el evento de "editaron el grupo".
+- **Agujero en las reglas**: `ownVoteOnly()` ya no puede exigir "solo tu uid", porque un voto para borrar toca
+  todas las cuentas sentadas en el mismo nombre. Comprobar quién se sienta en qué nombre pediría recorrer el
+  mapa `links`, y las reglas de Firestore no tienen bucles. Frena a los de afuera, no a un miembro decidido,
+  que podría escribir los votos de todos y borrar el grupo. Cerrarlo pide guardar el mapa inverso
+  (nombre → cuentas) en el documento y protegerlo aparte.
+- **`assetlinks.json`**: falta el fingerprint de la App Signing Key de Play, para cuando el AAB vaya a Play Console.
+- **Reparto "por días"** ya no se ofrece al cargar un gasto, pero sigue soportado para los gastos que ya lo usaban.
