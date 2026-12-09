@@ -17,7 +17,7 @@ export interface Session {
  */
 export interface Repo {
   readonly mode: 'local' | 'cloud';
-  /** Se puede entrar o vincular con Google (en la web sí; dentro del APK el popup de Google no anda). */
+  /** Se puede entrar o vincular con Google (web: popup; APK: selector nativo de Google). */
   readonly canUseGoogle: boolean;
 
   // Sesión

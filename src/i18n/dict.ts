@@ -358,6 +358,7 @@ export const DICT: Record<string, Row> = {
     'Os teus grupos estão ligados a este dispositivo. Se trocar de telemóvel, pede um link novo ao teu grupo e escolhe o teu nome outra vez.',
   ],
   'Vincular con Google': ['Link with Google', 'Collega a Google', 'Associer à Google', 'Mit Google verknüpfen', 'Vincular ao Google'],
+  'Inicio de sesión con Google cancelado': ['Google sign-in cancelled', 'Accesso con Google annullato', 'Connexion avec Google annulée', 'Google-Anmeldung abgebrochen', 'Início de sessão com Google cancelado'],
   'Cuenta vinculada con Google': ['Account linked with Google', 'Account collegato a Google', 'Compte associé à Google', 'Konto mit Google verknüpft', 'Conta vinculada ao Google'],
   'Esa cuenta de Google ya se usa en Tabsy. Cierra sesión y entra con Google (los grupos de esta cuenta sin login no pasan a esa).': [
     'That Google account is already used in Tabsy. Sign out and sign in with Google (the groups of this account without sign-in won’t move to it).',
