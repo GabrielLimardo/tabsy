@@ -5,10 +5,13 @@ import {
   getAuth,
   indexedDBLocalPersistence,
   initializeAuth,
+  linkWithCredential,
   linkWithPopup,
   onAuthStateChanged,
+  reauthenticateWithCredential,
   reauthenticateWithPopup,
   signInAnonymously,
+  signInWithCredential,
   signInWithPopup,
   signInWithRedirect,
   signOut,
@@ -40,7 +43,7 @@ import {
   writeBatch,
   type Firestore,
 } from 'firebase/firestore';
-import { isNative } from '../app/native';
+import { NativeSignInCancelled, isNative, nativeGoogleIdToken, nativeGoogleSignOut } from '../app/native';
 import { queuePush } from '../app/push';
 import type { ActivityEvent, Expense, Group, Invite, StoredFile } from '../domain/types';
 import { spendInvite, type Write, everyoneAgreedToDelete} from './ops';
@@ -74,8 +77,8 @@ function patchOps<T extends object>(o: T): Record<string, unknown> {
 
 export class FirebaseRepo implements Repo {
   readonly mode = 'cloud' as const;
-  /** Dentro del APK el popup de Google no anda (haría falta login nativo): solo cuenta sin login. */
-  readonly canUseGoogle = !isNative();
+  /** Web: popup/redirect de Google. APK: selector nativo de Google (idToken) + credencial del SDK web. */
+  readonly canUseGoogle = true;
   private db: Firestore;
   private auth: Auth;
 
@@ -119,6 +122,10 @@ export class FirebaseRepo implements Repo {
       this.emitSession();
       return;
     }
+    if (isNative()) {
+      await signInWithCredential(this.auth, await this.nativeGoogleCredential());
+      return;
+    }
     const provider = new GoogleAuthProvider();
     try {
       await signInWithPopup(this.auth, provider);
@@ -132,6 +139,17 @@ export class FirebaseRepo implements Repo {
 
   async signOut() {
     await signOut(this.auth);
+    if (isNative()) await nativeGoogleSignOut();
+  }
+
+  /** APK: selector nativo de Google -> credencial para el SDK web (el plugin no inicia sesión por su cuenta). */
+  private async nativeGoogleCredential() {
+    try {
+      return GoogleAuthProvider.credential(await nativeGoogleIdToken());
+    } catch (e) {
+      if (e instanceof NativeSignInCancelled) throw new Error('Inicio de sesión con Google cancelado');
+      throw e;
+    }
   }
 
   async rename(name: string) {
@@ -145,7 +163,8 @@ export class FirebaseRepo implements Repo {
     if (!u) return;
     const name = u.displayName;
     try {
-      await linkWithPopup(u, new GoogleAuthProvider());
+      if (isNative()) await linkWithCredential(u, await this.nativeGoogleCredential());
+      else await linkWithPopup(u, new GoogleAuthProvider());
     } catch (e) {
       const code = (e as { code?: string }).code ?? '';
       if (code === 'auth/credential-already-in-use')
@@ -222,7 +241,8 @@ export class FirebaseRepo implements Repo {
     } catch (e) {
       const code = (e as { code?: string }).code ?? '';
       if (code === 'auth/requires-recent-login' && !u.isAnonymous) {
-        await reauthenticateWithPopup(u, new GoogleAuthProvider());
+        if (isNative()) await reauthenticateWithCredential(u, await this.nativeGoogleCredential());
+        else await reauthenticateWithPopup(u, new GoogleAuthProvider());
         await deleteUser(u);
       } else if (code === 'auth/requires-recent-login') {
         // Cuenta anónima vieja: sus datos ya no están en ningún grupo; cerramos la sesión.

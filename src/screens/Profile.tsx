@@ -26,6 +26,7 @@ export function Profile() {
   const statsOn = useAnalyticsConsent();
   const [theme, setThemeState] = useState<Theme>(getTheme);
   const [backupBusy, setBackupBusy] = useState('');
+  const [linking, setLinking] = useState(false);
   const importInput = useRef<HTMLInputElement>(null);
 
   /** Copia de seguridad: todos los grupos y gastos en un JSON (para guardar o pasar a otro teléfono/cuenta). */
@@ -224,12 +225,16 @@ export function Profile() {
             {repo.canUseGoogle && (
               <button
                 className="btn wide"
+                disabled={linking}
                 onClick={async () => {
+                  setLinking(true);
                   try {
                     await repo.linkGoogle();
                     toast(t('Cuenta vinculada con Google'));
                   } catch (e) {
                     toast(t((e as Error).message));
+                  } finally {
+                    setLinking(false);
                   }
                 }}
               >
