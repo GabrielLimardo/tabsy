@@ -14,6 +14,16 @@ service cloud.firestore {
 
     function signedIn() { return request.auth != null; }
 
+    // Topes de tamaño (generosos: no afectan al uso normal; frenan documentos inflados a propósito).
+    // Un campo de texto opcional: si está, es string y no pasa de `max` caracteres.
+    function textOk(d, field, max) { return !(field in d) || (d[field] is string && d[field].size() <= max); }
+    function groupSizeOk(d) {
+      return textOk(d, 'name', 200)
+        && d.memberUids.size() <= 100
+        && (!('members' in d) || (d.members is list && d.members.size() <= 100));
+    }
+    function expenseSizeOk(d) { return textOk(d, 'title', 300) && textOk(d, 'note', 2000); }
+
     match /groups/{groupId} {
       function isMember() { return signedIn() && request.auth.uid in resource.data.memberUids; }
 
@@ -28,6 +38,7 @@ service cloud.firestore {
           && request.resource.data.joinedVia.diff(resource.data.get('joinedVia', {})).affectedKeys().hasOnly([request.auth.uid])
           && request.resource.data.memberUids.hasAll(resource.data.memberUids)
           && request.resource.data.memberUids.size() == resource.data.memberUids.size() + 1
+          && request.resource.data.memberUids.size() <= 100
           && request.auth.uid in request.resource.data.memberUids
           && exists(invitePath)
           && !(request.auth.uid in get(invitePath).data.usedBy)
@@ -42,6 +53,7 @@ service cloud.firestore {
         return isMember()
           && request.resource.data.id == resource.data.id
           && request.resource.data.createdAt == resource.data.createdAt
+          && groupSizeOk(request.resource.data)
           && (after == before || after == before.removeAll([request.auth.uid]))
           && ownVoteOnly();
       }
@@ -66,7 +78,8 @@ service cloud.firestore {
 
       allow create: if signedIn()
         && request.resource.data.memberUids == [request.auth.uid]
-        && request.resource.data.id == groupId;
+        && request.resource.data.id == groupId
+        && groupSizeOk(request.resource.data);
       allow read: if isMember();
       allow update: if isMemberEdit() || isSelfJoin();
       // Un grupo se borra si sos la única cuenta, o si todas las cuentas aceptaron borrarlo.
@@ -88,13 +101,15 @@ service cloud.firestore {
           && request.resource.data.id == expenseId
           && request.resource.data.groupId == groupId
           && request.resource.data.createdBy.uid == request.auth.uid
-          && request.resource.data.updatedBy.uid == request.auth.uid;
+          && request.resource.data.updatedBy.uid == request.auth.uid
+          && expenseSizeOk(request.resource.data);
         allow update: if memberOfParent()
           && request.resource.data.id == resource.data.id
           && request.resource.data.groupId == resource.data.groupId
           && request.resource.data.createdBy == resource.data.createdBy
           && request.resource.data.createdAt == resource.data.createdAt
-          && request.resource.data.updatedBy.uid == request.auth.uid;
+          && request.resource.data.updatedBy.uid == request.auth.uid
+          && expenseSizeOk(request.resource.data);
         // Borrado lógico (deleted: true) para poder deshacer; borrar de verdad solo al borrar tu grupo "solo yo".
         allow delete: if canPurgeParent();
       }

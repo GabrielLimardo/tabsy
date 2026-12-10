@@ -250,3 +250,21 @@ describe('borrar entre todos', () => {
     await assertSucceeds(deleteDoc(doc(db(BOB), 'groups/shared')));
   });
 });
+
+describe('topes de tamaño', () => {
+  it('nombre de grupo y número de participantes', async () => {
+    const many = Array.from({ length: 101 }, (_, i) => ({ id: `m${i}`, name: `P${i}` }));
+    await assertFails(setDoc(doc(db(EVE), 'groups/big1'), { ...group('big1', [EVE]), name: 'x'.repeat(201) }));
+    await assertFails(setDoc(doc(db(EVE), 'groups/big2'), { ...group('big2', [EVE]), members: many }));
+    await assertSucceeds(setDoc(doc(db(EVE), 'groups/ok'), { ...group('ok', [EVE]), name: 'x'.repeat(200), members: many.slice(0, 100) }));
+    await assertFails(updateDoc(doc(db(BOB), 'groups/shared'), { name: 'x'.repeat(201), updatedAt: 2 }));
+    await assertFails(updateDoc(doc(db(BOB), 'groups/shared'), { members: many, updatedAt: 2 }));
+  });
+
+  it('título y nota de un gasto', async () => {
+    await assertFails(setDoc(doc(db(OWNER), 'groups/shared/expenses/t1'), { ...expense('t1', 'shared', OWNER), title: 'x'.repeat(301) }));
+    await assertFails(setDoc(doc(db(OWNER), 'groups/shared/expenses/t2'), { ...expense('t2', 'shared', OWNER), note: 'x'.repeat(2001) }));
+    await assertSucceeds(setDoc(doc(db(OWNER), 'groups/shared/expenses/t3'), { ...expense('t3', 'shared', OWNER), title: 'x'.repeat(300), note: 'x'.repeat(2000) }));
+    await assertFails(updateDoc(doc(db(OWNER), 'groups/shared/expenses/e1'), { note: 'x'.repeat(2001), updatedBy: { uid: OWNER, name: 'O' }, updatedAt: 6 }));
+  });
+});

@@ -53,7 +53,7 @@ export function NewGroup() {
         <ColorPicker value={color} onChange={setColor} />
         <label className="field">
           <span>{t('Nombre')}</span>
-          <input autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder={solo ? t('Ej.: Mis gastos') : t('Ej.: Casa, Viaje a Roma…')} />
+          <input autoFocus maxLength={200} value={name} onChange={(e) => setName(e.target.value)} placeholder={solo ? t('Ej.: Mis gastos') : t('Ej.: Casa, Viaje a Roma…')} />
         </label>
         <label className="field">
           <span>{t('Moneda')}</span>
@@ -170,7 +170,7 @@ function CategoriesEditor({ value, onChange }: { value: CustomCategory[]; onChan
         ))}
         <div className="person">
           <input className="emoji-input" value={emoji} placeholder="🙂" aria-label={t('Emoji')} onChange={(e) => setEmoji(lastGrapheme(e.target.value))} />
-          <input className="grow" value={name} placeholder={t('Nombre')} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && add()} />
+          <input className="grow" maxLength={200} value={name} placeholder={t('Nombre')} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && add()} />
           <button type="button" className="btn" disabled={!emoji || !name.trim()} onClick={add}>
             {t('Agregar')}
           </button>
@@ -232,7 +232,7 @@ function EditGroupForm({ group, usedIds }: { group: Group; usedIds: Set<string> 
         <ColorPicker value={color} onChange={setColor} />
         <label className="field">
           <span>{t('Nombre')}</span>
-          <input value={name} onChange={(e) => setName(e.target.value)} />
+          <input maxLength={200} value={name} onChange={(e) => setName(e.target.value)} />
         </label>
         <div className="field">
           <span>{t('Moneda')}</span>

@@ -451,6 +451,7 @@ function Form({ group, expenses, editing, template }: { group: Group; expenses: 
           <label className={'field grow' + (missing.includes('title') && !title.trim() ? ' missing' : '')} data-field="title">
             <Label text={t('Título')} required={required.title} />
             <input
+              maxLength={300}
               value={title}
               onChange={(e) => {
                 setTitle(e.target.value);
@@ -768,7 +769,7 @@ function Form({ group, expenses, editing, template }: { group: Group; expenses: 
 
         <label className={'field' + (missing.includes('note') && !note.trim() ? ' missing' : '')} data-field="note">
           <Label text={required.note ? t('Nota') : t('Nota (opcional)')} required={required.note} />
-          <textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} placeholder={t('Detalles, número de ticket, lo que sea útil…')} />
+          <textarea rows={2} maxLength={2000} value={note} onChange={(e) => setNote(e.target.value)} placeholder={t('Detalles, número de ticket, lo que sea útil…')} />
         </label>
 
         {errors.length > 0 && (
