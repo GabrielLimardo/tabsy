@@ -3,6 +3,7 @@ import { track } from '../app/analytics';
 import { actorFor, createExpense, editGroup, newId, newRecurring, updateExpense, withRepeat, type ExpenseDraft } from '../data/ops';
 import { parseRepeatCode, repeatCode } from '../domain/recurring';
 import { repeatLabel } from '../ui/repeat';
+import { budgetCrossing } from '../domain/categoryBudget';
 import { rememberGroup } from '../app/lastGroup';
 import { back, go } from '../app/router';
 import { encodeFile, type Encoded } from '../app/files';
@@ -293,7 +294,14 @@ function Form({ group, expenses, editing, template }: { group: Group; expenses: 
           if (r) await repo.patchGroup(group.id, r.groupPatch, r.event);
         }
         track('expense_added', { kind, split: final.splitMode, receipt: !!final.receipt, items: !!final.items?.length, foreign: !!final.currency, recurring: repeat });
-        toast(date > today ? t('Gasto programado para el {date}', { date: formatShortDay(date) }) : t('Gasto agregado'));
+        const crossing = budgetCrossing(expenses ?? [], final, group.categoryBudgets, today);
+        if (crossing)
+          toast(
+            crossing.level === 'over'
+              ? t('Te pasaste del presupuesto de {cat}: {spent} de {budget}', { cat: t(categoryName(final.category, group.categories)), spent: formatMoney(crossing.status.spent, group.currency), budget: formatMoney(crossing.status.budget, group.currency) })
+              : t('Ya usaste el {pct} % del presupuesto de {cat} este mes', { pct: crossing.status.pct, cat: t(categoryName(final.category, group.categories)) }),
+          );
+        else toast(date > today ? t('Gasto programado para el {date}', { date: formatShortDay(date) }) : t('Gasto agregado'));
         go(`/g/${group.id}`, true);
       }
     } catch (e) {

@@ -4,7 +4,7 @@ import { avatarFromFile } from '../app/files';
 import { formatMoney, parseAmount } from '../domain/money';
 import { actorFor, createGroup, editGroup, isGroupOwner, newId } from '../data/ops';
 import { CURRENCIES } from '../domain/currency';
-import { lastGrapheme } from '../domain/categories';
+import { CATEGORIES, OTHER, categoryName, lastGrapheme } from '../domain/categories';
 import { go } from '../app/router';
 import { useExpenses, useGroup, useSession, useStore } from '../app/store';
 import { DEFAULT_REQUIRED, GROUP_COLORS, type CustomCategory, type Group, type Member, type RecurringExpense, type RequiredFields, type UndoMode } from '../domain/types';
@@ -147,6 +147,28 @@ function EmojiPicker({ value, onChange }: { value: string; onChange: (v: string)
 }
 
 /** Categorías propias del grupo: emoji de cualquier teclado + nombre. */
+/** Presupuesto mensual por categoría: un importe por categoría (vacío = sin tope). */
+function CategoryBudgetsEditor({ value, onChange, categories, currency }: { value: Record<string, string>; onChange: (v: Record<string, string>) => void; categories: CustomCategory[]; currency: string }) {
+  const all = [...CATEGORIES.filter((c) => c.emoji !== OTHER).map((c) => c.emoji), ...categories.map((c) => c.emoji), OTHER];
+  const set = Object.values(value).filter((v) => v.trim()).length;
+  return (
+    <details className="card cat-budgets">
+      <summary>
+        💰 {t('Presupuesto mensual por categoría')}
+        {set > 0 && <span className="muted small"> · {set}</span>}
+      </summary>
+      <p className="hint">{t('Avisa al llegar al 80 % y al pasarse. Vacío = sin tope.')}</p>
+      {all.map((emoji) => (
+        <label key={emoji} className="cat-budget-row">
+          <span className="cat-emoji">{emoji}</span>
+          <span className="grow small">{t(categoryName(emoji, categories))}</span>
+          <input inputMode="decimal" value={value[emoji] ?? ''} placeholder={currency} onChange={(e) => onChange({ ...value, [emoji]: e.target.value })} />
+        </label>
+      ))}
+    </details>
+  );
+}
+
 function CategoriesEditor({ value, onChange }: { value: CustomCategory[]; onChange: (v: CustomCategory[]) => void }) {
   const [emoji, setEmoji] = useState('');
   const [name, setName] = useState('');
@@ -202,6 +224,9 @@ function EditGroupForm({ group, usedIds }: { group: Group; usedIds: Set<string> 
   const [recurring, setRecurring] = useState<RecurringExpense[]>(group.recurring ?? []);
   const [editingLook, setEditingLook] = useState<string | null>(null);
   const [budgetText, setBudgetText] = useState(group.budget ? (group.budget / 100).toFixed(2).replace('.', ',') : '');
+  const [catBudgetText, setCatBudgetText] = useState<Record<string, string>>(() =>
+    Object.fromEntries(Object.entries(group.categoryBudgets ?? {}).map(([k, v]) => [k, (v / 100).toFixed(2).replace('.', ',')])),
+  );
   const owner = isGroupOwner(group, session.uid);
   const [error, setError] = useState('');
   const [inviting, setInviting] = useState(false);
@@ -213,9 +238,16 @@ function EditGroupForm({ group, usedIds }: { group: Group; usedIds: Set<string> 
     if (new Set(clean.map((m) => m.name.toLowerCase())).size !== clean.length) return setError(t('Hay nombres repetidos.'));
     const budget = budgetText.trim() ? parseAmount(budgetText) : 0;
     if (budget === null || budget < 0) return setError(t('No entiendo el presupuesto. Usa números, p. ej. 1500.'));
+    const categoryBudgets: Record<string, number> = {};
+    for (const [k, v] of Object.entries(catBudgetText)) {
+      if (!v.trim()) continue;
+      const c = parseAmount(v);
+      if (c === null || c < 0) return setError(t('No entiendo el presupuesto. Usa números, p. ej. 1500.'));
+      if (c > 0) categoryBudgets[k] = c;
+    }
     const r = editGroup(
       group,
-      { name: name.trim(), emoji, members: clean, required, categories, color, recurring, budget, ...(owner ? { undo } : {}) },
+      { name: name.trim(), emoji, members: clean, required, categories, color, recurring, budget, categoryBudgets, ...(owner ? { undo } : {}) },
       actorFor(group, session.uid, session.name),
     );
     if (r) await repo.patchGroup(group.id, r.groupPatch, r.event);
@@ -285,6 +317,7 @@ function EditGroupForm({ group, usedIds }: { group: Group; usedIds: Set<string> 
         {inviting && <InviteSheet group={group} onClose={() => setInviting(false)} />}
         <RequiredPicker value={required} onChange={setRequired} />
         <CategoriesEditor value={categories} onChange={setCategories} />
+        <CategoryBudgetsEditor value={catBudgetText} onChange={setCatBudgetText} categories={categories} currency={group.currency} />
         {recurring.length > 0 && (
           <>
             <h4 className="day">🔁 {t('Gastos fijos')}</h4>

@@ -727,4 +727,11 @@ export const DICT: Record<string, Row> = {
   'Escribe un comentario…': ['Write a comment…', 'Scrivi un commento…', 'Écrivez un commentaire…', 'Schreib einen Kommentar…', 'Escreva um comentário…'],
   'Comentario': ['Comment', 'Commento', 'Commentaire', 'Kommentar', 'Comentário'],
   'Enviar': ['Send', 'Invia', 'Envoyer', 'Senden', 'Enviar'],
+
+  'Presupuesto por categoría': ['Budget by category', 'Budget per categoria', 'Budget par catégorie', 'Budget pro Kategorie', 'Orçamento por categoria'],
+  'Presupuesto mensual por categoría': ['Monthly budget by category', 'Budget mensile per categoria', 'Budget mensuel par catégorie', 'Monatsbudget pro Kategorie', 'Orçamento mensal por categoria'],
+  'Avisa al llegar al 80 % y al pasarse. Vacío = sin tope.': ['Warns at 80 % and when you go over. Empty = no limit.', 'Avvisa all\'80 % e quando lo superi. Vuoto = senza limite.', 'Prévient à 80 % et en cas de dépassement. Vide = sans limite.', 'Warnt bei 80 % und beim Überschreiten. Leer = ohne Limit.', 'Avisa ao chegar a 80 % e ao passar. Vazio = sem limite.'],
+  'Presupuesto de {month}': ['Budget for {month}', 'Budget di {month}', 'Budget de {month}', 'Budget für {month}', 'Orçamento de {month}'],
+  'Te pasaste del presupuesto de {cat}: {spent} de {budget}': ['You went over the {cat} budget: {spent} of {budget}', 'Hai superato il budget di {cat}: {spent} su {budget}', 'Budget {cat} dépassé : {spent} sur {budget}', 'Budget für {cat} überschritten: {spent} von {budget}', 'Você passou do orçamento de {cat}: {spent} de {budget}'],
+  'Ya usaste el {pct} % del presupuesto de {cat} este mes': ['You\'ve used {pct} % of the {cat} budget this month', 'Hai già usato il {pct} % del budget di {cat} questo mese', 'Vous avez déjà utilisé {pct} % du budget {cat} ce mois-ci', 'Du hast diesen Monat schon {pct} % des Budgets für {cat} verbraucht', 'Você já usou {pct} % do orçamento de {cat} este mês'],
 };

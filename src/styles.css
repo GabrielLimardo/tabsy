@@ -561,3 +561,11 @@ a.btn { display: flex; align-items: center; justify-content: center; text-decora
 .comment-box { display: flex; gap: 8px; align-items: flex-end; margin-bottom: 10px; }
 .comment-box textarea { flex: 1; min-height: 44px; resize: vertical; }
 .act-comment { margin: 4px 0 2px; padding: 8px 10px; border-radius: 10px; background: var(--surface-2); white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* Presupuesto por categoría */
+.cat-budgets summary { cursor: pointer; font-weight: 600; }
+.cat-budget-row { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-top: 1px solid var(--line); }
+.cat-budget-row input { width: 110px; text-align: right; }
+.budget-cats .stat-row .bar span.pos { background: var(--pos); }
+.budget-cats .stat-row .bar span.warn { background: var(--warn); }
+.budget-cats .stat-row .bar span.neg { background: var(--neg); }

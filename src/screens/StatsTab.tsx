@@ -6,6 +6,7 @@ import { formatMonth, todayIso } from '../domain/text';
 import type { Expense, Group } from '../domain/types';
 import { t } from '../i18n/i18n';
 import { BudgetBar } from '../ui/BudgetBar';
+import { categoryBudgetStatus } from '../domain/categoryBudget';
 import { monthReport } from '../domain/report';
 import { formatMonthLong } from '../domain/text';
 import { Empty, MemberAvatar, Money, Segmented } from '../ui/ui';
@@ -32,6 +33,7 @@ export function StatsTab({ group, expenses, me }: { group: Group; expenses: Expe
     <>
       {(solo || mine) && <MonthReportCard expenses={expenses} me={mine ? me : undefined} categories={group.categories} currency={cur} />}
       {group.budget && scope === 'group' ? <BudgetBar budget={group.budget} spent={spendingStats(expenses, { to: todayIso() }).total} currency={group.currency} /> : null}
+      <CategoryBudgets group={group} expenses={expenses} />
       {!solo && me && (
         <Segmented<'group' | 'mine'>
           value={scope}
@@ -185,6 +187,39 @@ function MonthReportCard({ expenses, me, categories, currency }: { expenses: Exp
           </span>
         </div>
       ))}
+    </section>
+  );
+}
+
+/** Presupuesto del mes por categoría: verde, amarillo desde el 80 % y rojo al pasarse. */
+function CategoryBudgets({ group, expenses }: { group: Group; expenses: Expense[] }) {
+  const today = todayIso();
+  const rows = categoryBudgetStatus(expenses, group.categoryBudgets, today.slice(0, 7), today);
+  if (!rows.length) return null;
+  return (
+    <section className="budget-cats">
+      <h4 className="day">{t('Presupuesto de {month}', { month: formatMonthLong(today.slice(0, 7)) })}</h4>
+      <ul className="list">
+        {rows.map((r) => {
+          const tone = r.pct > 100 ? 'neg' : r.pct >= 80 ? 'warn' : 'pos';
+          return (
+            <li key={r.emoji} className="card stat-row">
+              <span className="cat">{r.emoji}</span>
+              <div className="grow">
+                <div className="stat-line">
+                  <span>{t(categoryName(r.emoji, group.categories))}</span>
+                  <span className={`small ${tone === 'neg' ? 'neg' : ''}`}>
+                    {formatMoney(r.spent, group.currency)} / {formatMoney(r.budget, group.currency)} · {r.pct}%
+                  </span>
+                </div>
+                <div className="bar">
+                  <span className={tone} style={{ width: `${Math.min(100, r.pct)}%` }} />
+                </div>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
     </section>
   );
 }

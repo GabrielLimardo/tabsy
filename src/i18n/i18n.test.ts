@@ -20,7 +20,7 @@ const EXTRA = [
   'Lo pagado por cada uno no suma el importe total.', 'Elige al menos un participante.', 'Los importes de cada participante no suman el total.',
   'Los porcentajes tienen que sumar 100 %.', 'Una transferencia no puede ir de una persona a sí misma.',
   'El grupo no existe', 'Ese grupo no existe en este dispositivo (modo local).',
-  'Moneda', 'Comprobante', 'Categorías', 'Deshacer', 'Solo quien creó el grupo', 'Nadie',
+  'Moneda', 'Comprobante', 'Categorías', 'Presupuesto por categoría', 'Deshacer', 'Solo quien creó el grupo', 'Nadie',
   'La foto es demasiado grande.', 'El archivo es demasiado grande (máximo 500 KB).', 'No se pudo leer la imagen.',
   'No hay espacio en este navegador para guardar el comprobante.',
 ];

@@ -102,3 +102,30 @@ describe('comentarios en un gasto', () => {
     expect(commentExpense(group, e, 'x'.repeat(2000), gabo)!.event.comment).toHaveLength(1000);
   });
 });
+
+import { budgetCrossing, categoryBudgetStatus } from './categoryBudget';
+
+describe('presupuesto por categoría', () => {
+  const { group } = createGroup({ name: 'Casa', emoji: '🏠', currency: 'EUR', memberNames: ['Gabo'], meIndex: 0 }, gabo);
+  const me = group.members[0].id;
+  const mk = (category: string, amount: number, date: string) =>
+    createExpense(group, { kind: 'expense', title: 'x', category, amount, date, payers: { [me]: amount }, splitMode: 'equal', split: { [me]: 1 } }, gabo).expense!;
+  const budgets = { '🛒': 10000, '🍽️': 5000 };
+
+  it('cuenta lo gastado este mes hasta hoy, por categoría', () => {
+    const es = [mk('🛒', 6000, '2026-12-02'), mk('🛒', 3000, '2026-11-30'), mk('🍽️', 6000, '2026-12-05'), mk('🛒', 9999, '2026-12-20')];
+    expect(categoryBudgetStatus(es, budgets, '2026-12', '2026-12-10')).toEqual([
+      { emoji: '🍽️', budget: 5000, spent: 6000, pct: 120 },
+      { emoji: '🛒', budget: 10000, spent: 6000, pct: 60 },
+    ]);
+  });
+
+  it('avisa una sola vez al cruzar el 80 % y al pasarse', () => {
+    const es = [mk('🛒', 6000, '2026-12-02')];
+    expect(budgetCrossing(es, mk('🛒', 1000, '2026-12-08'), budgets, '2026-12-10')).toBeNull();
+    expect(budgetCrossing(es, mk('🛒', 2500, '2026-12-08'), budgets, '2026-12-10')?.level).toBe('warn');
+    expect(budgetCrossing(es, mk('🛒', 5000, '2026-12-08'), budgets, '2026-12-10')?.level).toBe('over');
+    expect(budgetCrossing([mk('🛒', 11000, '2026-12-01')], mk('🛒', 100, '2026-12-08'), budgets, '2026-12-10')).toBeNull();
+    expect(budgetCrossing(es, mk('🎵', 99999, '2026-12-08'), budgets, '2026-12-10')).toBeNull();
+  });
+});

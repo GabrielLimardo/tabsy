@@ -99,7 +99,7 @@ export function createGroup(draft: GroupDraft, actor: Actor, now = Date.now()): 
 
 export function editGroup(
   group: Group,
-  patch: Pick<Group, 'name' | 'emoji' | 'members'> & { archived?: boolean; required?: RequiredFields; categories?: CustomCategory[]; undo?: UndoMode; color?: string; recurring?: RecurringExpense[]; budget?: number },
+  patch: Pick<Group, 'name' | 'emoji' | 'members'> & { archived?: boolean; required?: RequiredFields; categories?: CustomCategory[]; undo?: UndoMode; color?: string; recurring?: RecurringExpense[]; budget?: number; categoryBudgets?: Record<string, number> },
   actor: Actor,
   now = Date.now(),
 ): { groupPatch: Partial<Group>; event: ActivityEvent } | null {
@@ -134,6 +134,14 @@ export function editGroup(
   if (patch.budget !== undefined && patch.budget !== (group.budget ?? 0)) {
     const fmt = (c?: number) => (c ? (c / 100).toFixed(2).replace('.', ',') : '—');
     changes.push({ field: 'budget', label: 'Presupuesto', before: fmt(group.budget), after: fmt(patch.budget) });
+  }
+  if (patch.categoryBudgets) {
+    const fmt = (b: Record<string, number> = {}) =>
+      Object.entries(b)
+        .filter(([, v]) => v > 0)
+        .map(([k, v]) => `${k} ${(v / 100).toFixed(2).replace('.', ',')}`)
+        .join(', ');
+    if (fmt(patch.categoryBudgets) !== fmt(group.categoryBudgets)) changes.push({ field: 'categoryBudgets', label: 'Presupuesto por categoría', before: fmt(group.categoryBudgets) || '—', after: fmt(patch.categoryBudgets) || '—' });
   }
   // Fotos y emojis de los participantes también cuentan como cambio (sin detalle: una foto no se lee en el historial).
   const looks = (ms: Member[]) => ms.map((m) => `${m.emoji ?? ''}${m.photo ? m.photo.length : ''}${m.payAlias ?? ''}`).join('|');

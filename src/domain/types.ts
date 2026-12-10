@@ -44,6 +44,8 @@ export interface Group {
   recurring?: RecurringExpense[];
   /** Presupuesto total del viaje/grupo, en céntimos (opcional). */
   budget?: Cents;
+  /** Presupuesto mensual por categoría (emoji → céntimos). Avisa al acercarse o pasarse. */
+  categoryBudgets?: Record<string, Cents>;
 }
 
 /** Colores que se pueden elegir para un grupo. */
