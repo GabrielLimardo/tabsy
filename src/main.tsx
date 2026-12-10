@@ -1,3 +1,4 @@
+import './app/migrateStorageRun'; // primero de todo: pasa las claves cc: (nombre antiguo) a tabsy:
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';

@@ -42,7 +42,7 @@ Sin la variable (o `off`) no se ve nada.
 - Qué incluye: `PRO_FEATURES` (hoy solo "Sin publicidad"). Al sumar algo, agregar su texto en español
   y su traducción en `src/i18n/dict.ts` (y en `EXTRA` del test de i18n, porque se muestra con `t(f)`).
 - Precio: `PRO_PRICE` (`null` = botón "Próximamente", deshabilitado).
-- Estado: `isPro()` / `setPro()`; hoy se guarda en el dispositivo (`cc:pro`).
+- Estado: `isPro()` / `setPro()`; hoy se guarda en el dispositivo (`tabsy:pro`).
 
 Para cobrar de verdad (falta):
 

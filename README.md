@@ -1,6 +1,6 @@
 # Tabsy
 
-(Antes "Cuentas Claras". Paquete Android `app.tabsy`. Para publicar en Google Play: [docs/PUBLICAR.md](docs/PUBLICAR.md).)
+(Paquete Android `app.tabsy`. Para publicar en Google Play: [docs/PUBLICAR.md](docs/PUBLICAR.md).)
 
 Gastos compartidos (estilo Tricount) que funcionan igual **en el navegador y en el móvil** (PWA instalable),
 con **historial de cada cambio**: quién agregó, editó o borró qué, cuándo, y el antes → después.

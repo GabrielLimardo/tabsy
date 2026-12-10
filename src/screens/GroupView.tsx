@@ -33,7 +33,7 @@ export function GroupView({ id, route }: { id: string; route: Route }) {
   useEffect(() => {
     if (!group) return;
     if (seenBefore.current === null) {
-      seenBefore.current = JSON.parse(localStorage.getItem('cc:seen:v1') || '{}')[id] ?? 0;
+      seenBefore.current = JSON.parse(localStorage.getItem('tabsy:seen:v1') || '{}')[id] ?? 0;
     }
     markSeen(id, group.lastActivity?.at ?? Date.now());
   }, [group, id]);
@@ -280,7 +280,7 @@ function ExpensesTab({ group, expenses, me, seenAt }: { group: Group; expenses: 
   const recent = months.filter(([ym]) => ym >= cutoff);
   const old = months.filter(([ym]) => ym < cutoff);
   const [showOld, setShowOld] = useState(false);
-  const foldKey = `cc:fold:${group.id}`;
+  const foldKey = `tabsy:fold:${group.id}`;
   const [folded, setFolded] = useState<Record<string, boolean>>(() => JSON.parse(localStorage.getItem(foldKey) || '{}'));
   const isFolded = (ym: string) => !filtering && (folded[ym] ?? ym < cutoff);
   const toggleFold = (ym: string) => {

@@ -16,8 +16,8 @@ interface Db {
   invites: Record<string, Invite>;
 }
 
-const DB_KEY = 'cc:db:v1';
-const SESSION_KEY = 'cc:session:v1';
+const DB_KEY = 'tabsy:db:v1';
+const SESSION_KEY = 'tabsy:session:v1';
 
 export interface Storage {
   getItem(k: string): string | null;
@@ -199,14 +199,14 @@ export class LocalRepo implements Repo {
   /** Cada comprobante en su propia clave, para no releerlos al cargar los gastos. */
   async putFile(file: StoredFile) {
     try {
-      this.storage.setItem(`cc:file:${file.id}`, JSON.stringify(file));
+      this.storage.setItem(`tabsy:file:${file.id}`, JSON.stringify(file));
     } catch {
       throw new Error('No hay espacio en este navegador para guardar el comprobante.');
     }
   }
 
   async getFile(_groupId: string, fileId: string) {
-    const raw = this.storage.getItem(`cc:file:${fileId}`);
+    const raw = this.storage.getItem(`tabsy:file:${fileId}`);
     return raw ? (JSON.parse(raw) as StoredFile) : null;
   }
 }

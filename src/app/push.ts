@@ -15,8 +15,8 @@ import { isNative } from './native';
 const PUSH_URL = (import.meta.env.VITE_PUSH_URL as string | undefined)?.replace(/\/$/, '');
 export const PUSH_AVAILABLE = isNative() && Boolean(PUSH_URL);
 
-const ON_KEY = 'cc:push';
-const TOKEN_KEY = 'cc:pushToken';
+const ON_KEY = 'tabsy:push';
+const TOKEN_KEY = 'tabsy:pushToken';
 const NOTIFY: ActivityEvent['type'][] = ['expense.created', 'expense.updated', 'expense.deleted', 'expense.restored', 'member.joined', 'group.updated'];
 /** Ediciones del grupo que se avisan (misma regla que push-worker/src/logic.ts). Archivar, emoji, color, avatares y votos de borrado no. */
 const NOTIFY_GROUP_FIELDS = ['name', 'members', 'budget', 'recurring'];

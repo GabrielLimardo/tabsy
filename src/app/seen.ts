@@ -6,7 +6,7 @@ import type { ActivitySummary } from '../domain/types';
  * ("3 cambios desde tu última visita"). Se guarda por dispositivo a propósito:
  * si lo viste en el móvil, en el navegador del PC sigue apareciendo como nuevo.
  */
-const KEY = 'cc:seen:v1';
+const KEY = 'tabsy:seen:v1';
 const listeners = new Set<() => void>();
 
 function read(): Record<string, number> {
