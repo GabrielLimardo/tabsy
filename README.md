@@ -4,7 +4,7 @@
 
 # Tabsy
 
-### Las cuentas claras, sin discusiones.
+### Gastos compartidos, sin discusiones.
 
 Quién pagó, quién debe y cuánto: para la casa, un viaje, una cena o tu pareja.<br>
 Gratis para Android y web · sin anuncios · sin registrarte · por **Nimbo Labs**
