@@ -205,6 +205,16 @@ Necesita Android 8 o superior. Pesa unos 2 MB. Pronto también en Google Play.<b
 </tr>
 </table>
 
+📲 **¿iPhone?** No hay app en la App Store: se instala la versión web desde Safari (iOS 16.4 o superior), con
+notificaciones. Mirá la **[guía paso a paso con dibujos](guia-iphone.html)** o seguí estos pasos:
+
+1. Abrí [tabsy-2b313.web.app](https://tabsy-2b313.web.app/) en **Safari**.
+2. Tocá **Compartir** y elegí **Añadir a pantalla de inicio**.
+3. Dejá activado **Abrir como app web** (si aparece) y tocá **Añadir**.
+4. Abrí Tabsy **desde el icono** y activá las notificaciones cuando te lo pida.
+
+La app instalada tiene una sesión distinta a la de Safari: puede pedirte elegir de nuevo tu nombre en el grupo.
+
 ## ❓ Preguntas frecuentes
 
 <details>
