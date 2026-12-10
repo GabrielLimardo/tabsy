@@ -22,8 +22,11 @@
   <li><strong>Tu nombre</strong>, el que escribes al empezar (puedes usar un apodo).</li>
   <li><strong>Un identificador de cuenta</strong> que crea Firebase Authentication. No hace falta email ni contraseña.</li>
   <li><strong>Lo que cargas en los grupos</strong>: nombre del grupo y de sus participantes, gastos (título, importe, fecha, categoría, nota, quién pagó y cómo se reparte) y el historial de cambios (quién agregó, editó o borró cada gasto y cuándo).</li>
+  <li><strong>Comprobantes</strong>, solo si adjuntas uno: la foto o el PDF del ticket, que se guarda dentro del grupo. Leer el ticket con la cámara o una imagen (OCR) se hace en tu teléfono; la primera vez se descarga el módulo de lectura desde cdn.jsdelivr.net, sin enviar tus imágenes.</li>
+  <li><strong>Avisos (opcional, Android)</strong>: si activas las notificaciones, se guarda el identificador de tu teléfono para Firebase Cloud Messaging y tu idioma, solo para avisarte de los cambios de tus grupos. Puedes desactivarlos en Perfil.</li>
+  <li><strong>Estadísticas de uso (opcional)</strong>: solo si lo aceptas (Perfil), se miden de forma anónima qué funciones se usan, con Google Analytics para Firebase. Nunca incluyen nombres, títulos, importes ni datos de tus grupos. Están desactivadas por defecto y puedes retirarlas cuando quieras.</li>
 </ul>
-<p>No usamos publicidad ni herramientas de análisis o seguimiento, no pedimos tu ubicación, contactos ni fotos, y no vendemos datos.</p>
+<p>No usamos publicidad, no pedimos tu ubicación ni tus contactos, y no vendemos datos.</p>
 
 <h2>Para qué</h2>
 <p>Solo para que la app funcione: mostrarte tus grupos, calcular saldos y sincronizar los cambios entre los miembros de cada grupo y tus dispositivos.</p>
@@ -36,7 +39,7 @@
 
 <h2 id="borrar">Cómo borrar tus datos</h2>
 <ul>
-  <li>En la app: <strong>Perfil → Borrar mi cuenta</strong>. Sales de todos tus grupos, se borran entero los grupos donde estás solo y se elimina tu cuenta.</li>
+  <li>En la app: <strong>Perfil → Borrar mi cuenta</strong>. Sales de todos tus grupos, se borran entero los grupos donde estás solo (con sus gastos, historial y comprobantes), se borran tus avisos y se elimina tu cuenta.</li>
   <li>Sin la app: escribe a <strong><a href="mailto:nimbolabs.apps@gmail.com">nimbolabs.apps@gmail.com</a></strong> indicando el nombre del grupo y el tuyo. Respondemos en un máximo de 30 días.</li>
 </ul>
 <p>Los gastos que cargaste en un grupo compartido quedan en ese grupo, porque forman parte de las cuentas de los demás miembros, junto con el nombre que usabas ahí. Si quieres que se borre también tu nombre, pídelo por email.</p>
@@ -57,12 +60,15 @@
 <ul>
   <li>Your <strong>name</strong> (a nickname is fine) and an <strong>account ID</strong> created by Firebase Authentication. No email or password is required.</li>
   <li><strong>What you enter in groups</strong>: group and participant names, expenses (title, amount, date, category, note, payer and split) and the change history.</li>
+  <li><strong>Receipts</strong>, only if you attach one: the photo or PDF, stored inside the group. Reading a receipt (OCR) happens on your phone; the first time, the reading module is downloaded from cdn.jsdelivr.net, and your images are not sent anywhere.</li>
+  <li><strong>Notifications (optional, Android)</strong>: if you turn them on, your phone's Firebase Cloud Messaging identifier and your language are stored, only to notify you about changes in your groups. You can turn them off in Profile.</li>
+  <li><strong>Usage statistics (optional)</strong>: only if you opt in (Profile), anonymous measurement of which features are used, via Google Analytics for Firebase. Never names, titles, amounts or group data. Off by default; you can withdraw at any time.</li>
 </ul>
-<p>No ads, no analytics or tracking, no location, contacts or photos. We don't sell data.</p>
+<p>No ads, no location or contacts. We don't sell data.</p>
 <h2>Who sees it</h2>
 <p>Members of each group see that group's data. Google Firebase stores it as our service provider, encrypted in transit and at rest.</p>
 <h2>Deleting your data</h2>
-<p>In the app: <strong>Profile → Delete my account</strong>. Without the app: email <strong><a href="mailto:nimbolabs.apps@gmail.com">nimbolabs.apps@gmail.com</a></strong>; we reply within 30 days. Expenses you added to a shared group stay in that group because they are part of the other members' accounts; ask by email if you also want your name removed.</p>
+<p>In the app: <strong>Profile → Delete my account</strong> (leaves all your groups, deletes groups where you are the only member including receipts, removes your notification tokens and your account). Without the app: email <strong><a href="mailto:nimbolabs.apps@gmail.com">nimbolabs.apps@gmail.com</a></strong>; we reply within 30 days. Expenses you added to a shared group stay in that group because they are part of the other members' accounts; ask by email if you also want your name removed.</p>
 <p>Tabsy is not directed to children under 13. Contact: <strong><a href="mailto:nimbolabs.apps@gmail.com">nimbolabs.apps@gmail.com</a></strong>.</p>
 </div>
 </body>
