@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="250" height="72" viewBox="0 0 250 72" role="img" aria-label="Usar en el navegador">
+  <rect x="1" y="1" width="248" height="70" rx="17" fill="#141821" stroke="#323a4c" stroke-width="2"/>
+  <g transform="translate(22 22)" fill="none" stroke="#9fb6ff" stroke-width="2.2">
+    <circle cx="14" cy="14" r="12"/><path d="M2 14h24M14 2c4 4 4 20 0 24M14 2c-4 4-4 20 0 24"/>
+  </g>
+  <text x="66" y="32" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" font-size="20" font-weight="700" fill="#e8eaf0">Usar en el navegador</text>
+  <text x="66" y="53" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" font-size="14" fill="#9aa3b2">Sin instalar nada</text>
+</svg>
