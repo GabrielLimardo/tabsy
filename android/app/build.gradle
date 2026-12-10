@@ -23,7 +23,7 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
-    // Firma de subida a Google Play: se lee de android/keystore.properties (no va a git; ver docs/PUBLICAR.md).
+    // Firma de subida a Google Play: se lee de android/keystore.properties (no va a git; ver docs/releasing.md).
     // Sin ese archivo el release sale sin firmar y Play no lo acepta.
     def keyPropsFile = rootProject.file('keystore.properties')
     def keyProps = new Properties()
