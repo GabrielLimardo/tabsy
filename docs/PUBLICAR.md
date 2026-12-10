@@ -1,6 +1,6 @@
 # Publicar Tabsy en Google Play
 
-Pasos en orden. Lo marcado con 👤 lo tenés que hacer vos (cuenta, pagos, contraseñas); lo demás ya está en el proyecto.
+Pasos en orden. Lo marcado con 👤 lo tienes que hacer tú (cuenta, pagos, contraseñas); lo demás ya está en el proyecto.
 
 ## 0. Lo que ya está hecho
 

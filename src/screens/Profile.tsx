@@ -188,7 +188,7 @@ export function Profile() {
               checked={pushOn}
               onChange={async (e) => {
                 if (!e.target.checked) return void disablePush(repo);
-                if (!(await enablePush(repo))) toast(t('Sin permiso para avisos. Activalo en los ajustes del teléfono.'));
+                if (!(await enablePush(repo))) toast(t('Sin permiso para avisos. Actívalo en los ajustes del teléfono.'));
               }}
             />
           </label>

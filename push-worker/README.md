@@ -12,7 +12,7 @@ Cómo funciona:
 
 El cliente no puede mandar texto propio: el aviso se arma con lo que hay en Firestore.
 
-## Lo que tenés que hacer vos (una sola vez)
+## Lo que tienes que hacer tú (una sola vez)
 
 ### 1. App Android en Firebase
 

@@ -25,7 +25,7 @@ export function JoinSheet({ onClose }: { onClose: () => void }) {
       setError('');
       if (parseInvite(v)) join(v);
     } catch {
-      setError(t('No pude leer lo copiado. Mantené apretado el campo y elegí "Pegar".'));
+      setError(t('No pude leer lo copiado. Mantén pulsado el campo y elige "Pegar".'));
     }
   };
 

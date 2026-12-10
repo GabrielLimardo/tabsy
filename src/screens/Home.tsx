@@ -382,7 +382,7 @@ export function Home() {
   }, [repo, session.uid, session.name]);
 
   /**
-   * Borrar un grupo. Si sos la única cuenta se borra, con unos segundos de gracia para deshacer.
+   * Borrar un grupo. Si eres la única cuenta se borra, con unos segundos de gracia para deshacer.
    * Si lo comparten varios no se puede borrar por tu cuenta: queda archivado hasta que lo acepten
    * todos, y ahí se borra entero.
    */
@@ -502,7 +502,7 @@ export function Home() {
               <b>{t('Instala la app')}</b>
               <div className="muted small">
                 {inst.iosManual
-                  ? t('En Safari: tocá Compartir (□↑) y después "Añadir a pantalla de inicio".')
+                  ? t('En Safari: toca Compartir (□↑) y después "Añadir a pantalla de inicio".')
                   : t('Queda en tu pantalla de inicio y se abre como una app más.')}
               </div>
             </div>

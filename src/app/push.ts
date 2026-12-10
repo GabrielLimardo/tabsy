@@ -9,7 +9,7 @@ import { isNative } from './native';
  * Avisos push ("Gabo agregó Súper · 30 €"), gratis:
  *  - Cada teléfono que los activa guarda su token de Firebase Cloud Messaging en pushTokens/{uid}.
  *  - Después de cada cambio, la app le pide al Worker de Cloudflare (VITE_PUSH_URL, ver push-worker/)
- *    que avise a los demás del grupo. El Worker comprueba quién sos y que estés en el grupo, y manda los avisos.
+ *    que avise a los demás del grupo. El Worker comprueba quién eres y que estés en el grupo, y manda los avisos.
  * Sin VITE_PUSH_URL no se manda nada. Recibir solo funciona en el APK (y necesita google-services.json).
  */
 const PUSH_URL = (import.meta.env.VITE_PUSH_URL as string | undefined)?.replace(/\/$/, '');

@@ -1,7 +1,7 @@
 import { computeBalances, settleUp } from './balances';
 import type { Cents, Expense, Group } from './types';
 
-/** Un pago pendiente entre vos y otra persona dentro de un grupo. */
+/** Un pago pendiente entre tú y otra persona dentro de un grupo. */
 export interface PairDebt {
   groupId: string;
   /** Ids de miembro dentro de ese grupo. */
@@ -9,7 +9,7 @@ export interface PairDebt {
   to: string;
   amount: Cents;
   currency: string;
-  /** true = esa persona te debe a vos. */
+  /** true = esa persona te debe a ti. */
   owedToMe: boolean;
 }
 

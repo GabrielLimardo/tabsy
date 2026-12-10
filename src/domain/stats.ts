@@ -24,7 +24,7 @@ export interface SpendingStats {
   byCategory: { emoji: string; amount: Cents; count: number }[];
   /** Últimos 6 meses hasta el final del rango, incluidos los que no tienen gastos. */
   byMonth: { month: string; amount: Cents }[];
-  /** Quién puso la plata (solo con alcance "grupo"). */
+  /** Quién puso el dinero (solo con alcance "grupo"). */
   byPayer: { id: string; amount: Cents }[];
   /** En qué se va más: títulos agrupados. */
   top: { title: string; category: string; amount: Cents; count: number }[];

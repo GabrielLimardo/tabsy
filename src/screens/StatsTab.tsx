@@ -11,7 +11,7 @@ import { monthReport } from '../domain/report';
 import { formatMonthLong } from '../domain/text';
 import { Empty, MemberAvatar, Money, Segmented } from '../ui/ui';
 
-/** Dónde se va la plata: por categoría, por mes, quién pagó y en qué se gasta más. */
+/** Dónde se va el dinero: por categoría, por mes, quién pagó y en qué se gasta más. */
 export function StatsTab({ group, expenses, me }: { group: Group; expenses: Expense[]; me?: string }) {
   const solo = group.members.length === 1;
   const [period, setPeriod] = useState<Period>('month');

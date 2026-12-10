@@ -8,7 +8,7 @@ import { t } from '../i18n/i18n';
 
 /**
  * Link de invitación (#/join/<grupo>/<código>): suma la cuenta al grupo, gasta un uso del link
- * y lleva a elegir "quién sos". Los links viejos sin código ya no sirven.
+ * y lleva a elegir "quién eres". Los links viejos sin código ya no sirven.
  *
  * En el iPhone los links se abren siempre en Safari, y la app de la pantalla de inicio tiene su propia
  * sesión: si se uniera solo, el link (de un uso) se gastaría en Safari y la app quedaría afuera.
@@ -41,8 +41,8 @@ export function Join({ groupId, code }: { groupId: string; code?: string }) {
               <b>{t('Link copiado ✓')}</b>
               <ol>
                 <li>{t('Abre Tabsy desde el icono de la pantalla de inicio.')}</li>
-                <li>{t('Tocá "Unirme a un grupo con un link o código".')}</li>
-                <li>{t('Tocá "Pegar".')}</li>
+                <li>{t('Toca "Unirme a un grupo con un link o código".')}</li>
+                <li>{t('Toca "Pegar".')}</li>
               </ol>
             </section>
           ) : (
@@ -59,7 +59,7 @@ export function Join({ groupId, code }: { groupId: string; code?: string }) {
           <button className="btn ghost wide" onClick={() => setAsk(false)}>
             {t('Unirme aquí, en el navegador')}
           </button>
-          <p className="muted small center">{t('Si querés tenerla como app: Compartir (□↑) → "Añadir a pantalla de inicio", y después unite desde ahí.')}</p>
+          <p className="muted small center">{t('Si quieres tenerla como app: Compartir (□↑) → "Añadir a pantalla de inicio", y después únete desde ahí.')}</p>
         </main>
       </>
     );
