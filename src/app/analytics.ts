@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 
 /**
  * Estadísticas de uso anónimas con Google Analytics para Firebase (gratis), para saber qué funciones
- * se usan antes de decidir qué va en Pro.
+ * se usan.
  *
  * - Apagadas por defecto: solo se mandan si la persona dice que sí (bienvenida o Perfil). En Europa
  *   el consentimiento es obligatorio.
@@ -24,14 +24,12 @@ export type UsageEvent =
   | 'trip_finished'
   | 'export_pdf'
   | 'export_excel'
-  | 'qr_shown'
   | 'demo_created'
   | 'backup_exported'
   | 'backup_restored'
   | 'ocr_installed'
   | 'receipt_scanned'
   | 'theme_changed'
-  | 'pro_viewed'
   | 'push_enabled';
 
 type Params = Record<string, string | number | boolean>;

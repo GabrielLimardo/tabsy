@@ -16,7 +16,7 @@ Este repositorio tiene el código. El **sitio público y las descargas del APK**
   (te deben / debes / neto). Deslizar una fila archiva o elimina; mantenerla pulsada la cambia de lugar.
 - Grupos **"Solo yo"** para llevar tus propios gastos, sin saldos ni deudas.
 - Participantes con avatar (emoji, foto o iniciales) y **alias para cobrar** (Bizum, IBAN, CBU…) con botón Copiar.
-- **Invitar con un link o QR**: un mismo link sirve para todo el grupo y cada uno entra y elige de la lista
+- **Invitar con un link**: un mismo link sirve para todo el grupo y cada uno entra y elige de la lista
   quién es. Sin PIN y sin tope de usos — el código de 24 caracteres del link es el secreto.
 
 **Gastos**

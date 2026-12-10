@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { go } from '../app/router';
 import { suggestedGroup } from '../app/lastGroup';
-import { AdSlot } from '../app/monetization';
 import { isUnseen, useSeen } from '../app/seen';
 import { useExpenses, useGroups, useSession, useStore } from '../app/store';
 import { actorFor, deleteVotesMissing, editGroup, everyoneAgreedToDelete, unvoteDelete, voteDelete } from '../data/ops';
@@ -609,7 +608,6 @@ export function Home() {
             )}
           </>
         )}
-        <AdSlot place="home" />
       </main>
       <button className="fab" onClick={() => go('/new')} aria-label={t('Nuevo grupo')}>
         + <span>{t('Nuevo grupo')}</span>

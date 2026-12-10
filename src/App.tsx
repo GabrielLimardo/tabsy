@@ -8,7 +8,6 @@ import { GroupView } from './screens/GroupView';
 import { Home } from './screens/Home';
 import { Join } from './screens/Join';
 import { Profile } from './screens/Profile';
-import { Pro } from './screens/Pro';
 import { QuickAdd } from './screens/Home';
 import { Welcome } from './screens/Welcome';
 import { CelebrationHost, Loading, ToastHost } from './ui/ui';
@@ -40,7 +39,6 @@ function Screen({ route }: { route: ReturnType<typeof useRoute> }) {
   const [a, b, c, d, e] = route.path;
   if (a === 'activity') return <Activity />;
   if (a === 'profile') return <Profile />;
-  if (a === 'pro') return <Pro />;
   if (a === 'add') return <QuickAdd />;
   if (a === 'new') return <NewGroup />;
   if (a === 'join' && b) return <Join groupId={b} code={c} />;

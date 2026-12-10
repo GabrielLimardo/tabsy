@@ -5,7 +5,6 @@ import { periodRange, spendingStats, type Period } from '../domain/stats';
 import { formatMonth, todayIso } from '../domain/text';
 import type { Expense, Group } from '../domain/types';
 import { t } from '../i18n/i18n';
-import { AdSlot } from '../app/monetization';
 import { BudgetBar } from '../ui/BudgetBar';
 import { monthReport } from '../domain/report';
 import { formatMonthLong } from '../domain/text';
@@ -150,7 +149,6 @@ export function StatsTab({ group, expenses, me }: { group: Group; expenses: Expe
           </div>
         ))}
       </div>
-      <AdSlot place="stats" />
     </>
   );
 }

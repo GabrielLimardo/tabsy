@@ -6,10 +6,8 @@ import { readExpensesOnce, useGroups } from '../app/store';
 import { isNative, nativeShareFile } from '../app/native';
 import { isAndroid, useInstall } from '../app/install';
 import { OCR_SIZE_MB, installOcr, removeOcr, useOcr } from '../app/ocr';
-import { usePro } from '../app/monetization';
 import { PUSH_AVAILABLE, disablePush, enablePush, usePushOn } from '../app/push';
 import { ANALYTICS_AVAILABLE, setAnalyticsConsent, useAnalyticsConsent } from '../app/analytics';
-import { go } from '../app/router';
 import { useSession, useStore } from '../app/store';
 import { t } from '../i18n/i18n';
 import { LangSelect } from '../ui/LangSelect';
@@ -20,7 +18,6 @@ export function Profile() {
   const session = useSession();
   const inst = useInstall();
   const ocr = useOcr();
-  const pro = usePro();
   const groups = useGroups();
   const pushOn = usePushOn();
   const statsOn = useAnalyticsConsent();
@@ -114,14 +111,6 @@ export function Profile() {
             <option value="light">{t('Claro')}</option>
           </select>
         </label>
-        <button className="card pro-row" onClick={() => go('/pro')}>
-          <span className="pro-badge">✦ PRO</span>
-          <span className="grow">
-            <b>Tabsy Pro</b>
-            <span className="muted small"> · {pro ? t('Activo ✓') : t('Sin publicidad')}</span>
-          </span>
-          <span className="muted">›</span>
-        </button>
         <section className="card">
           <h3>📷 {t('Lector de tickets')}</h3>
           <p className="muted small">{t('Lee la foto del ticket en tu teléfono y separa los productos. Gratis y sin conexión: la foto no sale del dispositivo. Ocupa unos {mb} MB.', { mb: OCR_SIZE_MB })}</p>

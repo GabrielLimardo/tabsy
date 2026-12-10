@@ -17,7 +17,7 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
   const [busy, setBusy] = useState(false);
   const steps = [
     { icon: '🧾', title: t('Carga un gasto'), text: t('Quién pagó, cuánto y entre quiénes. Puedes sumar partes, cambiar de moneda o escanear el ticket.') },
-    { icon: '🔗', title: t('Invita con link o QR'), text: t('Cada uno lo ve y carga desde su teléfono, sin registrarse. Todo queda firmado con su nombre.') },
+    { icon: '🔗', title: t('Invitar con un link'), text: t('Cada uno lo ve y carga desde su teléfono, sin registrarse. Todo queda firmado con su nombre.') },
     { icon: '⇄', title: t('Mira quién le paga a quién'), text: t('Tabsy calcula el mínimo de pagos para quedar en paz y te ayuda a recordarlo por WhatsApp.') },
   ];
   const finish = async (demo: boolean) => {
