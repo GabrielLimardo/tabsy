@@ -11,7 +11,7 @@ Gratis para Android y web · sin anuncios · sin registrarte · por **Nimbo Labs
 
 <a href="https://github.com/GabrielLimardo/tabsy/releases/latest/download/Tabsy.apk"><img src="img/boton-descargar.svg" height="64" alt="Descargar para Android"></a>&nbsp;&nbsp;<a href="https://tabsy-2b313.web.app/"><img src="img/boton-web.svg" height="64" alt="Usar en el navegador"></a>
 
-<a href="https://github.com/GabrielLimardo/tabsy/releases"><img src="img/insignias/version.svg" alt="versión 1.1.0"></a>
+<a href="https://github.com/GabrielLimardo/tabsy/releases"><img src="img/insignias/version.svg" alt="versión 1.2.1"></a>
 <img src="img/insignias/android.svg" alt="Android 8 o más">
 <img src="img/insignias/anuncios.svg" alt="anuncios: ninguno">
 <img src="img/insignias/registro.svg" alt="registro: no hace falta">
@@ -50,7 +50,7 @@ Ponés tu nombre y empezás. Si querés, después vinculás tu cuenta de Google.
 <td width="33%" valign="top">
 
 **🔗 Invitar con link o QR**<br>
-Cada uno carga desde su celular. Cada link sirve para una persona.
+Un mismo link para todo el grupo: cada uno entra desde su celular y elige quién es.
 
 </td>
 <td width="33%" valign="top">
@@ -204,6 +204,16 @@ Necesita Android 8 o superior. Pesa unos 2 MB. Pronto también en Google Play.<b
 </td>
 </tr>
 </table>
+
+📲 **¿iPhone?** No hay app en la App Store: se instala la versión web desde Safari (iOS 16.4 o superior), con
+notificaciones. Mirá la **[guía paso a paso con dibujos](guia-iphone.html)** o seguí estos pasos:
+
+1. Abrí [tabsy-2b313.web.app](https://tabsy-2b313.web.app/) en **Safari**.
+2. Tocá **Compartir** y elegí **Añadir a pantalla de inicio**.
+3. Dejá activado **Abrir como app web** (si aparece) y tocá **Añadir**.
+4. Abrí Tabsy **desde el icono** y activá las notificaciones cuando te lo pida.
+
+La app instalada tiene una sesión distinta a la de Safari: puede pedirte elegir de nuevo tu nombre en el grupo.
 
 ## ❓ Preguntas frecuentes
 
