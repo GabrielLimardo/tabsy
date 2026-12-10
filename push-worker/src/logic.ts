@@ -58,14 +58,14 @@ export const isFresh = (at: number, now: number, maxAgeMs = 10 * 60_000) => at <
 export type Lang = 'es' | 'en' | 'it' | 'fr' | 'de' | 'pt';
 const LOCALE: Record<Lang, string> = { es: 'es-ES', en: 'en-GB', it: 'it-IT', fr: 'fr-FR', de: 'de-DE', pt: 'pt-PT' };
 
-type Kind = 'expense.created' | 'expense.updated' | 'expense.deleted' | 'expense.restored' | 'member.joined' | 'many';
+type Kind = 'expense.created' | 'expense.updated' | 'expense.deleted' | 'expense.restored' | 'member.joined' | 'group.updated' | 'many';
 const TEXTS: Record<Lang, Record<Kind, string>> = {
-  es: { 'expense.created': '{who} agregó «{title}»{amount}', 'expense.updated': '{who} editó «{title}»', 'expense.deleted': '{who} borró «{title}»{amount}', 'expense.restored': '{who} restauró «{title}»', 'member.joined': '{who} se unió al grupo', many: '{who} hizo {n} cambios' },
-  en: { 'expense.created': '{who} added “{title}”{amount}', 'expense.updated': '{who} edited “{title}”', 'expense.deleted': '{who} deleted “{title}”{amount}', 'expense.restored': '{who} restored “{title}”', 'member.joined': '{who} joined the group', many: '{who} made {n} changes' },
-  it: { 'expense.created': '{who} ha aggiunto «{title}»{amount}', 'expense.updated': '{who} ha modificato «{title}»', 'expense.deleted': '{who} ha eliminato «{title}»{amount}', 'expense.restored': '{who} ha ripristinato «{title}»', 'member.joined': '{who} è entrato nel gruppo', many: '{who} ha fatto {n} modifiche' },
-  fr: { 'expense.created': '{who} a ajouté « {title} »{amount}', 'expense.updated': '{who} a modifié « {title} »', 'expense.deleted': '{who} a supprimé « {title} »{amount}', 'expense.restored': '{who} a restauré « {title} »', 'member.joined': '{who} a rejoint le groupe', many: '{who} a fait {n} modifications' },
-  de: { 'expense.created': '{who} hat „{title}“ hinzugefügt{amount}', 'expense.updated': '{who} hat „{title}“ bearbeitet', 'expense.deleted': '{who} hat „{title}“ gelöscht{amount}', 'expense.restored': '{who} hat „{title}“ wiederhergestellt', 'member.joined': '{who} ist der Gruppe beigetreten', many: '{who} hat {n} Änderungen gemacht' },
-  pt: { 'expense.created': '{who} adicionou «{title}»{amount}', 'expense.updated': '{who} editou «{title}»', 'expense.deleted': '{who} apagou «{title}»{amount}', 'expense.restored': '{who} restaurou «{title}»', 'member.joined': '{who} entrou no grupo', many: '{who} fez {n} alterações' },
+  es: { 'expense.created': '{who} agregó «{title}»{amount}', 'expense.updated': '{who} editó «{title}»', 'expense.deleted': '{who} borró «{title}»{amount}', 'expense.restored': '{who} restauró «{title}»', 'member.joined': '{who} se unió al grupo', 'group.updated': '{who} editó el grupo', many: '{who} hizo {n} cambios' },
+  en: { 'expense.created': '{who} added “{title}”{amount}', 'expense.updated': '{who} edited “{title}”', 'expense.deleted': '{who} deleted “{title}”{amount}', 'expense.restored': '{who} restored “{title}”', 'member.joined': '{who} joined the group', 'group.updated': '{who} edited the group', many: '{who} made {n} changes' },
+  it: { 'expense.created': '{who} ha aggiunto «{title}»{amount}', 'expense.updated': '{who} ha modificato «{title}»', 'expense.deleted': '{who} ha eliminato «{title}»{amount}', 'expense.restored': '{who} ha ripristinato «{title}»', 'member.joined': '{who} è entrato nel gruppo', 'group.updated': '{who} ha modificato il gruppo', many: '{who} ha fatto {n} modifiche' },
+  fr: { 'expense.created': '{who} a ajouté « {title} »{amount}', 'expense.updated': '{who} a modifié « {title} »', 'expense.deleted': '{who} a supprimé « {title} »{amount}', 'expense.restored': '{who} a restauré « {title} »', 'member.joined': '{who} a rejoint le groupe', 'group.updated': '{who} a modifié le groupe', many: '{who} a fait {n} modifications' },
+  de: { 'expense.created': '{who} hat „{title}“ hinzugefügt{amount}', 'expense.updated': '{who} hat „{title}“ bearbeitet', 'expense.deleted': '{who} hat „{title}“ gelöscht{amount}', 'expense.restored': '{who} hat „{title}“ wiederhergestellt', 'member.joined': '{who} ist der Gruppe beigetreten', 'group.updated': '{who} hat die Gruppe bearbeitet', many: '{who} hat {n} Änderungen gemacht' },
+  pt: { 'expense.created': '{who} adicionou «{title}»{amount}', 'expense.updated': '{who} editou «{title}»', 'expense.deleted': '{who} apagou «{title}»{amount}', 'expense.restored': '{who} restaurou «{title}»', 'member.joined': '{who} entrou no grupo', 'group.updated': '{who} editou o grupo', many: '{who} fez {n} alterações' },
 };
 
 export interface EventInfo {
@@ -73,7 +73,21 @@ export interface EventInfo {
   actorName: string;
   title: string;
   amount?: number; // céntimos
+  /** Campos que cambió una edición del grupo (ver FieldChange en la app). */
+  changedFields?: string[];
 }
+
+/**
+ * Qué ediciones del grupo se avisan. Criterio conservador: solo lo que cambia el grupo para todos
+ * (nombre, participantes, presupuesto, gastos fijos). No se avisa por archivar/desarchivar (es global y
+ * ruidoso), ni por emoji, color, avatares, categorías u otros ajustes, ni por votos de borrado (sin cambios).
+ * La app aplica la misma regla en src/app/push.ts: si se cambia una, cambiar la otra.
+ */
+export const NOTIFY_GROUP_FIELDS = ['name', 'members', 'budget', 'recurring'];
+export const groupChangeNotifies = (fields: string[] | undefined) => (fields ?? []).some((f) => NOTIFY_GROUP_FIELDS.includes(f));
+
+/** ¿Este evento se avisa? Los demás tipos sí; group.updated solo si tocó algo relevante. */
+export const shouldNotify = (ev: Pick<EventInfo, 'type' | 'changedFields'>) => ev.type !== 'group.updated' || groupChangeNotifies(ev.changedFields);
 
 export const asLang = (l: unknown): Lang => (typeof l === 'string' && l in TEXTS ? (l as Lang) : 'es');
 
@@ -81,6 +95,7 @@ const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…`
 
 /** Título = grupo; cuerpo = qué pasó, en el idioma de quien recibe. null si ese tipo de evento no se avisa. */
 export function buildNotification(ev: EventInfo, group: { name: string; emoji: string; currency: string }, count: number, lang: Lang): { title: string; body: string } | null {
+  if (!shouldNotify(ev)) return null;
   const kind: Kind | null = count > 1 ? 'many' : ev.type in TEXTS.es && ev.type !== 'many' ? (ev.type as Kind) : null;
   if (!kind) return null;
   const amount =

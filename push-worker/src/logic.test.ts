@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { asLang, buildNotification, decodeFields, isFresh, parseNotifyRequest, recipientsOf } from './logic';
+import { asLang, buildNotification, decodeFields, isFresh, parseNotifyRequest, recipientsOf, shouldNotify } from './logic';
 
 describe('worker de avisos: lógica', () => {
   it('lee documentos de Firestore REST', () => {
@@ -42,7 +42,18 @@ describe('worker de avisos: lógica', () => {
     expect(buildNotification({ ...ev, type: 'expense.updated' }, g, 1, 'es')?.body).toBe('Gabo editó «Supermercado»');
     expect(buildNotification(ev, g, 4, 'de')?.body).toBe('Gabo hat 4 Änderungen gemacht');
     expect(buildNotification({ ...ev, type: 'member.joined', actorName: 'María' }, g, 1, 'pt')?.body).toBe('María entrou no grupo');
-    expect(buildNotification({ ...ev, type: 'group.updated' }, g, 1, 'es')).toBeNull();
+    expect(buildNotification({ ...ev, type: 'group.updated' }, g, 1, 'es')).toBeNull(); // sin cambios relevantes
+    expect(buildNotification({ ...ev, type: 'group.updated', changedFields: ['name'] }, g, 1, 'es')?.body).toBe('Gabo editó el grupo');
+    expect(buildNotification({ ...ev, type: 'group.updated', changedFields: ['name'] }, g, 1, 'en')?.body).toBe('Gabo edited the group');
     expect(asLang('xx')).toBe('es');
+  });
+
+  it('group.updated: avisa por nombre/participantes, no por archivar ni por votos de borrado', () => {
+    expect(shouldNotify({ type: 'expense.created' })).toBe(true);
+    expect(shouldNotify({ type: 'group.updated', changedFields: ['name'] })).toBe(true);
+    expect(shouldNotify({ type: 'group.updated', changedFields: ['archived', 'members'] })).toBe(true);
+    expect(shouldNotify({ type: 'group.updated', changedFields: ['archived'] })).toBe(false);
+    expect(shouldNotify({ type: 'group.updated', changedFields: ['emoji', 'color', 'avatars'] })).toBe(false);
+    expect(shouldNotify({ type: 'group.updated' })).toBe(false);
   });
 });

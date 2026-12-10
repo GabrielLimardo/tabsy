@@ -17,7 +17,10 @@ export const PUSH_AVAILABLE = isNative() && Boolean(PUSH_URL);
 
 const ON_KEY = 'cc:push';
 const TOKEN_KEY = 'cc:pushToken';
-const NOTIFY: ActivityEvent['type'][] = ['expense.created', 'expense.updated', 'expense.deleted', 'expense.restored', 'member.joined'];
+const NOTIFY: ActivityEvent['type'][] = ['expense.created', 'expense.updated', 'expense.deleted', 'expense.restored', 'member.joined', 'group.updated'];
+/** Ediciones del grupo que se avisan (misma regla que push-worker/src/logic.ts). Archivar, emoji, color, avatares y votos de borrado no. */
+const NOTIFY_GROUP_FIELDS = ['name', 'members', 'budget', 'recurring'];
+const notifies = (ev: ActivityEvent) => NOTIFY.includes(ev.type) && (ev.type !== 'group.updated' || (ev.changes ?? []).some((c) => NOTIFY_GROUP_FIELDS.includes(c.field)));
 
 // ── Mandar ──────────────────────────────────────────────────────────────
 
@@ -26,7 +29,7 @@ const pending = new Map<string, { eventId: string; count: number; timer: ReturnT
 const DEBOUNCE_MS = 4000;
 
 export function queuePush(groupId: string, ev: ActivityEvent, idToken: () => Promise<string | null>) {
-  if (!PUSH_URL || !NOTIFY.includes(ev.type)) return;
+  if (!PUSH_URL || !notifies(ev)) return;
   const prev = pending.get(groupId);
   if (prev) clearTimeout(prev.timer);
   const count = (prev?.count ?? 0) + 1;
