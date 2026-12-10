@@ -6,9 +6,10 @@ service cloud.firestore {
     match /pushTokens/{uid} {
       allow read, delete: if request.auth != null && request.auth.uid == uid;
       allow create, update: if request.auth != null && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['tokens', 'lang', 'updatedAt'])
-        && request.resource.data.tokens is list
-        && request.resource.data.tokens.size() <= 10
+        && request.resource.data.keys().hasOnly(['tokens', 'webTokens', 'lang', 'updatedAt'])
+        // tokens = APK de Android; webTokens = navegador o PWA. Cada lista es opcional (una cuenta puede tener solo una).
+        && (!('tokens' in request.resource.data) || (request.resource.data.tokens is list && request.resource.data.tokens.size() <= 10))
+        && (!('webTokens' in request.resource.data) || (request.resource.data.webTokens is list && request.resource.data.webTokens.size() <= 10))
         && request.resource.data.lang is string;
     }
 

@@ -109,3 +109,35 @@ export function buildNotification(ev: EventInfo, group: { name: string; emoji: s
     .replace('{n}', String(count));
   return { title: clip(`${group.emoji} ${group.name}`.trim(), 60), body };
 }
+
+// ── Mensaje FCM (HTTP v1) ────────────────────────────────────────────────
+
+export type TokenKind = 'native' | 'web';
+
+/**
+ * Cuerpo de `messages:send`. En el APK va con `notification` (lo pinta Android). En la web va solo con `data`:
+ * el service worker (public/firebase-messaging-sw.js) arma la notificación, así funciona igual en Chrome, Firefox y Safari (iPhone).
+ */
+export function buildFcmMessage(to: string, n: { title: string; body: string; groupId: string }, kind: TokenKind, webOrigin: string) {
+  if (kind === 'web') {
+    return {
+      message: {
+        token: to,
+        data: { title: n.title, body: n.body, groupId: n.groupId, url: `${webOrigin}/#/g/${n.groupId}?tab=activity` },
+        webpush: { headers: { Urgency: 'high', TTL: '86400' } },
+      },
+    };
+  }
+  return {
+    message: {
+      token: to,
+      notification: { title: n.title, body: n.body },
+      data: { groupId: n.groupId },
+      // Mismo tag por grupo: varios avisos del mismo grupo se reemplazan en vez de amontonarse.
+      android: { priority: 'high', notification: { tag: n.groupId } },
+    },
+  };
+}
+
+/** Lista de tokens de un documento de Firestore (ignora lo que no sea texto). */
+export const asStrings = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);

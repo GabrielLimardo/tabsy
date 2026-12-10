@@ -239,10 +239,11 @@ export class FirebaseRepo implements Repo {
     queuePush(gid, w.event, () => this.idToken());
   }
 
-  async savePushToken(token: string, lang: string, on: boolean) {
+  async savePushToken(token: string, lang: string, on: boolean, kind: 'native' | 'web' = 'native') {
     const uid = this.auth.currentUser?.uid;
     if (!uid) return;
-    await setDoc(doc(this.db, 'pushTokens', uid), { tokens: on ? arrayUnion(token) : arrayRemove(token), lang, updatedAt: Date.now() }, { merge: true });
+    const field = kind === 'web' ? 'webTokens' : 'tokens';
+    await setDoc(doc(this.db, 'pushTokens', uid), { [field]: on ? arrayUnion(token) : arrayRemove(token), lang, updatedAt: Date.now() }, { merge: true });
   }
 
   async idToken() {

@@ -58,8 +58,8 @@ export interface Repo {
   getFile(groupId: string, fileId: string): Promise<StoredFile | null>;
 
   // Avisos push (solo en la nube)
-  /** Suma o saca el token de este teléfono en pushTokens/{uid}. */
-  savePushToken(token: string, lang: string, on: boolean): Promise<void>;
+  /** Suma o saca el token de este dispositivo en pushTokens/{uid}: `native` (APK, por defecto) o `web` (navegador/PWA). */
+  savePushToken(token: string, lang: string, on: boolean, kind?: 'native' | 'web'): Promise<void>;
   /** Token de identidad (JWT) para que el Worker de avisos sepa quién eres. null en modo local. */
   idToken(): Promise<string | null>;
 }

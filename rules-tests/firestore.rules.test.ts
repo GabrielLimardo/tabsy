@@ -3,7 +3,7 @@
  * Correr con: npm run test:rules   (levanta el emulador, corre esto y lo apaga).
  */
 import { assertFails, assertSucceeds, initializeTestEnvironment, type RulesTestEnvironment } from '@firebase/rules-unit-testing';
-import { arrayUnion, deleteDoc, doc, getDoc, runTransaction, setDoc, updateDoc, writeBatch, type Firestore } from 'firebase/firestore';
+import { arrayRemove, arrayUnion, deleteDoc, doc, getDoc, runTransaction, setDoc, updateDoc, writeBatch, type Firestore } from 'firebase/firestore';
 import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
 
@@ -213,6 +213,16 @@ describe('tokens de avisos', () => {
     const mine = doc(db(BOB), 'pushTokens', BOB);
     await assertFails(setDoc(mine, { tokens: ['t'], lang: 'es', updatedAt: 1, name: 'Bob' }));
     await assertFails(setDoc(mine, { tokens: Array.from({ length: 11 }, (_, i) => `t${i}`), lang: 'es', updatedAt: 1 }));
+  });
+
+  it('acepta tokens web (solos o junto a los del APK) con el mismo tope', async () => {
+    const mine = doc(db(BOB), 'pushTokens', BOB);
+    await assertSucceeds(setDoc(mine, { webTokens: arrayUnion('w1'), lang: 'es', updatedAt: 1 }, { merge: true }));
+    await assertSucceeds(setDoc(mine, { tokens: arrayUnion('t1'), lang: 'es', updatedAt: 2 }, { merge: true }));
+    await assertSucceeds(setDoc(mine, { webTokens: arrayRemove('w1'), lang: 'es', updatedAt: 3 }, { merge: true }));
+    await assertFails(setDoc(mine, { webTokens: Array.from({ length: 11 }, (_, i) => `w${i}`), lang: 'es', updatedAt: 1 }));
+    await assertFails(setDoc(mine, { webTokens: 'no-es-lista', lang: 'es', updatedAt: 1 }));
+    await assertFails(setDoc(doc(db(EVE), 'pushTokens', BOB), { webTokens: ['robado'], lang: 'es', updatedAt: 1 }));
   });
 });
 

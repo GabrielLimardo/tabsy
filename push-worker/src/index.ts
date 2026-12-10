@@ -1,5 +1,5 @@
 import { getDocument, sendPush, serviceToken, setTokens, verifyIdToken, type Env } from './google';
-import { asLang, buildNotification, isFresh, parseNotifyRequest, recipientsOf, shouldNotify } from './logic';
+import { asLang, asStrings, buildNotification, isFresh, parseNotifyRequest, recipientsOf, shouldNotify, type TokenKind } from './logic';
 
 /**
  * Worker de avisos push de Tabsy (Cloudflare Workers, plan gratis: 100 000 pedidos por día).
@@ -51,8 +51,11 @@ export default {
     let sent = 0;
     for (const to of recipientsOf(memberUids, uid)) {
       const doc = await getDocument(env, sa, `pushTokens/${to}`);
-      const tokens = (doc?.tokens as string[] | undefined) ?? [];
-      if (!tokens.length) continue;
+      const lists: { field: 'tokens' | 'webTokens'; kind: TokenKind; tokens: string[] }[] = [
+        { field: 'tokens', kind: 'native', tokens: asStrings(doc?.tokens) },
+        { field: 'webTokens', kind: 'web', tokens: asStrings(doc?.webTokens) },
+      ];
+      if (!lists.some((l) => l.tokens.length)) continue;
       const n = buildNotification(
         { type: String(ev.type), actorName: actor.name ?? '', title: String(ev.title ?? ''), amount: typeof ev.amount === 'number' ? ev.amount : undefined, changedFields },
         { name: String(group.name ?? ''), emoji: String(group.emoji ?? ''), currency: String(group.currency ?? 'EUR') },
@@ -60,14 +63,16 @@ export default {
         asLang(doc?.lang),
       );
       if (!n) continue; // este evento no se avisa a nadie: no cortar el resto
-      const alive: string[] = [];
-      for (const t of tokens) {
-        if (await sendPush(env, sa, t, { ...n, groupId: body.groupId })) {
-          alive.push(t);
-          sent++;
+      for (const l of lists) {
+        const alive: string[] = [];
+        for (const t of l.tokens) {
+          if (await sendPush(env, sa, t, { ...n, groupId: body.groupId }, l.kind)) {
+            alive.push(t);
+            sent++;
+          }
         }
+        if (alive.length !== l.tokens.length) await setTokens(env, sa, to, l.field, alive);
       }
-      if (alive.length !== tokens.length) await setTokens(env, sa, to, alive);
     }
     return json(200, { sent }, h);
   },

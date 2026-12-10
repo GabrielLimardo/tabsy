@@ -6,7 +6,7 @@ import { readExpensesOnce, useGroups } from '../app/store';
 import { isNative, nativeShareFile } from '../app/native';
 import { isAndroid, useInstall } from '../app/install';
 import { OCR_SIZE_MB, installOcr, removeOcr, useOcr } from '../app/ocr';
-import { PUSH_AVAILABLE, disablePush, enablePush, usePushOn } from '../app/push';
+import { PUSH_AVAILABLE, PUSH_NEEDS_INSTALL, disablePush, enablePush, usePushOn } from '../app/push';
 import { ANALYTICS_AVAILABLE, setAnalyticsConsent, useAnalyticsConsent } from '../app/analytics';
 import { useSession, useStore } from '../app/store';
 import { t } from '../i18n/i18n';
@@ -176,10 +176,16 @@ export function Profile() {
               checked={pushOn}
               onChange={async (e) => {
                 if (!e.target.checked) return void disablePush(repo);
-                if (!(await enablePush(repo))) toast(t('Sin permiso para avisos. Actívalo en los ajustes del teléfono.'));
+                if (!(await enablePush(repo))) toast(t('Sin permiso para avisos. Actívalo en los ajustes del teléfono o del navegador.'));
               }}
             />
           </label>
+        )}
+        {PUSH_NEEDS_INSTALL && (
+          <section className="card">
+            <h3>🔔 {t('Avisos')}</h3>
+            <p className="muted small">{t('En iPhone, los avisos solo funcionan con Tabsy añadida a inicio: Safari → Compartir → “Añadir a inicio”, y ábrela desde ahí.')}</p>
+          </section>
         )}
         {ANALYTICS_AVAILABLE && (
           <label className="card check toggle-row">

@@ -10,7 +10,7 @@ export default defineConfig(({ mode }) => ({
     VitePWA({
       registerType: 'autoUpdate',
       // Lo pesado que se usa poco (PDF, lector de tickets) se baja recién cuando hace falta, no al instalar.
-      workbox: { globIgnores: ['**/jspdf*', '**/html2canvas*', '**/purify*', '**/index.es-*', '**/worker.min-*'] },
+      workbox: { globIgnores: ['**/jspdf*', '**/html2canvas*', '**/purify*', '**/index.es-*', '**/worker.min-*', '**/firebase-messaging-sw.js'] },
       includeAssets: ['icon.svg', 'apple-touch-icon.png'],
       manifest: {
         name: 'Tabsy',

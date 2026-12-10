@@ -67,6 +67,22 @@ npx firebase deploy --only firestore:rules
 
 Este paso suma la colección `pushTokens`.
 
+## Avisos en la web (escritorio, Android y PWA en iPhone)
+
+1. En Firebase console → Configuración del proyecto → Cloud Messaging → "Configuración web" → Certificados push web → **Generar par de claves**. Copia la clave pública (VAPID).
+2. En Configuración del proyecto → General copia el "ID del remitente" (número del proyecto).
+3. En `.env.local`:
+
+```
+VITE_FIREBASE_MESSAGING_SENDER_ID=<ID del remitente>
+VITE_FIREBASE_VAPID_KEY=<clave pública VAPID>
+```
+
+4. `npm run build` y despliega Hosting; despliega también el Worker (ahora manda a `webTokens`) y las reglas.
+
+El navegador guarda su token en `pushTokens/{uid}.webTokens` (el APK sigue usando `tokens`). El service worker `public/firebase-messaging-sw.js`
+arma la notificación y abre el grupo al tocarla. En iPhone (iOS 16.4+) hay que añadir Tabsy a inicio desde Safari y abrirla desde ahí.
+
 ## Desarrollo
 
 - Tests: `npm test` desde la raíz. Corre `push-worker/src/*.test.ts` junto con el resto.

@@ -1,4 +1,4 @@
-import { decodeFields, type FsValue } from './logic';
+import { buildFcmMessage, decodeFields, type FsValue, type TokenKind } from './logic';
 
 /** Llamadas a Google desde el Worker, solo con fetch y WebCrypto (sin SDK: el Worker queda chico y gratis). */
 
@@ -111,31 +111,23 @@ export async function getDocument(env: Env, token: string, path: string): Promis
   return decodeFields(d.fields ?? {});
 }
 
-/** Deja solo estos tokens en pushTokens/{uid} (saca los que Google dio por muertos). */
-export async function setTokens(env: Env, token: string, uid: string, tokens: string[]) {
-  await fetch(`${docUrl(env, `pushTokens/${uid}`)}?updateMask.fieldPaths=tokens`, {
+/** Deja solo estos tokens en pushTokens/{uid} (saca los que Google dio por muertos). `tokens` = APK, `webTokens` = navegador/PWA. */
+export async function setTokens(env: Env, token: string, uid: string, field: 'tokens' | 'webTokens', tokens: string[]) {
+  await fetch(`${docUrl(env, `pushTokens/${uid}`)}?updateMask.fieldPaths=${field}`, {
     method: 'PATCH',
     headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
-    body: JSON.stringify({ fields: { tokens: { arrayValue: { values: tokens.map((t) => ({ stringValue: t })) } } } }),
+    body: JSON.stringify({ fields: { [field]: { arrayValue: { values: tokens.map((t) => ({ stringValue: t })) } } } }),
   });
 }
 
 // ── Cloud Messaging (FCM HTTP v1) ───────────────────────────────────────
 
-/** Manda un aviso. Devuelve false si el token ya no sirve (app desinstalada, etc.). */
-export async function sendPush(env: Env, token: string, to: string, n: { title: string; body: string; groupId: string }): Promise<boolean> {
+/** Manda un aviso. Devuelve false si el token ya no sirve (app desinstalada, permiso retirado, etc.). */
+export async function sendPush(env: Env, token: string, to: string, n: { title: string; body: string; groupId: string }, kind: TokenKind): Promise<boolean> {
   const res = await fetch(`https://fcm.googleapis.com/v1/projects/${env.PROJECT_ID}/messages:send`, {
     method: 'POST',
     headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
-    body: JSON.stringify({
-      message: {
-        token: to,
-        notification: { title: n.title, body: n.body },
-        data: { groupId: n.groupId },
-        // Mismo tag por grupo: varios avisos del mismo grupo se reemplazan en vez de amontonarse.
-        android: { priority: 'high', notification: { tag: n.groupId } },
-      },
-    }),
+    body: JSON.stringify(buildFcmMessage(to, n, kind, `https://${env.PROJECT_ID}.web.app`)),
   });
   if (res.ok) return true;
   const text = await res.text();

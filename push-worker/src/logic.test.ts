@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { asLang, buildNotification, decodeFields, isFresh, parseNotifyRequest, recipientsOf, shouldNotify } from './logic';
+import { asLang, asStrings, buildFcmMessage, buildNotification, decodeFields, isFresh, parseNotifyRequest, recipientsOf, shouldNotify } from './logic';
 
 describe('worker de avisos: lógica', () => {
   it('lee documentos de Firestore REST', () => {
@@ -55,5 +55,28 @@ describe('worker de avisos: lógica', () => {
     expect(shouldNotify({ type: 'group.updated', changedFields: ['archived'] })).toBe(false);
     expect(shouldNotify({ type: 'group.updated', changedFields: ['emoji', 'color', 'avatars'] })).toBe(false);
     expect(shouldNotify({ type: 'group.updated' })).toBe(false);
+  });
+});
+
+describe('worker de avisos: mensaje FCM', () => {
+  const n = { title: 'Casa', body: 'Gabo agregó Súper', groupId: 'g1' };
+
+  it('en el APK va con notification y tag por grupo', () => {
+    const { message } = buildFcmMessage('tok', n, 'native', 'https://x.web.app') as { message: Record<string, unknown> };
+    expect(message.notification).toEqual({ title: 'Casa', body: 'Gabo agregó Súper' });
+    expect(message.android).toEqual({ priority: 'high', notification: { tag: 'g1' } });
+    expect(message.webpush).toBeUndefined();
+  });
+
+  it('en la web va solo con data (todo texto) y el link al grupo', () => {
+    const { message } = buildFcmMessage('tok', n, 'web', 'https://x.web.app') as { message: Record<string, unknown> };
+    expect(message.notification).toBeUndefined();
+    expect(message.data).toEqual({ title: 'Casa', body: 'Gabo agregó Súper', groupId: 'g1', url: 'https://x.web.app/#/g/g1?tab=activity' });
+    expect(Object.values(message.data as object).every((v) => typeof v === 'string')).toBe(true);
+  });
+
+  it('asStrings ignora lo que no es texto', () => {
+    expect(asStrings(['a', 1, null, 'b'])).toEqual(['a', 'b']);
+    expect(asStrings(undefined)).toEqual([]);
   });
 });

@@ -10,10 +10,24 @@ import { isNative } from './native';
  *  - Cada teléfono que los activa guarda su token de Firebase Cloud Messaging en pushTokens/{uid}.
  *  - Después de cada cambio, la app le pide al Worker de Cloudflare (VITE_PUSH_URL, ver push-worker/)
  *    que avise a los demás del grupo. El Worker comprueba quién eres y que estés en el grupo, y manda los avisos.
- * Sin VITE_PUSH_URL no se manda nada. Recibir solo funciona en el APK (y necesita google-services.json).
+ * Sin VITE_PUSH_URL no se manda nada. Recibir funciona:
+ *  - En el APK (necesita google-services.json), con el token nativo en pushTokens/{uid}.tokens.
+ *  - En la web (escritorio, Android o PWA instalada en iPhone con iOS 16.4+), con el token web en pushTokens/{uid}.webTokens.
+ *    Necesita VITE_FIREBASE_VAPID_KEY y VITE_FIREBASE_MESSAGING_SENDER_ID, y el service worker public/firebase-messaging-sw.js.
  */
 const PUSH_URL = (import.meta.env.VITE_PUSH_URL as string | undefined)?.replace(/\/$/, '');
-export const PUSH_AVAILABLE = isNative() && Boolean(PUSH_URL);
+const VAPID_KEY = import.meta.env.VITE_FIREBASE_VAPID_KEY as string | undefined;
+const WEB_SW = '/firebase-messaging-sw.js';
+const WEB_SW_SCOPE = '/firebase-cloud-messaging-push-scope';
+
+/** El navegador sabe de avisos push (en iPhone solo si la web está añadida a inicio). */
+const webCapable = () => typeof window !== 'undefined' && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+const webConfigured = Boolean(PUSH_URL && VAPID_KEY && import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID);
+
+export const PUSH_AVAILABLE = Boolean(PUSH_URL) && (isNative() || (webConfigured && webCapable()));
+/** iPhone/iPad en Safari sin instalar: iOS solo da avisos a la web añadida a inicio. */
+export const PUSH_NEEDS_INSTALL =
+  !isNative() && webConfigured && !webCapable() && typeof navigator !== 'undefined' && /iPhone|iPad|iPod/.test(navigator.userAgent) && !('standalone' in navigator && navigator.standalone === true);
 
 const ON_KEY = 'tabsy:push';
 const TOKEN_KEY = 'tabsy:pushToken';
@@ -86,17 +100,56 @@ async function wire(repo: Repo) {
   });
 }
 
+// ── Recibir (web) ───────────────────────────────────────────────────────
+
+/** Token de FCM de este navegador (null si no hay permiso). Registra el service worker de avisos si hace falta. */
+async function webToken(): Promise<string | null> {
+  const { getApp } = await import('firebase/app');
+  const { getMessaging, getToken, isSupported } = await import('firebase/messaging');
+  if (!(await isSupported())) return null;
+  const reg = await navigator.serviceWorker.register(WEB_SW, { scope: WEB_SW_SCOPE });
+  await navigator.serviceWorker.ready;
+  return (await getToken(getMessaging(getApp()), { vapidKey: VAPID_KEY, serviceWorkerRegistration: reg })) || null;
+}
+
+async function registerWeb(repo: Repo): Promise<boolean> {
+  const token = await webToken();
+  if (!token) return false;
+  const old = localStorage.getItem(TOKEN_KEY);
+  localStorage.setItem(TOKEN_KEY, token);
+  if (old && old !== token) await repo.savePushToken(old, lang(), false, 'web').catch(() => {});
+  await repo.savePushToken(token, lang(), true, 'web');
+  return true;
+}
+
 /** Al abrir la app: si los avisos están activados, renueva el token (Google lo cambia a veces). */
 export async function initPush(repo: Repo) {
   if (!PUSH_AVAILABLE || !pushOn()) return;
+  if (!isNative()) {
+    if (Notification.permission === 'granted') await registerWeb(repo);
+    return;
+  }
   await wire(repo);
   const { PushNotifications } = await import('@capacitor/push-notifications');
   await PushNotifications.register();
 }
 
-/** Activa los avisos: pide permiso (Android 13+) y registra el teléfono. Devuelve false si no hay permiso. */
+/** Activa los avisos: pide permiso y registra el dispositivo. Devuelve false si no hay permiso. */
 export async function enablePush(repo: Repo): Promise<boolean> {
   if (!PUSH_AVAILABLE) return false;
+  if (!isNative()) {
+    if ((await Notification.requestPermission()) !== 'granted') return false;
+    try {
+      if (!(await registerWeb(repo))) return false;
+    } catch (e) {
+      console.warn('push web', e);
+      return false;
+    }
+    localStorage.setItem(ON_KEY, '1');
+    listeners.forEach((f) => f());
+    track('push_enabled');
+    return true;
+  }
   const { PushNotifications } = await import('@capacitor/push-notifications');
   let perm = await PushNotifications.checkPermissions();
   if (perm.receive === 'prompt' || perm.receive === 'prompt-with-rationale') perm = await PushNotifications.requestPermissions();
@@ -113,9 +166,15 @@ export async function disablePush(repo: Repo) {
   const token = localStorage.getItem(TOKEN_KEY);
   localStorage.removeItem(ON_KEY);
   listeners.forEach((f) => f());
-  if (token) await repo.savePushToken(token, lang(), false).catch(() => {});
-  if (PUSH_AVAILABLE) {
+  const native = isNative();
+  if (token) await repo.savePushToken(token, lang(), false, native ? 'native' : 'web').catch(() => {});
+  if (!PUSH_AVAILABLE) return;
+  if (native) {
     const { PushNotifications } = await import('@capacitor/push-notifications');
     await PushNotifications.unregister().catch(() => {});
+  } else {
+    const { getApp } = await import('firebase/app');
+    const { getMessaging, deleteToken } = await import('firebase/messaging');
+    await deleteToken(getMessaging(getApp())).catch(() => {});
   }
 }
