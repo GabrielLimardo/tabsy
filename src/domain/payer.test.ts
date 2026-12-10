@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createGroup, linkEvent } from '../data/ops';
-import { defaultPayer, suggestSeat } from './people';
+import { defaultPayer, needsSeat, suggestSeat } from './people';
 
 const gabo = { uid: 'uid-gabo', name: 'Gabo' };
 const alicia = { uid: 'uid-alicia', name: 'Alicia' };
@@ -42,6 +42,19 @@ describe('pagador por defecto', () => {
     expect(suggestSeat(dup, alicia.uid, 'Alicia')).toBeUndefined();
     const linked = { ...group, ...linkEvent(group, alicia, a.id).groupPatch };
     expect(suggestSeat(linked, alicia.uid, 'Alicia')).toBeUndefined();
+  });
+
+  it('exige elegir nombre solo en grupos de varios sin vínculo válido', () => {
+    expect(needsSeat(group, alicia.uid)).toBe(true);
+    expect(needsSeat(group, gabo.uid)).toBe(false);
+    expect(needsSeat({ ...group, links: { [alicia.uid]: 'borrado' } }, alicia.uid)).toBe(true);
+    expect(needsSeat({ ...group, members: [g], links: {} }, alicia.uid)).toBe(false);
+  });
+
+  it('tras elegir su nombre, el pagador por defecto es ella', () => {
+    const linked = { ...group, ...linkEvent(group, alicia, a.id).groupPatch };
+    expect(needsSeat(linked, alicia.uid)).toBe(false);
+    expect(defaultPayer(linked, alicia.uid, 'otro nombre')).toBe(a.id);
   });
 });
 

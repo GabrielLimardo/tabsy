@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { track } from '../app/analytics';
-import { suggestSeat } from '../domain/people';
-import { actorFor, createExpense, deleteVotesMissing, editGroup, leaveGroup, linkEvent, materializeRecurring, setExpenseDeleted, unvoteDelete, voteDelete } from '../data/ops';
+import { actorFor, createExpense, deleteVotesMissing, editGroup, leaveGroup, materializeRecurring, setExpenseDeleted, unvoteDelete, voteDelete } from '../data/ops';
 import { go, groupUrl, type Route } from '../app/router';
 import { exportCsv, exportPdf } from '../app/exportTrip';
 import { markSeen } from '../app/seen';
@@ -14,6 +13,7 @@ import { allSettled } from '../domain/summary';
 import type { Expense, Group } from '../domain/types';
 import { t } from '../i18n/i18n';
 import { ActivityList } from '../ui/ActivityList';
+import { WhoAmI } from '../ui/WhoAmI';
 import { InviteSheet } from '../ui/InviteSheet';
 import { BudgetBar } from '../ui/BudgetBar';
 import { StatsTab } from './StatsTab';
@@ -156,32 +156,6 @@ function DeleteVote({ group }: { group: Group }) {
           {t('Confirmar que se borre')}
         </button>
       )}
-    </section>
-  );
-}
-
-function WhoAmI({ group }: { group: Group }) {
-  const { repo } = useStore();
-  const session = useSession();
-  const taken = new Set(Object.entries(group.links).filter(([uid]) => uid !== session.uid).map(([, m]) => m));
-  const suggested = suggestSeat(group, session.uid, session.name);
-  const pick = async (memberId: string) => {
-    const { groupPatch, event } = linkEvent(group, { uid: session.uid, name: session.name }, memberId);
-    await repo.patchGroup(group.id, groupPatch, event);
-  };
-  return (
-    <section className="card whoami">
-      <h3>{t('¿Quién eres en este grupo?')}</h3>
-      <p className="muted small">{t('Así tus cambios quedan firmados con tu nombre y ves tu saldo.')}</p>
-      <div className="chips">
-        {group.members.map((m) => (
-          <button key={m.id} className="chip" style={m.id === suggested ? { borderColor: 'var(--accent)' } : undefined} onClick={() => pick(m.id)}>
-            {m.name}
-            {m.id === suggested && <span className="muted small"> · {t('¿eres tú?')}</span>}
-            {taken.has(m.id) && <span className="muted small"> · {t('ya en uso')}</span>}
-          </button>
-        ))}
-      </div>
     </section>
   );
 }

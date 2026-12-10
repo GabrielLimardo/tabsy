@@ -66,6 +66,13 @@ export function suggestSeat(group: Group, uid: string, profileName: string | und
   return hits.length === 1 ? hits[0].id : undefined;
 }
 
+/** La cuenta es de un grupo de varios pero no tiene un nombre válido: antes de cargar un gasto hay que elegir quién es. */
+export function needsSeat(group: Group, uid: string): boolean {
+  if (group.members.length < 2) return false;
+  const seat = group.links[uid];
+  return !(seat && group.members.some((m) => m.id === seat));
+}
+
 /**
  * Quién aparece preseleccionado como pagador al cargar un gasto: el nombre que ocupa esta cuenta.
  * Si la cuenta todavía no eligió quién es no se vincula nada: se usa la sugerencia por nombre de

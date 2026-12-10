@@ -10,12 +10,13 @@ import { shareOf, validateExpense } from '../domain/balances';
 import { CATEGORIES, OTHER, categoryName, firstGrapheme, guessCategory, lastGrapheme } from '../domain/categories';
 import { CURRENCIES, convert, fetchRate, parseRate } from '../domain/currency';
 import { fillRemainder, formatMoney, parseAmount, parseSum } from '../domain/money';
-import { defaultPayer } from '../domain/people';
+import { defaultPayer, needsSeat } from '../domain/people';
 import { itemsTotal, splitByItems } from '../domain/receipt';
 import { formatShortDay, suggestTitles, todayIso } from '../domain/text';
 import { DEFAULT_REQUIRED, type Actor, type Attachment, type Expense, type ExpenseKind, type Group, type ReceiptItem, type RecurringExpense, type SplitMode } from '../domain/types';
 import { locale, t } from '../i18n/i18n';
 import { ItemsSheet } from '../ui/ItemsSheet';
+import { WhoAmI } from '../ui/WhoAmI';
 import { Loading, Segmented, TopBar, toast } from '../ui/ui';
 
 const centsToText = (c: number) => (c / 100).toFixed(2).replace('.', ',');
@@ -25,7 +26,18 @@ const parsePercent = (s: string) => Math.round((Number(s.replace(',', '.')) || 0
 export function ExpenseForm({ groupId, expenseId, duplicateOf }: { groupId: string; expenseId?: string; duplicateOf?: string }) {
   const group = useGroup(groupId);
   const expenses = useExpenses(groupId);
+  const session = useSession();
   if (!group || !expenses) return <Loading />;
+  // Gasto nuevo sin saber quién sos: primero se elige el nombre (queda vinculado) y el pagador sale "yo".
+  if (!expenseId && needsSeat(group, session.uid))
+    return (
+      <>
+        <TopBar onBack />
+        <main className="page">
+          <WhoAmI group={group} />
+        </main>
+      </>
+    );
   const editing = expenseId ? expenses.find((e) => e.id === expenseId) : undefined;
   const template = editing ?? (duplicateOf ? expenses.find((e) => e.id === duplicateOf) : undefined);
   if (expenseId && !editing) return <Loading />;
