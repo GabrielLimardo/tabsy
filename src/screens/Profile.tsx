@@ -12,6 +12,8 @@ import { ANALYTICS_AVAILABLE, setAnalyticsConsent, useAnalyticsConsent } from '.
 import { useSession, useStore } from '../app/store';
 import { t } from '../i18n/i18n';
 import { LangSelect } from '../ui/LangSelect';
+import { ImportSheet } from '../ui/ImportSheet';
+import { parseSplitwise, type ImportResult } from '../domain/importCsv';
 import { APP_VERSION, CHANGELOG_URL, DONATE_URL, LICENSE_URL, PRIVACY_URL, SOURCE_URL } from '../app/links';
 import { BottomNav, TopBar, toast } from '../ui/ui';
 
@@ -27,6 +29,16 @@ export function Profile() {
   const [theme, setThemeState] = useState<Theme>(getTheme);
   const [backupBusy, setBackupBusy] = useState('');
   const importInput = useRef<HTMLInputElement>(null);
+  const csvInput = useRef<HTMLInputElement>(null);
+  const [imported, setImported] = useState<{ result: ImportResult; fileName: string } | null>(null);
+  const readSplitwise = async (file: File | undefined) => {
+    if (!file) return;
+    try {
+      setImported({ result: parseSplitwise(await file.text()), fileName: file.name });
+    } catch (e) {
+      toast(t((e as Error).message));
+    }
+  };
 
   /** Copia de seguridad: todos los grupos y gastos en un JSON (para guardar o pasar a otro teléfono/cuenta). */
   const exportBackup = async () => {
@@ -222,6 +234,15 @@ export function Profile() {
           </div>
           <input ref={importInput} type="file" accept="application/json,.json" hidden onChange={(e) => (void importBackup(e.target.files?.[0]), (e.target.value = ''))} />
         </section>
+        <section className="card">
+          <h3>📥 {t('Importar desde Splitwise')}</h3>
+          <p className="muted small">{t('En Splitwise: grupo → Configuración → Exportar como hoja de cálculo. Elige ese archivo .csv y se crea un grupo con los mismos saldos.')}</p>
+          <button className="btn wide" onClick={() => csvInput.current?.click()}>
+            {t('Elegir archivo CSV')}
+          </button>
+          <input ref={csvInput} type="file" accept=".csv,text/csv" hidden onChange={(e) => (void readSplitwise(e.target.files?.[0]), (e.target.value = ''))} />
+        </section>
+        {imported && <ImportSheet result={imported.result} fileName={imported.fileName} onClose={() => setImported(null)} />}
         {DONATE_URL && (
           <section className="card">
             <h3>☕ {t('Apoyar a Tabsy')}</h3>

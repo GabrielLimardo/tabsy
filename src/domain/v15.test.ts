@@ -129,3 +129,46 @@ describe('presupuesto por categoría', () => {
     expect(budgetCrossing(es, mk('🎵', 99999, '2026-12-08'), budgets, '2026-12-10')).toBeNull();
   });
 });
+
+import { importedGroupPlan } from '../data/importGroup';
+import { computeBalances as balancesOf } from './balances';
+import { parseCsv, parseSplitwise } from './importCsv';
+
+describe('importar desde Splitwise', () => {
+  const csv = [
+    'Date,Description,Category,Cost,Currency,Gabo,Ana,Luis',
+    '',
+    '2026-11-02,Súper Mercadona,Groceries,90.00,EUR,60.00,-30.00,-30.00',
+    '2026-11-05,"Cena, con vino",Dining out,60.00,EUR,-20.00,40.00,-20.00',
+    '2026-11-06,Taxi aeropuerto,Taxi,30.00,EUR,10.00,10.00,-20.00',
+    '2026-11-07,Ana paid Gabo,Payment,25.00,EUR,-25.00,25.00,0.00',
+    '2026-11-08,Museo,Entertainment,10.00,USD,5.00,-5.00,0.00',
+    '',
+    '2026-12-10,Total balance, , ,EUR,30.00,40.00,-70.00',
+  ].join('\n');
+
+  it('lee comillas, comas y punto y coma', () => {
+    expect(parseCsv('a;"b;c";"d ""e"""\r\n1;2;3')).toEqual([['a', 'b;c', 'd "e"'], ['1', '2', '3']]);
+  });
+
+  it('reconstruye gastos, pagos y deja los mismos saldos', () => {
+    const r = parseSplitwise(csv);
+    expect(r.people).toEqual(['Gabo', 'Ana', 'Luis']);
+    expect(r.currency).toBe('EUR');
+    expect(r.skipped).toBe(1); // la fila en USD
+    expect(r.expenses.map((e) => e.kind)).toEqual(['expense', 'expense', 'expense', 'transfer']);
+    expect(r.expenses[0]).toMatchObject({ title: 'Súper Mercadona', category: '🛒', amount: 9000, payers: { Gabo: 9000 }, split: { Gabo: 3000, Ana: 3000, Luis: 3000 } });
+    expect(r.expenses[3]).toMatchObject({ title: 'Ana paid Gabo', amount: 2500, payers: { Ana: 2500 }, split: { Gabo: 2500 } });
+
+    const plan = importedGroupPlan(r, { name: 'Viaje', emoji: '📥', me: 'Ana' }, { uid: 'uid-ana', name: 'Ana' });
+    expect(plan.group.links['uid-ana']).toBe(plan.group.members[1].id);
+    const ids = plan.group.members.map((m) => m.id);
+    const bal = balancesOf(plan.writes.map((w) => w.expense!), ids);
+    // La suma de cada columna sin la fila en USD: Gabo +25, Ana +45, Luis −70.
+    expect(ids.map((id) => bal[id])).toEqual([2500, 4500, -7000]);
+  });
+
+  it('avisa si el archivo no es de Splitwise', () => {
+    expect(() => parseSplitwise('Fecha;Título\n2026-01-01;x')).toThrow(/Splitwise/);
+  });
+});

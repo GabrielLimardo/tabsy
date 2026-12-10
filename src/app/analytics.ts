@@ -30,7 +30,8 @@ export type UsageEvent =
   | 'ocr_installed'
   | 'receipt_scanned'
   | 'theme_changed'
-  | 'push_enabled';
+  | 'push_enabled'
+  | 'import_done';
 
 type Params = Record<string, string | number | boolean>;
 

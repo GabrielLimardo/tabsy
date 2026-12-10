@@ -11,7 +11,7 @@ const EXTRA = [
   ...CATEGORIES.map((c) => c.name),
   'Pagos entre ustedes',
   'agregó', 'editó', 'borró', 'restauró', 'comentó', 'comentaste', 'creó el grupo', 'cambió el grupo',
-  'Ese archivo no es una copia de seguridad de Tabsy.', 'Color', 'Gastos fijos', 'Avatares y alias', 'Presupuesto',
+  'Ese archivo no es una copia de seguridad de Tabsy.', 'Ese archivo no parece una exportación de Splitwise.', 'Color', 'Gastos fijos', 'Avatares y alias', 'Presupuesto',
   'agregaste', 'editaste', 'borraste', 'restauraste', 'creaste el grupo', 'cambiaste el grupo',
   'a partes iguales', 'por partes', 'por importes', 'por porcentaje', 'por días',
   'Tipo', 'Título', 'Categoría', 'Importe', 'Fecha', 'Pagó', 'Reparto', 'Le toca a', 'Nota',
