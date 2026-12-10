@@ -59,7 +59,7 @@ No ads. Tabsy doesn't move money: it just keeps the accounts.
 |---|---|
 | Ícono 512 × 512 | [img/icono-512.png](img/icono-512.png) |
 | Gráfico destacado 1024 × 500 | [img/grafico-destacado.png](img/grafico-destacado.png) |
-| Capturas del teléfono (2–8, vertical) | Pendientes: van en `img/capturas/` y se listan en `capturas.json` |
+| Capturas del teléfono (2–8, vertical) | Ver `site/img/telefonos/` |
 
 Capturas sugeridas: inicio con saldos, un grupo con gastos, nuevo gasto con reparto, liquidación "para quedar a mano",
 historial de cambios y estadísticas. Sin datos reales de nadie: usar un grupo de ejemplo.

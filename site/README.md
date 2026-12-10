@@ -261,8 +261,8 @@ app, en Perfil → Borrar mi cuenta.
 Este repositorio tiene el sitio público de la app (GitHub Pages) y las descargas del APK
 ([Releases](https://github.com/GabrielLimardo/tabsy/releases)). El código de la app no está acá.
 
-- Textos e imágenes de la ficha de Google Play: [ficha-play.md](ficha-play.md).
-- Capturas originales: `img/capturas/`. Teléfonos enmarcados, vitrina e imagen para compartir: `img/telefonos/`,
+- Textos e imágenes de la ficha de Google Play: [docs/play-listing.md](../docs/play-listing.md).
+- Teléfonos enmarcados, vitrina e imagen para compartir: `img/telefonos/`,
   `img/vitrina.png`, `img/og.png`.
 - Al publicar una versión nueva: subí `Tabsy.apk` a un Release nuevo (mismo nombre de archivo) y actualizá
   `img/insignias/version.svg`.
