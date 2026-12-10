@@ -1,5 +1,5 @@
 import { getDocument, sendPush, serviceToken, setTokens, verifyIdToken, type Env } from './google';
-import { asLang, buildNotification, isFresh, parseNotifyRequest, recipientsOf } from './logic';
+import { asLang, buildNotification, isFresh, parseNotifyRequest, recipientsOf, shouldNotify } from './logic';
 
 /**
  * Worker de avisos push de Tabsy (Cloudflare Workers, plan gratis: 100 000 pedidos por día).
@@ -44,18 +44,22 @@ export default {
     const actor = ev?.actor as { uid?: string; name?: string } | undefined;
     if (!ev || actor?.uid !== uid || !isFresh(Number(ev.at), Date.now())) return json(403, { error: 'forbidden' }, h);
 
+    const changes = Array.isArray(ev.changes) ? (ev.changes as { field?: unknown }[]) : [];
+    const changedFields = changes.map((c) => c?.field).filter((f): f is string => typeof f === 'string');
+    if (!shouldNotify({ type: String(ev.type), changedFields })) return json(200, { sent: 0 }, h);
+
     let sent = 0;
     for (const to of recipientsOf(memberUids, uid)) {
       const doc = await getDocument(env, sa, `pushTokens/${to}`);
       const tokens = (doc?.tokens as string[] | undefined) ?? [];
       if (!tokens.length) continue;
       const n = buildNotification(
-        { type: String(ev.type), actorName: actor.name ?? '', title: String(ev.title ?? ''), amount: typeof ev.amount === 'number' ? ev.amount : undefined },
+        { type: String(ev.type), actorName: actor.name ?? '', title: String(ev.title ?? ''), amount: typeof ev.amount === 'number' ? ev.amount : undefined, changedFields },
         { name: String(group.name ?? ''), emoji: String(group.emoji ?? ''), currency: String(group.currency ?? 'EUR') },
         body.count,
         asLang(doc?.lang),
       );
-      if (!n) break;
+      if (!n) continue; // este evento no se avisa a nadie: no cortar el resto
       const alive: string[] = [];
       for (const t of tokens) {
         if (await sendPush(env, sa, t, { ...n, groupId: body.groupId })) {

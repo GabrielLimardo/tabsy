@@ -16,7 +16,7 @@ const VERB: Record<ActivityEvent['type'], string> = {
   'member.joined': '',
 };
 
-/** Mismo verbo cuando lo hiciste vos ("Vos agregaste"). */
+/** Mismo verbo cuando lo hiciste tú ("Tú agregaste"). */
 const VERB_YOU: Record<ActivityEvent['type'], string> = {
   'expense.created': 'agregaste',
   'expense.updated': 'editaste',

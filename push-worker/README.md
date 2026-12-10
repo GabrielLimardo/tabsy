@@ -12,24 +12,24 @@ Cómo funciona:
 
 El cliente no puede mandar texto propio: el aviso se arma con lo que hay en Firestore.
 
-## Lo que tenés que hacer vos (una sola vez)
+## Lo que tienes que hacer tú (una sola vez)
 
 ### 1. App Android en Firebase
 
 1. En Firebase console → Configuración del proyecto → Tus apps → Agregar app Android.
-2. En "Nombre del paquete" poné el `appId` de `capacitor.config.ts`.
-3. Descargá `google-services.json` y copialo a `android/app/google-services.json`. No se sube a git.
+2. En "Nombre del paquete" pon el `appId` de `capacitor.config.ts`.
+3. Descarga `google-services.json` y cópialo a `android/app/google-services.json`. No se sube a git.
 
 Sin ese archivo la app compila igual, pero los avisos quedan apagados.
 
 ### 2. Cuenta de servicio para el worker
 
 1. En Google Cloud console (mismo proyecto `tabsy-2b313`) → IAM → Cuentas de servicio → Crear.
-2. Ponele de nombre, por ejemplo, `tabsy-push`.
+2. Ponle de nombre, por ejemplo, `tabsy-push`.
 3. Dale estos roles:
    - **Cloud Datastore User**, para leer grupos y tokens.
    - **Firebase Cloud Messaging API Admin**, o "Firebase Cloud Messaging Admin" según cómo lo muestre la consola.
-4. En la cuenta → Claves → Agregar clave → JSON. Guardalo fuera del repo.
+4. En la cuenta → Claves → Agregar clave → JSON. Guárdalo fuera del repo.
 
 ### 3. Desplegar el worker
 
@@ -42,22 +42,22 @@ npx wrangler secret put SA_PRIVATE_KEY
 ```
 
 - `npx wrangler login` abre el navegador para crear la cuenta de Cloudflare o entrar a la tuya.
-- En `SA_EMAIL` pegá el `client_email` del JSON.
-- En `SA_PRIVATE_KEY` pegá el `private_key` del JSON, tal cual, con los `\n` incluidos.
+- En `SA_EMAIL` pega el `client_email` del JSON.
+- En `SA_PRIVATE_KEY` pega el `private_key` del JSON, tal cual, con los `\n` incluidos.
 
 `deploy` te muestra la URL, por ejemplo `https://tabsy-push.<tu-subdominio>.workers.dev`.
 
 ### 4. Conectar la app
 
-Agregá la URL del worker en `.env.local`:
+Agrega la URL del worker en `.env.local`:
 
 ```
 VITE_PUSH_URL=https://tabsy-push.<tu-subdominio>.workers.dev
 ```
 
-Después volvé a armar la app (`npm run build` y `npm run apk`). En Perfil aparece el interruptor 🔔 Avisos.
+Después vuelve a armar la app (`npm run build` y `npm run apk`). En Perfil aparece el interruptor 🔔 Avisos.
 
-Si la versión web corre en un dominio propio, agregalo en `wrangler.toml`: `ALLOWED_ORIGINS = "https://tu-dominio.com"`.
+Si la versión web corre en un dominio propio, agrégalo en `wrangler.toml`: `ALLOWED_ORIGINS = "https://tu-dominio.com"`.
 
 ### 5. Reglas de Firestore
 

@@ -64,6 +64,6 @@ export interface Repo {
   // Avisos push (solo en la nube)
   /** Suma o saca el token de este teléfono en pushTokens/{uid}. */
   savePushToken(token: string, lang: string, on: boolean): Promise<void>;
-  /** Token de identidad (JWT) para que el Worker de avisos sepa quién sos. null en modo local. */
+  /** Token de identidad (JWT) para que el Worker de avisos sepa quién eres. null en modo local. */
   idToken(): Promise<string | null>;
 }

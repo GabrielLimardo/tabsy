@@ -17,7 +17,7 @@ export interface MonthReport {
   /** Gastado el mes pasado hasta el mismo día (comparación justa a mitad de mes). */
   before: Cents;
   pct: number | null;
-  /** Categorías con más cambio (en plata), de mayor a menor. */
+  /** Categorías con más cambio (en dinero), de mayor a menor. */
   changes: CategoryChange[];
 }
 

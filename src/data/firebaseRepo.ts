@@ -67,7 +67,7 @@ function clean<T extends object>(o: T): T {
 
 /**
  * Patch de un documento que ya existe: un campo con valor `undefined` significa
- * "borrá este campo". clean() lo tiraría a la basura y el campo quedaría como estaba.
+ * "borra este campo". clean() lo tiraría a la basura y el campo quedaría como estaba.
  */
 function patchOps<T extends object>(o: T): Record<string, unknown> {
   const out = clean(o) as Record<string, unknown>;

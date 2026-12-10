@@ -28,7 +28,7 @@ export function ExpenseForm({ groupId, expenseId, duplicateOf }: { groupId: stri
   const expenses = useExpenses(groupId);
   const session = useSession();
   if (!group || !expenses) return <Loading />;
-  // Gasto nuevo sin saber quién sos: primero se elige el nombre (queda vinculado) y el pagador sale "yo".
+  // Gasto nuevo sin saber quién eres: primero se elige el nombre (queda vinculado) y el pagador sale "yo".
   if (!expenseId && needsSeat(group, session.uid))
     return (
       <>
@@ -107,7 +107,7 @@ function Form({ group, expenses, editing, template }: { group: Group; expenses: 
     template && (template.splitMode === 'amounts' || template.splitMode === 'percent') ? Object.fromEntries(Object.keys(template.split).map((k) => [k, true])) : {},
   );
   const [recipient, setRecipient] = useState(template?.kind === 'transfer' ? Object.keys(template.split)[0] : (ids.find((i) => i !== me) ?? ''));
-  // El desplegable "Para" esconde a quien paga, pero el valor guardado no se mueve solo: si ponés
+  // El desplegable "Para" esconde a quien paga, pero el valor guardado no se mueve solo: si pones
   // "De" a quien ya estaba en "Para", quedaban los dos en la misma persona y la transferencia se
   // rechazaba por ir de alguien a sí mismo, aunque en pantalla se vieran dos nombres distintos.
   useEffect(() => {
