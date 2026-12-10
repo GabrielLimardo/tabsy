@@ -1,19 +1,11 @@
 import { initializeApp, type FirebaseOptions } from 'firebase/app';
 import {
-  GoogleAuthProvider,
   deleteUser,
   getAuth,
   indexedDBLocalPersistence,
   initializeAuth,
-  linkWithCredential,
-  linkWithPopup,
   onAuthStateChanged,
-  reauthenticateWithCredential,
-  reauthenticateWithPopup,
   signInAnonymously,
-  signInWithCredential,
-  signInWithPopup,
-  signInWithRedirect,
   signOut,
   updateProfile,
   type Auth,
@@ -43,7 +35,7 @@ import {
   writeBatch,
   type Firestore,
 } from 'firebase/firestore';
-import { NativeSignInCancelled, isNative, nativeGoogleIdToken, nativeGoogleSignOut } from '../app/native';
+import { isNative } from '../app/native';
 import { queuePush } from '../app/push';
 import type { ActivityEvent, Expense, Group, Invite, StoredFile } from '../domain/types';
 import { spendInvite, type Write, everyoneAgreedToDelete} from './ops';
@@ -77,8 +69,6 @@ function patchOps<T extends object>(o: T): Record<string, unknown> {
 
 export class FirebaseRepo implements Repo {
   readonly mode = 'cloud' as const;
-  /** Web: popup/redirect de Google. APK: selector nativo de Google (idToken) + credencial del SDK web. */
-  readonly canUseGoogle = true;
   private db: Firestore;
   private auth: Auth;
 
@@ -114,65 +104,20 @@ export class FirebaseRepo implements Repo {
     };
   }
 
-  async signIn(name?: string) {
-    if (name?.trim()) {
-      // Sin cuenta: Firebase anónimo. Anda igual en la web y dentro del APK (no hay popup).
-      const { user } = await signInAnonymously(this.auth);
-      await updateProfile(user, { displayName: name.trim() });
-      this.emitSession();
-      return;
-    }
-    if (isNative()) {
-      await signInWithCredential(this.auth, await this.nativeGoogleCredential());
-      return;
-    }
-    const provider = new GoogleAuthProvider();
-    try {
-      await signInWithPopup(this.auth, provider);
-    } catch (e) {
-      // En algunos móviles el popup está bloqueado: probamos con redirección.
-      const code = (e as { code?: string }).code ?? '';
-      if (code.includes('popup')) await signInWithRedirect(this.auth, provider);
-      else throw e;
-    }
+  async signIn(name: string) {
+    // Sin cuenta: Firebase anónimo. Anda igual en la web y dentro del APK (no hay popup).
+    const { user } = await signInAnonymously(this.auth);
+    await updateProfile(user, { displayName: name.trim() });
+    this.emitSession();
   }
 
   async signOut() {
     await signOut(this.auth);
-    if (isNative()) await nativeGoogleSignOut();
-  }
-
-  /** APK: selector nativo de Google -> credencial para el SDK web (el plugin no inicia sesión por su cuenta). */
-  private async nativeGoogleCredential() {
-    try {
-      return GoogleAuthProvider.credential(await nativeGoogleIdToken());
-    } catch (e) {
-      if (e instanceof NativeSignInCancelled) throw new Error('Inicio de sesión con Google cancelado');
-      throw e;
-    }
   }
 
   async rename(name: string) {
     if (!this.auth.currentUser) return;
     await updateProfile(this.auth.currentUser, { displayName: name });
-    this.emitSession();
-  }
-
-  async linkGoogle() {
-    const u = this.auth.currentUser;
-    if (!u) return;
-    const name = u.displayName;
-    try {
-      if (isNative()) await linkWithCredential(u, await this.nativeGoogleCredential());
-      else await linkWithPopup(u, new GoogleAuthProvider());
-    } catch (e) {
-      const code = (e as { code?: string }).code ?? '';
-      if (code === 'auth/credential-already-in-use')
-        throw new Error('Esa cuenta de Google ya se usa en Tabsy. Cierra sesión y entra con Google (los grupos de esta cuenta sin login no pasan a esa).');
-      throw e;
-    }
-    // Conservamos el nombre que ya usaba en los grupos (link no lo pisa, pero por las dudas).
-    if (name && this.auth.currentUser) await updateProfile(this.auth.currentUser, { displayName: name });
     this.emitSession();
   }
 
@@ -240,12 +185,8 @@ export class FirebaseRepo implements Repo {
       await deleteUser(u);
     } catch (e) {
       const code = (e as { code?: string }).code ?? '';
-      if (code === 'auth/requires-recent-login' && !u.isAnonymous) {
-        if (isNative()) await reauthenticateWithCredential(u, await this.nativeGoogleCredential());
-        else await reauthenticateWithPopup(u, new GoogleAuthProvider());
-        await deleteUser(u);
-      } else if (code === 'auth/requires-recent-login') {
-        // Cuenta anónima vieja: sus datos ya no están en ningún grupo; cerramos la sesión.
+      if (code === 'auth/requires-recent-login') {
+        // Ya no hay inicio de sesión con el que reautenticar: sus datos ya no están en ningún grupo; cerramos la sesión.
         await signOut(this.auth);
       } else throw e;
     }

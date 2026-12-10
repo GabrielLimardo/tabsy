@@ -5,7 +5,7 @@ Pasos en orden. Lo marcado con 👤 lo tienes que hacer tú (cuenta, pagos, cont
 ## 0. Lo que ya está hecho
 
 - Nombre **Tabsy**, paquete `app.tabsy` (no se puede cambiar después de la primera subida).
-- Entrar **sin cuenta** (Firebase anónimo, anda dentro del APK) y, en la web, con Google o **vincular con Google** desde Perfil.
+- Entrar **sin cuenta** (Firebase anónimo, anda dentro del APK y en la web) y pasar los datos a otro dispositivo con la copia de seguridad de Perfil.
 - **Borrar mi cuenta** en Perfil (lo exige Play a las apps donde se crea una cuenta).
 - Reglas de Firestore endurecidas y probadas con el emulador (`npm run test:rules`, 16 casos).
 - Firma de release desde `android/keystore.properties`, AAB con `npm run aab`, R8 + shrinkResources.
@@ -14,7 +14,7 @@ Pasos en orden. Lo marcado con 👤 lo tienes que hacer tú (cuenta, pagos, cont
 ## 1. Firebase (una vez) 👤
 
 1. <https://console.firebase.google.com> → **Crear proyecto** (sin Google Analytics: la app no lo usa y simplifica la ficha de privacidad).
-2. **Authentication → Sign-in method**: activá **Anónimo** y **Google**.
+2. **Authentication → Sign-in method**: activá **Anónimo**.
    - ⚠️ **No** actives "limpieza automática de cuentas anónimas" (solo aparece con Identity Platform): borraría a los usuarios que no abren la app en 30 días.
 3. **Firestore Database → Crear base de datos** en modo producción, región `eur3` (Europa) o la más cercana a tus usuarios. No se puede cambiar después.
 4. **Configuración del proyecto → Tus apps → Web** → copiá los valores a `.env.local` (partí de `.env.example`) y agregá:
@@ -107,6 +107,6 @@ Una sola tanda de testers puede probar las tres apps a la vez.
 Nada de esto se probó todavía en el teléfono:
 - Entrar sin cuenta en el APK con Firebase configurado, crear grupo, invitar con el link a otro teléfono, entrar con él.
 - Borrar la cuenta (en un grupo compartido y en uno "solo yo").
-- En la web: vincular con Google y entrar con Google en otro dispositivo.
+- Exportar una copia de seguridad en un dispositivo y restaurarla en otro.
 - El AAB release (R8 puede romper algo que el debug no muestra): instalarlo con `bundletool` o subirlo a prueba interna y abrirlo.
 - Ícono, splash, barra de estado, compartir, exportar CSV, idioma, márgenes.

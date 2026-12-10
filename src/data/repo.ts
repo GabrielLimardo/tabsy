@@ -7,7 +7,7 @@ export interface Session {
   uid: string;
   name: string;
   email?: string;
-  /** Cuenta sin login (Firebase anónimo): vive en este dispositivo hasta que se vincule con Google. */
+  /** Cuenta sin login (Firebase anónimo): vive en este dispositivo. Para pasar los datos a otro, la copia de seguridad. */
   anonymous?: boolean;
 }
 
@@ -17,17 +17,13 @@ export interface Session {
  */
 export interface Repo {
   readonly mode: 'local' | 'cloud';
-  /** Se puede entrar o vincular con Google (web: popup; APK: selector nativo de Google). */
-  readonly canUseGoogle: boolean;
 
   // Sesión
   watchSession(cb: (s: Session | null) => void): Unsub;
-  /** Con nombre: entra sin cuenta (local, o anónimo en la nube). Sin nombre: entra con Google. */
-  signIn(name?: string): Promise<void>;
+  /** Entra sin cuenta, con un nombre (local, o anónimo en la nube). */
+  signIn(name: string): Promise<void>;
   signOut(): Promise<void>;
   rename(name: string): Promise<void>;
-  /** Pasa la cuenta sin login a una cuenta de Google (mismo uid: conserva los grupos). */
-  linkGoogle(): Promise<void>;
   /**
    * Borra la cuenta: sale de todos los grupos (los que solo tenía ella se borran enteros) y elimina el usuario.
    * Lo exige Google Play para las apps donde se crea una cuenta.

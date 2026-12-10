@@ -9,10 +9,10 @@ export function Welcome() {
   const [error, setError] = useState('');
   const cloud = repo.mode === 'cloud';
 
-  const start = async (withGoogle = false) => {
+  const start = async () => {
     setError('');
     try {
-      await repo.signIn(withGoogle ? undefined : name);
+      await repo.signIn(name);
     } catch (e) {
       setError((e as Error).message);
     }
@@ -50,11 +50,6 @@ export function Welcome() {
           <p className="hint">{t('Modo local: los datos quedan solo en este navegador. Configura Firebase para sincronizar entre dispositivos.')}</p>
         )}
       </form>
-      {cloud && repo.canUseGoogle && (
-        <button className="btn ghost wide" onClick={() => start(true)}>
-          {t('Entrar con Google')}
-        </button>
-      )}
       {error && <p className="error">{error}</p>}
     </main>
   );

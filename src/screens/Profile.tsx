@@ -26,7 +26,6 @@ export function Profile() {
   const statsOn = useAnalyticsConsent();
   const [theme, setThemeState] = useState<Theme>(getTheme);
   const [backupBusy, setBackupBusy] = useState('');
-  const [linking, setLinking] = useState(false);
   const importInput = useRef<HTMLInputElement>(null);
 
   /** Copia de seguridad: todos los grupos y gastos en un JSON (para guardar o pasar a otro teléfono/cuenta). */
@@ -222,31 +221,12 @@ export function Profile() {
             <p className="muted small">
               {t('Tus grupos están atados a este dispositivo. Si cambias de móvil, pide a tu grupo un link nuevo y elige tu nombre otra vez.')}
             </p>
-            {repo.canUseGoogle && (
-              <button
-                className="btn wide"
-                disabled={linking}
-                onClick={async () => {
-                  setLinking(true);
-                  try {
-                    await repo.linkGoogle();
-                    toast(t('Cuenta vinculada con Google'));
-                  } catch (e) {
-                    toast(t((e as Error).message));
-                  } finally {
-                    setLinking(false);
-                  }
-                }}
-              >
-                {t('Vincular con Google')}
-              </button>
-            )}
           </section>
         )}
         <button
           className="btn danger wide"
           onClick={() => {
-            if (!session.anonymous || confirm(t('Sin login, al cerrar sesión no podrás volver a esta cuenta. Para volver a tus grupos necesitarás un link nuevo. ¿Cerrar sesión?')))
+            if (confirm(t('Sin login, al cerrar sesión no podrás volver a esta cuenta. Para volver a tus grupos necesitarás un link nuevo. ¿Cerrar sesión?')))
               void repo.signOut();
           }}
         >
