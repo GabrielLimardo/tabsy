@@ -402,7 +402,7 @@ function AvatarSheet({ member, onChange, onClose }: { member: Member; onChange: 
         />
         <label className="field">
           <span>💳 {t('Alias para cobrar (opcional)')}</span>
-          <input value={member.payAlias ?? ''} maxLength={80} onChange={(e) => setAlias(e.target.value)} placeholder={t('Alias, CBU, Bizum, IBAN…')} />
+          <input value={member.payAlias ?? ''} maxLength={80} onChange={(e) => setAlias(e.target.value)} placeholder={t('Alias, Bizum, IBAN o enlace: paypal.me/…')} />
         </label>
         <button type="button" className="btn primary wide" onClick={onClose}>
           {t('Listo')}

@@ -717,4 +717,7 @@ export const DICT: Record<string, Row> = {
   'Prueba con otra palabra o con el importe, p. ej. 12,50.': ['Try another word or the amount, e.g. 12.50.', 'Prova con un\'altra parola o con l\'importo, es. 12,50.', 'Essayez un autre mot ou le montant, p. ex. 12,50.', 'Versuche ein anderes Wort oder den Betrag, z. B. 12,50.', 'Tente outra palavra ou o valor, p. ex. 12,50.'],
   '1 resultado': ['1 result', '1 risultato', '1 résultat', '1 Ergebnis', '1 resultado'],
   '{n} resultados': ['{n} results', '{n} risultati', '{n} résultats', '{n} Ergebnisse', '{n} resultados'],
+
+  'Pagar con {service}': ['Pay with {service}', 'Paga con {service}', 'Payer avec {service}', 'Mit {service} bezahlen', 'Pagar com {service}'],
+  'Alias, Bizum, IBAN o enlace: paypal.me/…': ['Alias, Bizum, IBAN or link: paypal.me/…', 'Alias, Bizum, IBAN o link: paypal.me/…', 'Alias, Bizum, IBAN ou lien : paypal.me/…', 'Alias, Bizum, IBAN oder Link: paypal.me/…', 'Alias, Bizum, IBAN ou link: paypal.me/…'],
 };

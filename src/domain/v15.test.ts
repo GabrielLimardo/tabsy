@@ -72,3 +72,18 @@ describe('buscar en todos los grupos', () => {
     expect(searchExpenses([group], by, 'c')).toEqual([]);
   });
 });
+
+import { payLink } from './payLinks';
+
+describe('enlaces de pago', () => {
+  it('PayPal.me con importe; Revolut y Mercado Pago tal cual; Bizum o IBAN no son enlaces', () => {
+    expect(payLink('paypal.me/gabo', 1250, 'EUR')).toEqual({ service: 'PayPal', url: 'https://paypal.me/gabo/12.50EUR' });
+    expect(payLink('https://www.paypal.me/gabo/', 500, 'USD')?.url).toBe('https://paypal.me/gabo/5.00USD');
+    expect(payLink('revolut.me/gabo', 100, 'EUR')).toEqual({ service: 'Revolut', url: 'https://revolut.me/gabo' });
+    expect(payLink('https://link.mercadopago.com.ar/gabo', 100, 'ARS')?.service).toBe('Mercado Pago');
+    expect(payLink('Bizum 600123123', 100, 'EUR')).toBeNull();
+    expect(payLink('ES91 2100 0418 4502 0005 1332', 100, 'EUR')).toBeNull();
+    expect(payLink('http://paypal.me/gabo', 100, 'EUR')).toBeNull();
+    expect(payLink('javascript:alert(1)', 100, 'EUR')).toBeNull();
+  });
+});
