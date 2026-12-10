@@ -403,14 +403,16 @@ function ExpensesTab({ group, expenses, me, seenAt }: { group: Group; expenses: 
           {shownMonths.map(([ym, list]) => {
             const byDay = new Map<string, Expense[]>();
             for (const e of list) byDay.set(e.date, [...(byDay.get(e.date) ?? []), e]);
-            const spent = list.filter((e) => e.kind === 'expense').reduce((a, e) => a + e.amount, 0);
+            // Igual que el total del grupo y Estadísticas: cuentan solo los gastos (no transferencias ni ingresos).
+            const spentList = list.filter((e) => e.kind === 'expense');
+            const spent = spentList.reduce((a, e) => a + e.amount, 0);
             const closed = isFolded(ym);
             return (
               <section key={ym} className={`month ${closed ? 'closed' : ''}`}>
                 <button className="month-head" onClick={() => toggleFold(ym)} aria-expanded={!closed}>
                   <span className="chev">{closed ? '▸' : '▾'}</span>
                   <span className="grow month-name">{formatMonthLong(ym)}</span>
-                  <span className="muted small">{list.length === 1 ? t('1 gasto') : t('{n} gastos', { n: list.length })}</span>
+                  <span className="muted small">{spentList.length === 1 ? t('1 gasto') : t('{n} gastos', { n: spentList.length })}</span>
                   <Money cents={spent} currency={group.currency} />
                 </button>
                 {!closed && [...byDay.entries()].map(([day, l]) => renderDay(day, l))}

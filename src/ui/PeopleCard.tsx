@@ -3,7 +3,7 @@ import { track } from '../app/analytics';
 import { useAllExpenses, useSession, useStore } from '../app/store';
 import { actorFor, createExpense } from '../data/ops';
 import { formatMoney } from '../domain/money';
-import { balancesByPerson, type PersonBalance } from '../domain/people';
+import { balancesByPerson, unlinkedPeopleWithDebts, type PersonBalance } from '../domain/people';
 import { todayIso } from '../domain/text';
 import type { Group } from '../domain/types';
 import { t } from '../i18n/i18n';
@@ -22,7 +22,8 @@ export function PeopleCard({ groups }: { groups: Group[] }) {
   const [busy, setBusy] = useState(false);
   if (!expenses) return null;
   const people = balancesByPerson(shared, expenses, session.uid, todayIso());
-  if (!people.length) return null;
+  const unlinked = unlinkedPeopleWithDebts(shared, expenses, session.uid, todayIso());
+  if (!people.length && !unlinked) return null;
   const byId = new Map(shared.map((g) => [g.id, g]));
 
   const settleAll = async (p: PersonBalance) => {
@@ -98,6 +99,13 @@ export function PeopleCard({ groups }: { groups: Group[] }) {
           );
         })}
       </ul>
+      {unlinked > 0 && (
+        <p className="muted small">
+          {unlinked === 1
+            ? t('1 persona sin cuenta en Tabsy no aparece aquí: su saldo está dentro de su grupo.')
+            : t('{n} personas sin cuenta en Tabsy no aparecen aquí: su saldo está dentro de cada grupo.', { n: unlinked })}
+        </p>
+      )}
     </>
   );
 }

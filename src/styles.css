@@ -78,6 +78,8 @@ ul { list-style: none; margin: 0; padding: 0; }
   box-shadow: 0 10px 30px rgba(61, 108, 240, 0.45);
 }
 .fab span { font-size: 1rem; }
+/* Con botón flotante, el final de la lista tiene que poder quedar por encima de él (y de la barra de abajo). */
+.app:has(.fab) { padding-bottom: 180px; }
 
 /* ── Navegación inferior ─────────────────────────── */
 .bottomnav {
@@ -543,3 +545,8 @@ img.avatar { display: inline-block; }
 
 /* "+" chico dentro de una fila de reparto por importes. */
 .plus-btn.small { width: 38px; height: 38px; font-size: 1.3rem; line-height: 1; flex-shrink: 0; }
+
+/* Perfil → Acerca de */
+.about-links { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 6px; }
+.about-links a { color: var(--accent); text-decoration: none; }
+a.btn { display: flex; align-items: center; justify-content: center; text-decoration: none; }

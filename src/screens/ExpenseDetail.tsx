@@ -79,7 +79,7 @@ export function ExpenseDetail({ groupId, expenseId }: { groupId: string; expense
             </div>
           )}
           <div className="muted">
-            {t(categoryName(e.category, group.categories))} · {formatDay(e.date)}
+            {e.kind === 'transfer' ? t('Transferencia') : e.kind === 'income' ? t('Ingreso') : t(categoryName(e.category, group.categories))} · {formatDay(e.date)}
           </div>
           {e.date > todayIso() && <span className="badge future">{t('a futuro: todavía no cuenta en el saldo')}</span>}
           {e.deleted && <span className="badge danger">{t('borrado')}</span>}
@@ -98,7 +98,7 @@ export function ExpenseDetail({ groupId, expenseId }: { groupId: string; expense
 
         {!solo && (
           <>
-        <h4 className="day">{e.kind === 'income' ? t('Lo recibió') : e.kind === 'transfer' ? t('Pagó') : t('Pagado por')}</h4>
+        <h4 className="day">{e.kind === 'income' ? t('Lo recibió') : e.kind === 'transfer' ? t('De') : t('Pagado por')}</h4>
         <ul className="list">
           {Object.entries(e.payers).map(([id, v]) => (
             <li key={id} className="card balance-row">

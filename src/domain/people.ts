@@ -50,6 +50,28 @@ export function balancesByPerson(groups: Group[], expensesByGroup: Record<string
   return [...people.values()].sort((a, b) => maxAbs(b) - maxAbs(a));
 }
 
+/**
+ * Cuántas personas sin cuenta (nunca entraron con el link) tienen un pago pendiente contigo.
+ * No se pueden cruzar entre grupos, así que "Con cada persona" las deja fuera: esto sirve para avisarlo.
+ */
+export function unlinkedPeopleWithDebts(groups: Group[], expensesByGroup: Record<string, Expense[]>, myUid: string, today: string): number {
+  let n = 0;
+  for (const g of groups) {
+    const me = g.links[myUid];
+    const expenses = expensesByGroup[g.id];
+    if (!me || !expenses || g.members.length < 2) continue;
+    const linked = new Set(Object.values(g.links));
+    const others = new Set<string>();
+    for (const x of settleUp(computeBalances(expenses, g.members.map((m) => m.id), today))) {
+      if (x.from !== me && x.to !== me) continue;
+      const other = x.from === me ? x.to : x.from;
+      if (!linked.has(other)) others.add(other);
+    }
+    n += others.size;
+  }
+  return n;
+}
+
 const maxAbs = (p: PersonBalance) => Math.max(...Object.values(p.net).map(Math.abs));
 
 const norm = (s: string) => s.trim().normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();

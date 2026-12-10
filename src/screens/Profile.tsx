@@ -12,6 +12,7 @@ import { ANALYTICS_AVAILABLE, setAnalyticsConsent, useAnalyticsConsent } from '.
 import { useSession, useStore } from '../app/store';
 import { t } from '../i18n/i18n';
 import { LangSelect } from '../ui/LangSelect';
+import { APP_VERSION, CHANGELOG_URL, DONATE_URL, LICENSE_URL, PRIVACY_URL, SOURCE_URL } from '../app/links';
 import { BottomNav, TopBar, toast } from '../ui/ui';
 
 export function Profile() {
@@ -220,6 +221,27 @@ export function Profile() {
             </button>
           </div>
           <input ref={importInput} type="file" accept="application/json,.json" hidden onChange={(e) => (void importBackup(e.target.files?.[0]), (e.target.value = ''))} />
+        </section>
+        {DONATE_URL && (
+          <section className="card">
+            <h3>☕ {t('Apoyar a Tabsy')}</h3>
+            <p className="muted small">{t('Tabsy es gratis, sin anuncios y de código abierto. Si te sirve, puedes invitarnos un café.')}</p>
+            <a className="btn primary wide" href={DONATE_URL} target="_blank" rel="noopener noreferrer">
+              {t('Donar')}
+            </a>
+          </section>
+        )}
+        <section className="card about">
+          <h3>ℹ️ {t('Acerca de Tabsy')}</h3>
+          <p className="muted small">
+            {t('Versión {v}', { v: APP_VERSION || '—' })} · {t('Código abierto (AGPL-3.0) · por Nimbo Labs')}
+          </p>
+          <div className="about-links small">
+            <a href={PRIVACY_URL} target="_blank" rel="noopener noreferrer">{t('Privacidad')}</a>
+            <a href={SOURCE_URL} target="_blank" rel="noopener noreferrer">{t('Código fuente')}</a>
+            <a href={LICENSE_URL} target="_blank" rel="noopener noreferrer">{t('Licencia')}</a>
+            <a href={CHANGELOG_URL} target="_blank" rel="noopener noreferrer">{t('Novedades')}</a>
+          </div>
         </section>
         {session.anonymous && (
           <section className="card">
