@@ -9,7 +9,7 @@ import { timeAgo, todayIso } from '../domain/text';
 import { t } from '../i18n/i18n';
 import { useInstall } from '../app/install';
 import type { Cents, Group } from '../domain/types';
-import { BottomNav, Empty, Loading, Money, TopBar, toast } from '../ui/ui';
+import { BottomNav, Empty, Loading, Money, SearchIcon, TopBar, toast } from '../ui/ui';
 import { PeopleCard } from '../ui/PeopleCard';
 import { createDemoGroup } from '../app/demoGroup';
 import { JoinSheet } from '../ui/JoinSheet';
@@ -492,7 +492,18 @@ export function Home() {
 
   return (
     <>
-      <TopBar actions={<span className="hello">{t('Hola, {name}', { name: session.name.split(' ')[0] })}</span>} />
+      <TopBar
+        actions={
+          <>
+            <span className="hello">{t('Hola, {name}', { name: session.name.split(' ')[0] })}</span>
+            {(groups?.length ?? 0) > 0 && (
+              <a className="round-btn small" href="#/search" aria-label={t('Buscar gastos')} title={t('Buscar gastos')}>
+                <SearchIcon />
+              </a>
+            )}
+          </>
+        }
+      />
       <main className="page">
         {(inst.available || inst.iosManual) && !hideInstall && (
           <section className="card install-card">

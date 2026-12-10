@@ -54,3 +54,21 @@ describe('gastos fijos semanales, cada N meses y anuales', () => {
     expect(parseRepeatCode('week:2')).toEqual({ every: 'week', interval: 2 });
   });
 });
+
+import { searchExpenses } from './search';
+
+describe('buscar en todos los grupos', () => {
+  it('encuentra por título sin tildes, por quién pagó y por importe', () => {
+    const { group } = createGroup({ name: 'Viaje', emoji: '✈️', currency: 'EUR', memberNames: ['Gabo', 'Inés'], meIndex: 0 }, gabo);
+    const [g, i] = group.members.map((m) => m.id);
+    const mk = (title: string, amount: number, payer: string, date: string) =>
+      createExpense(group, { kind: 'expense', title, category: '🍽️', amount, date, payers: { [payer]: amount }, splitMode: 'equal', split: { [g]: 1, [i]: 1 } }, gabo).expense!;
+    const es = [mk('Cena en Córdoba', 4550, g, '2026-12-01'), mk('Taxi', 1250, i, '2026-12-03'), { ...mk('Café', 300, g, '2026-12-04'), deleted: true }];
+    const by = { [group.id]: es };
+    expect(searchExpenses([group], by, 'cordoba').map((h) => h.expense.title)).toEqual(['Cena en Córdoba']);
+    expect(searchExpenses([group], by, 'ines').map((h) => h.expense.title)).toEqual(['Taxi']);
+    expect(searchExpenses([group], by, '12,50').map((h) => h.expense.title)).toEqual(['Taxi']);
+    expect(searchExpenses([group], by, 'cafe')).toEqual([]);
+    expect(searchExpenses([group], by, 'c')).toEqual([]);
+  });
+});

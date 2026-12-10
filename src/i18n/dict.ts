@@ -709,4 +709,12 @@ export const DICT: Record<string, Row> = {
   'se carga solo cada año': ['added automatically every year', 'si aggiunge da sola ogni anno', 's\'ajoute tout seul chaque année', 'wird jedes Jahr automatisch eingetragen', 'é lançado sozinho todo ano'],
   'se carga solo el día {d}, cada {n} meses': ['added automatically on day {d}, every {n} months', 'si aggiunge da sola il giorno {d}, ogni {n} mesi', 's\'ajoute tout seul le {d}, tous les {n} mois', 'wird am {d}. alle {n} Monate automatisch eingetragen', 'é lançado sozinho no dia {d}, a cada {n} meses'],
   'Se cargan solos. Quitarlo no borra los gastos ya cargados.': ['They\'re added automatically. Removing one doesn\'t delete the expenses already added.', 'Si aggiungono da sole. Toglierla non elimina le spese già aggiunte.', 'Elles s\'ajoutent toutes seules. La retirer ne supprime pas les dépenses déjà ajoutées.', 'Sie werden automatisch eingetragen. Entfernen löscht die schon eingetragenen Ausgaben nicht.', 'São lançados sozinhos. Tirar um não apaga as despesas já lançadas.'],
+
+  'Buscar gastos': ['Search expenses', 'Cerca spese', 'Rechercher des dépenses', 'Ausgaben suchen', 'Buscar despesas'],
+  'Título, nota, producto, quién pagó o importe…': ['Title, note, item, who paid or amount…', 'Titolo, nota, prodotto, chi ha pagato o importo…', 'Titre, note, article, qui a payé ou montant…', 'Titel, Notiz, Artikel, wer bezahlt hat oder Betrag…', 'Título, nota, produto, quem pagou ou valor…'],
+  'Busca en todos tus grupos, también en los archivados.': ['Searches all your groups, archived ones too.', 'Cerca in tutti i tuoi gruppi, anche in quelli archiviati.', 'Recherche dans tous vos groupes, y compris les archivés.', 'Sucht in all deinen Gruppen, auch in archivierten.', 'Busca em todos os seus grupos, inclusive nos arquivados.'],
+  'Sin resultados': ['No results', 'Nessun risultato', 'Aucun résultat', 'Keine Ergebnisse', 'Nenhum resultado'],
+  'Prueba con otra palabra o con el importe, p. ej. 12,50.': ['Try another word or the amount, e.g. 12.50.', 'Prova con un\'altra parola o con l\'importo, es. 12,50.', 'Essayez un autre mot ou le montant, p. ex. 12,50.', 'Versuche ein anderes Wort oder den Betrag, z. B. 12,50.', 'Tente outra palavra ou o valor, p. ex. 12,50.'],
+  '1 resultado': ['1 result', '1 risultato', '1 résultat', '1 Ergebnis', '1 resultado'],
+  '{n} resultados': ['{n} results', '{n} risultati', '{n} résultats', '{n} Ergebnisse', '{n} resultados'],
 };
