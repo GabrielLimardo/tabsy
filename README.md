@@ -112,12 +112,12 @@ compartido solo se borra cuando están todos los votos.
 | Modo | Cuándo | Qué pasa |
 |---|---|---|
 | **Local** | Sin `.env.local` | Todo queda en el `localStorage` de ese navegador. Útil para probar. |
-| **Nube (Firebase)** | Con `.env.local` | Entrar sin cuenta (anónimo, con un nombre) o con Google (solo web), sincronización en vivo, funciona sin conexión. "Vincular con Google" y "Borrar mi cuenta" en Perfil. |
+| **Nube (Firebase)** | Con `.env.local` | Entrar sin cuenta (anónimo, con un nombre), sincronización en vivo, funciona sin conexión. Para pasar los datos a otro dispositivo, "Copia de seguridad" (Exportar / Restaurar) en Perfil; "Borrar mi cuenta" también. |
 
 ### Activar la nube (una vez)
 
 1. En <https://console.firebase.google.com> crea un proyecto (o usa uno existente).
-2. **Authentication → Sign-in method →** activa **Anónimo** y **Google**.
+2. **Authentication → Sign-in method →** activa **Anónimo**.
 3. **Firestore Database →** crear base de datos (modo producción).
 4. **Configuración del proyecto → Tus apps →** agrega una **app web** y copia los valores a `.env.local`
    (parte de `.env.example`).
@@ -174,13 +174,11 @@ apunta a `%LOCALAPPDATA%\Android\Sdk`; no se sube a git). Íconos y splash: gene
 
 > **La APK firmada y la de depuración no se pueden instalar una encima de la otra**: Android las rechaza por
 > firma distinta y hay que desinstalar. Si la sesión de la app es anónima, al desinstalar se pierde el uid y
-> con él el acceso a los grupos; antes de cambiar, conviene vincular la cuenta con Google desde Perfil.
+> con él el acceso a los grupos; antes de cambiar, haz una copia de seguridad (Perfil → Exportar). Al restaurarla se crean grupos nuevos: a los demás hay que volver a invitarlos.
 
 > Los links de invitación usan `VITE_PUBLIC_URL` (la web publicada, p. ej. `https://<tu-proyecto>.web.app/`)
 > si existe; dentro del APK `location.origin` es `https://localhost`, que no le sirve a otra persona.
-> Dentro del APK se entra sin cuenta (Firebase anónimo): el popup de Google no anda en el WebView.
-> Para tener Google también en el APK hará falta login nativo (`@capacitor-firebase/authentication`; a dic. 2026
-> su última versión pide firebase 12 y Capacitor 8, así que hay que esperar la compatible con Capacitor 9 / firebase 13).
+> Dentro del APK se entra sin cuenta (Firebase anónimo), igual que en la web.
 
 ## Pendientes conocidos
 

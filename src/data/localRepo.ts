@@ -27,7 +27,6 @@ export interface Storage {
 
 export class LocalRepo implements Repo {
   readonly mode = 'local' as const;
-  readonly canUseGoogle = false;
   // Modo local: no hay servidor, así que no hay avisos push.
   async savePushToken() {}
   async idToken() {
@@ -86,7 +85,7 @@ export class LocalRepo implements Repo {
     return this.watch(() => this.readSession(), cb);
   }
 
-  async signIn(name = 'Yo') {
+  async signIn(name: string) {
     const s: Session = this.readSession() ?? { uid: newId(), name };
     s.name = name.trim() || s.name;
     this.storage.setItem(SESSION_KEY, JSON.stringify(s));
@@ -103,10 +102,6 @@ export class LocalRepo implements Repo {
     if (!s) return;
     this.storage.setItem(SESSION_KEY, JSON.stringify({ ...s, name }));
     this.emit();
-  }
-
-  async linkGoogle() {
-    /* sin servidor no hay cuentas de Google */
   }
 
   async removeGroups(groupIds: string[], uid: string) {
