@@ -41,39 +41,41 @@ cuándo.
 
 <table>
 <tr>
-<td width="33%" valign="top">
+<td width="50%" valign="top">
 
 **👤 Sin registrarte**<br>
 Ponés tu nombre y empezás. Si querés, después vinculás tu cuenta de Google.
 
 </td>
-<td width="33%" valign="top">
+<td width="50%" valign="top">
 
 **🔗 Invitar con link o QR**<br>
 Un mismo link para todo el grupo: cada uno entra desde su celular y elige quién es.
 
 </td>
-<td width="33%" valign="top">
+</tr>
+<tr>
+<td width="50%" valign="top">
 
 **🤝 Mínimo de pagos**<br>
 Quedar a mano con la menor cantidad de transferencias, y recordatorio por WhatsApp.
 
 </td>
-</tr>
-<tr>
-<td valign="top">
+<td width="50%" valign="top">
 
 **🕒 Historial de cada cambio**<br>
 Quién agregó, editó o borró qué, con el antes y el después. Borrar se deshace.
 
 </td>
-<td valign="top">
+</tr>
+<tr>
+<td width="50%" valign="top">
 
 **➗ Repartos flexibles**<br>
 Partes iguales, por partes, por importes, por porcentaje o por días. Varios pagadores.
 
 </td>
-<td valign="top">
+<td width="50%" valign="top">
 
 **🧾 Lector de tickets**<br>
 Separa el ticket por productos. Funciona sin internet y es opcional.
@@ -81,39 +83,41 @@ Separa el ticket por productos. Funciona sin internet y es opcional.
 </td>
 </tr>
 <tr>
-<td valign="top">
+<td width="50%" valign="top">
 
 **💱 Varias monedas**<br>
 Pagaste en dólares en un grupo en euros: Tabsy convierte y guarda los dos importes.
 
 </td>
-<td valign="top">
+<td width="50%" valign="top">
 
 **📊 Estadísticas e informe**<br>
 Por categoría, por mes y quién pagó. Informe mensual de tus gastos propios.
 
 </td>
-<td valign="top">
+</tr>
+<tr>
+<td width="50%" valign="top">
 
 **🔁 Gastos fijos y presupuesto**<br>
 El alquiler se carga solo cada mes y ves cuánto queda del presupuesto.
 
 </td>
-</tr>
-<tr>
-<td valign="top">
+<td width="50%" valign="top">
 
 **📄 PDF, Excel y copias**<br>
 Resumen del viaje en PDF o CSV, y copia de seguridad de tus datos.
 
 </td>
-<td valign="top">
+</tr>
+<tr>
+<td width="50%" valign="top">
 
 **📶 Sin conexión**<br>
 Cargás sin internet y se sincroniza cuando vuelve.
 
 </td>
-<td valign="top">
+<td width="50%" valign="top">
 
 **🌍 6 idiomas · tema claro y oscuro**<br>
 Español, inglés, italiano, francés, alemán y portugués.
@@ -126,10 +130,7 @@ Español, inglés, italiano, francés, alemán y portugués.
 
 <img src="img/tira-capturas.png" alt="Inicio, gastos, productos del ticket, saldos, actividad y estadísticas" width="100%">
 
-<table>
-<tr>
-<td width="50%" align="center"><img src="img/telefonos/4-saldos.png" width="260" alt="Saldos"></td>
-<td width="50%" valign="middle">
+<p align="center"><img src="img/telefonos/4-saldos.png" width="240" alt="Saldos"></p>
 
 ### Quién le paga a quién
 Cuánto te deben o cuánto debés en cada grupo, y la lista más corta de pagos para quedar a mano.
@@ -138,10 +139,7 @@ Cuánto te deben o cuánto debés en cada grupo, y la lista más corta de pagos 
 - Alias, CBU, Bizum o IBAN de cada uno para transferir.
 - Los gastos con fecha futura no cuentan hasta su día.
 
-</td>
-</tr>
-<tr>
-<td valign="middle">
+<p align="center"><img src="img/telefonos/5-actividad.png" width="240" alt="Actividad"></p>
 
 ### Nada cambia sin que se sepa
 Cada gasto queda firmado: quién lo cargó, quién lo editó y qué cambió.
@@ -149,22 +147,13 @@ Cada gasto queda firmado: quién lo cargó, quién lo editó y qué cambió.
 - Si alguien borra algo por error, se deshace con un toque.
 - Un punto avisa cuando hay cambios de otros desde tu última visita.
 
-</td>
-<td align="center"><img src="img/telefonos/5-actividad.png" width="260" alt="Actividad"></td>
-</tr>
-<tr>
-<td align="center"><img src="img/telefonos/3-productos.png" width="260" alt="Productos del ticket"></td>
-<td valign="middle">
+<p align="center"><img src="img/telefonos/3-productos.png" width="240" alt="Productos del ticket"></p>
 
 ### Cada uno paga lo suyo
 Separá el ticket por productos y marcá quién se llevó cada cosa.
 
 - El lector de tickets funciona sin internet.
 - Podés escribir cuentas en el importe: `38 + 4,50`.
-
-</td>
-</tr>
-</table>
 
 ## 🚀 Cómo se usa
 
@@ -182,10 +171,6 @@ Separá el ticket por productos y marcá quién se llevó cada cosa.
 
 ## 📥 Descargar e instalar
 
-<table>
-<tr>
-<td valign="top">
-
 1. Desde el celular, tocá **[Descargar para Android](https://github.com/GabrielLimardo/tabsy/releases/latest/download/Tabsy.apk)**.
 2. Abrí el archivo **Tabsy.apk** que se descargó.
 3. Si Android lo pide, permití instalar apps de esa fuente (Chrome o Archivos) y tocá **Instalar**.
@@ -195,15 +180,10 @@ Separá el ticket por productos y marcá quién se llevó cada cosa.
 Necesita Android 8 o superior. Pesa unos 2 MB. Pronto también en Google Play.<br>
 ¿Sin Android? Usala desde el navegador: **[tabsy-2b313.web.app](https://tabsy-2b313.web.app/)**.
 
-</td>
-<td width="210" align="center" valign="top">
-
+<p align="center">
 <img src="img/qr-descarga.svg" width="170" alt="QR para descargar Tabsy"><br>
 <sub>¿Estás en la compu? Escaneá con el celular.</sub>
-
-</td>
-</tr>
-</table>
+</p>
 
 📲 **¿iPhone?** No hay app en la App Store: se instala la versión web desde Safari (iOS 16.4 o superior), con
 notificaciones. Mirá la **[guía paso a paso con dibujos](guia-iphone.html)** o seguí estos pasos:

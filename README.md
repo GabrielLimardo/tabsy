@@ -43,39 +43,41 @@ Funciona igual **en el navegador (PWA instalable) y en Android** (Capacitor): un
 
 <table>
 <tr>
-<td width="33%" valign="top">
+<td width="50%" valign="top">
 
 **👤 Sin registrarte**<br>
 Entras con un nombre y empiezas. Sin cuenta, sin correo.
 
 </td>
-<td width="33%" valign="top">
+<td width="50%" valign="top">
 
 **🔗 Invitar con un link**<br>
 Un mismo link para todo el grupo: cada uno entra y elige quién es de la lista.
 
 </td>
-<td width="33%" valign="top">
+</tr>
+<tr>
+<td width="50%" valign="top">
 
 **🤝 Mínimo de pagos**<br>
 Liquidación con la menor cantidad de transferencias, y recordatorio por WhatsApp.
 
 </td>
-</tr>
-<tr>
-<td valign="top">
+<td width="50%" valign="top">
 
 **🕒 Historial de cada cambio**<br>
 Quién agregó, editó o borró qué, con los campos que cambiaron. Se puede deshacer.
 
 </td>
-<td valign="top">
+</tr>
+<tr>
+<td width="50%" valign="top">
 
 **➗ Repartos flexibles**<br>
 Partes iguales, por partes, por importes o por porcentaje. Varios pagadores.
 
 </td>
-<td valign="top">
+<td width="50%" valign="top">
 
 **🧾 Tickets**<br>
 Escaneo con OCR offline o productos a mano, marcando quién se llevó cada cosa.
@@ -83,39 +85,41 @@ Escaneo con OCR offline o productos a mano, marcando quién se llevó cada cosa.
 </td>
 </tr>
 <tr>
-<td valign="top">
+<td width="50%" valign="top">
 
 **💱 Varias monedas**<br>
 Gasto en otra moneda con tipo de cambio: se guarda convertido y ves lo que pagaste.
 
 </td>
-<td valign="top">
+<td width="50%" valign="top">
 
 **📊 Estadísticas e informe**<br>
 Por categoría, por mes y por quién pagó. Informe en PDF, CSV y Excel.
 
 </td>
-<td valign="top">
+</tr>
+<tr>
+<td width="50%" valign="top">
 
 **🔁 Gastos fijos y a futuro**<br>
 "Repetir cada mes" y se cargan solos. Los gastos con fecha futura no cuentan hasta su día.
 
 </td>
-</tr>
-<tr>
-<td valign="top">
+<td width="50%" valign="top">
 
 **💾 Copia de seguridad**<br>
 Exporta todo a un JSON y restáuralo en otro móvil.
 
 </td>
-<td valign="top">
+</tr>
+<tr>
+<td width="50%" valign="top">
 
 **📶 Sin conexión**<br>
 La nube sincroniza en vivo y funciona sin conexión.
 
 </td>
-<td valign="top">
+<td width="50%" valign="top">
 
 **🌍 6 idiomas · tema claro y oscuro**<br>
 es, en, it, fr, de y pt. Tema claro, oscuro o automático.
@@ -185,10 +189,6 @@ es, en, it, fr, de y pt. Tema claro, oscuro o automático.
 
 ## 📥 Descargar e instalar
 
-<table>
-<tr>
-<td valign="top">
-
 1. Desde el móvil, toca **[Descargar para Android](https://github.com/GabrielLimardo/tabsy/releases/latest/download/Tabsy.apk)**.
 2. Abre el archivo **Tabsy.apk** descargado.
 3. Si Android lo pide, permite instalar apps de esa fuente y toca **Instalar**.
@@ -198,15 +198,10 @@ Necesita Android 8 o superior.<br>
 ¿Sin Android? Úsala desde el navegador: **[tabsy-2b313.web.app](https://tabsy-2b313.web.app/)**.<br>
 ¿iPhone? Instala la versión web desde Safari: [guía paso a paso](https://gabriellimardo.github.io/tabsy/guia-iphone.html).
 
-</td>
-<td width="210" align="center" valign="top">
-
+<p align="center">
 <img src="site/img/qr-descarga.svg" width="170" alt="QR para descargar Tabsy"><br>
 <sub>¿Estás en el ordenador? Escanea con el móvil.</sub>
-
-</td>
-</tr>
-</table>
+</p>
 
 ## 🔒 Privacidad
 
