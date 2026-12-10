@@ -18,6 +18,7 @@ import { InviteSheet } from '../ui/InviteSheet';
 import { BudgetBar } from '../ui/BudgetBar';
 import { StatsTab } from './StatsTab';
 import { repeatLabel } from '../ui/repeat';
+import { useWide } from '../app/wide';
 import { payLink } from '../domain/payLinks';
 import { Empty, Loading, MemberAvatar, MoreIcon, Money, Segmented, TopBar, celebrate, copyText, shareOrCopy, shareWhatsApp, toast } from '../ui/ui';
 
@@ -27,6 +28,7 @@ export function GroupView({ id, route }: { id: string; route: Route }) {
   const group = useGroup(id);
   const expenses = useExpenses(id);
   const session = useSession();
+  const wide = useWide();
   const tab = (route.query.get('tab') as Tab) || 'expenses';
   const setTab = (t: Tab) => go(`/g/${id}?tab=${t}`, true);
 
@@ -73,7 +75,9 @@ export function GroupView({ id, route }: { id: string; route: Route }) {
 
   const solo = group.members.length === 1;
   const me = group.links[session.uid] ?? (solo ? group.members[0].id : undefined);
-  const shown: Tab = solo && tab === 'balances' ? 'expenses' : tab;
+  // En pantalla ancha, Gastos y Saldos van lado a lado (no hace falta la pestaña Saldos).
+  const split = wide && !solo;
+  const shown: Tab = (solo || split) && tab === 'balances' ? 'expenses' : tab;
   const invite = route.query.get('invite');
   return (
     <>
@@ -93,12 +97,24 @@ export function GroupView({ id, route }: { id: string; route: Route }) {
           onChange={setTab}
           options={[
             ['expenses', t('Gastos')],
-            ...(solo ? [] : ([['balances', t('Saldos')]] as [Tab, string][])),
+            ...(solo || split ? [] : ([['balances', t('Saldos')]] as [Tab, string][])),
             ['stats', t('Estadísticas')],
             ['activity', t('Actividad')],
           ]}
         />
-        {shown === 'expenses' && <ExpensesTab group={group} expenses={expenses} me={me} seenAt={seenBefore.current ?? 0} />}
+        {shown === 'expenses' &&
+          (split ? (
+            <div className="two-col">
+              <div>
+                <ExpensesTab group={group} expenses={expenses} me={me} seenAt={seenBefore.current ?? 0} />
+              </div>
+              <aside className="side-col">
+                <BalancesTab group={group} expenses={expenses} me={me} />
+              </aside>
+            </div>
+          ) : (
+            <ExpensesTab group={group} expenses={expenses} me={me} seenAt={seenBefore.current ?? 0} />
+          ))}
         {shown === 'balances' && <BalancesTab group={group} expenses={expenses} me={me} />}
         {shown === 'stats' && <StatsTab group={group} expenses={expenses} me={me} />}
         {shown === 'activity' && <ActivityTab group={group} seenAt={seenBefore.current ?? 0} expenses={expenses} />}

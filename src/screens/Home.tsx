@@ -567,7 +567,7 @@ export function Home() {
           </>
         ) : (
           <>
-            <ul className="list" ref={listRef}>
+            <ul className="list group-list" ref={listRef}>
               {visible.map((g) => (
                 <GroupRow
                   key={g.id}

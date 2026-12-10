@@ -569,3 +569,12 @@ a.btn { display: flex; align-items: center; justify-content: center; text-decora
 .budget-cats .stat-row .bar span.pos { background: var(--pos); }
 .budget-cats .stat-row .bar span.warn { background: var(--warn); }
 .budget-cats .stat-row .bar span.neg { background: var(--neg); }
+
+/* Escritorio y tableta apaisada: más ancho y dos columnas */
+@media (min-width: 1100px) {
+  .app { max-width: 1180px; }
+  .fab { right: max(20px, calc(50vw - 560px)); }
+  .group-list { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .two-col { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+  .side-col { position: sticky; top: 12px; }
+}
