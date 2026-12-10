@@ -225,15 +225,22 @@ export function Profile() {
           <section className="card">
             <h3>{t('Cuenta sin login')}</h3>
             <p className="muted small">
-              {t('Tus grupos están atados a este dispositivo. Si cambias de móvil, pide a tu grupo un link nuevo y elige tu nombre otra vez.')}
+              {t('Tus grupos están atados a esta instalación. Para cambiar de móvil usa Exportar y Restaurar. Si desinstalas la app, borras sus datos o cierras sesión sin una copia, pierdes el acceso.')}
             </p>
           </section>
         )}
         <button
           className="btn danger wide"
-          onClick={() => {
-            if (confirm(t('Sin login, al cerrar sesión no podrás volver a esta cuenta. Para volver a tus grupos necesitarás un link nuevo. ¿Cerrar sesión?')))
-              void repo.signOut();
+          onClick={async () => {
+            // Sin login, cerrar sesión pierde la cuenta para siempre: primero se ofrece guardar una copia.
+            if (session.anonymous && groups?.length && confirm(t('Sin login no podrás volver a esta cuenta. ¿Exportar una copia de tus grupos antes de cerrar sesión?'))) {
+              await exportBackup();
+              return;
+            }
+            const msg = session.anonymous
+              ? t('Al cerrar sesión pierdes esta cuenta para siempre: solo vuelves a tus grupos con un link nuevo o restaurando una copia. ¿Cerrar sesión igualmente?')
+              : t('¿Cerrar sesión?');
+            if (confirm(msg)) void repo.signOut();
           }}
         >
           {t('Cerrar sesión')}

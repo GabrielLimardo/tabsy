@@ -42,6 +42,49 @@ export function listenDeepLinks() {
   });
 }
 
+/**
+ * Cierra lo que esté abierto encima de la pantalla (visor, hoja, menú, selector desplegado).
+ * Devuelve true si cerró algo. Lo usan el botón Atrás de Android y la tecla Escape.
+ */
+export function closeTopOverlay(): boolean {
+  if (typeof document === 'undefined') return false;
+  for (const sel of ['.viewer-close', '.sheet-backdrop', '.backdrop']) {
+    const els = document.querySelectorAll<HTMLElement>(sel);
+    const top = els[els.length - 1];
+    if (top) {
+      top.click();
+      return true;
+    }
+  }
+  const details = document.querySelectorAll<HTMLDetailsElement>('details[open]');
+  const last = details[details.length - 1];
+  if (last) {
+    last.open = false;
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Botón Atrás de Android: primero cierra menús y hojas; si no hay nada abierto, vuelve a la
+ * pantalla anterior, y en la primera pantalla minimiza la app (no la cierra: así no pierde el estado).
+ * En la web, Escape hace lo mismo con menús y hojas.
+ */
+export function listenBackButton() {
+  if (typeof window === 'undefined') return;
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && closeTopOverlay()) e.preventDefault();
+  });
+  if (!isNative()) return;
+  void import('@capacitor/app').then(({ App }) => {
+    void App.addListener('backButton', ({ canGoBack }) => {
+      if (closeTopOverlay()) return;
+      if (canGoBack) history.back();
+      else void App.minimizeApp();
+    });
+  });
+}
+
 /** Igual que nativeShareFile pero con un archivo binario (comprobante en PDF, por ejemplo). */
 export async function nativeShareBase64(fileName: string, base64: string, title: string): Promise<boolean> {
   const { Filesystem, Directory } = await import('@capacitor/filesystem');
