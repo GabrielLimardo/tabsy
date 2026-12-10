@@ -13,3 +13,36 @@ capturas-play/
 
 # Config Android de Firebase (cada uno descarga la suya)
 android/app/google-services.json
+
+# --- Secretos y firmas: nunca al repositorio ---
+*.jks
+*.keystore
+keystore.properties
+android/keystore/
+google-services.json
+.env
+.env.*
+!.env.example
+*.pem
+*.p12
+serviceAccount*.json
+*-service-account*.json
+.dev.vars
+
+# --- Artefactos y notas locales ---
+*.apk
+*.aab
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+.npmrc
+traspaso-*.md
+capturas-play/
+firestore-debug.log
+firebase-debug.log
+ui-debug.log
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

@@ -2,6 +2,17 @@
   "name": "tabsy",
   "private": true,
   "version": "1.2.1",
+  "description": "Gastos compartidos con historial de cada cambio. Web (PWA) y Android.",
+  "license": "AGPL-3.0-only",
+  "author": "Nimbo Labs",
+  "homepage": "https://github.com/GabrielLimardo/tabsy",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/GabrielLimardo/tabsy.git"
+  },
+  "bugs": {
+    "url": "https://github.com/GabrielLimardo/tabsy/issues"
+  },
   "type": "module",
   "scripts": {
     "dev": "vite --host",

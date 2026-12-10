@@ -1,13 +1,28 @@
 # Tabsy
 
-(Paquete Android `app.tabsy`. Para publicar en Google Play: [docs/PUBLICAR.md](docs/PUBLICAR.md).)
+**Gastos compartidos con historial de cada cambio**: quién pagó, quién debe y cuánto, con el mínimo de pagos para quedar en paz.
+Funciona igual **en el navegador (PWA instalable) y en Android** (Capacitor): una sola base de código.
 
-Gastos compartidos (estilo Tricount) que funcionan igual **en el navegador y en el móvil** (PWA instalable),
-con **historial de cada cambio**: quién agregó, editó o borró qué, cuándo, y el antes → después.
+[Usar en el navegador](https://tabsy-2b313.web.app/) ·
+[Descargar el APK](https://github.com/GabrielLimardo/tabsy/releases/latest/download/Tabsy.apk) ·
+[Sitio y guía de uso](https://gabriellimardo.github.io/tabsy/) ·
+[Licencia AGPL-3.0](LICENSE)
 
-Este repositorio tiene el código. El **sitio público y las descargas del APK** están en otro repo,
-[GabrielLimardo/tabsy](https://github.com/GabrielLimardo/tabsy): al publicar una versión hay que subir ahí
-`Tabsy.apk` a una Release nueva y actualizar `img/insignias/version.svg`.
+Tabsy es **software libre**. Puedes leer el código, abrir *issues* con ideas o fallos y proponer cambios:
+mira [CONTRIBUTING.md](CONTRIBUTING.md). Para reportar una vulnerabilidad, [SECURITY.md](SECURITY.md).
+
+## Estructura del repositorio
+
+```
+src/            App web/PWA. Capas: domain (reglas puras) · data (Firebase y local) · app (coordinación) · screens · ui
+android/        Proyecto Capacitor (paquete app.tabsy)
+push-worker/    Worker de Cloudflare para los avisos push
+rules-tests/    Tests de las reglas de Firestore (emulador)
+public/         Iconos, política de privacidad de la app, assetlinks.json
+site/           Sitio público (landing, capturas), publicado en GitHub Pages
+docs/           Publicar tu propia copia, ficha de Google Play
+firestore.rules Reglas de seguridad de Firestore
+```
 
 ## Qué tiene
 
@@ -152,8 +167,7 @@ npm run build       # chequeo de tipos + build de producción en dist/
 npm run test:rules  # firestore.rules contra el emulador (lo descarga la primera vez; necesita Java)
 ```
 
-> El `.npmrc` del proyecto fuerza `script-shell=cmd.exe` porque el `.npmrc` global de esta PC tiene `/bin/bash`,
-> que no existe en Windows y rompe `npm run`/`npx`.
+> En Windows, si tu `.npmrc` global apunta a `/bin/bash` (que no existe), `npm run` falla: crea un `.npmrc` local con `script-shell=cmd.exe` (está en `.gitignore`).
 
 ## App Android (APK con Capacitor)
 
@@ -194,3 +208,15 @@ apunta a `%LOCALAPPDATA%\Android\Sdk`; no se sube a git). Íconos y splash: gene
   (nombre → cuentas) en el documento y protegerlo aparte.
 - **`assetlinks.json`**: falta el fingerprint de la App Signing Key de Play, para cuando el AAB vaya a Play Console.
 - **Reparto "por días"** ya no se ofrece al cargar un gasto, pero sigue soportado para los gastos que ya lo usaban.
+
+## Ejecutar tu propia copia
+
+Tabsy no usa servidor propio: cada copia necesita su proyecto de Firebase (gratis para empezar). Sin `.env.local` la app arranca en
+**modo local** (los datos quedan en tu navegador), útil para probar. Para la nube y para Android, sigue [docs/releasing.md](docs/releasing.md).
+**No uses el proyecto de Firebase de la app oficial**: crea el tuyo.
+
+## Licencia y marca
+
+Copyright © 2026 Nimbo Labs. Licenciado bajo **GNU Affero General Public License v3.0** ([LICENSE](LICENSE)): puedes usar, estudiar,
+modificar y distribuir Tabsy, y si ofreces una versión modificada como servicio en red debes publicar su código fuente con la misma licencia.
+El nombre «Tabsy», «Nimbo Labs» y los iconos/logotipos no se licencian para uso comercial como marca: si publicas tu propia versión, usa otro nombre y otro `applicationId`.
