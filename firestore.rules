@@ -15,6 +15,19 @@ service cloud.firestore {
 
     function signedIn() { return request.auth != null; }
 
+    // Informes de fallos (opcionales, ya limpiados en la app): solo se pueden crear; se leen desde la consola de Firebase.
+    match /errorReports/{id} {
+      allow read, update, delete: if false;
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['at', 'kind', 'message', 'stack', 'version', 'platform'])
+        && request.resource.data.at is number
+        && request.resource.data.kind in ['error', 'rejection']
+        && request.resource.data.message is string && request.resource.data.message.size() <= 300
+        && request.resource.data.stack is string && request.resource.data.stack.size() <= 2000
+        && request.resource.data.version is string && request.resource.data.version.size() <= 20
+        && request.resource.data.platform in ['android', 'web'];
+    }
+
     // Topes de tamaño (generosos: no afectan al uso normal; frenan documentos inflados a propósito).
     // Un campo de texto opcional: si está, es string y no pasa de `max` caracteres.
     function textOk(d, field, max) { return !(field in d) || (d[field] is string && d[field].size() <= max); }

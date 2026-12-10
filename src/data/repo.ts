@@ -1,4 +1,5 @@
 import type { ActivityEvent, Expense, Group, Invite, StoredFile } from '../domain/types';
+import type { ErrorReport } from '../app/errorReports';
 import type { Write } from './ops';
 
 export type Unsub = () => void;
@@ -60,6 +61,8 @@ export interface Repo {
   // Avisos push (solo en la nube)
   /** Suma o saca el token de este dispositivo en pushTokens/{uid}: `native` (APK, por defecto) o `web` (navegador/PWA). */
   savePushToken(token: string, lang: string, on: boolean, kind?: 'native' | 'web'): Promise<void>;
+  /** Informe de fallo ya limpiado (solo si la persona lo activó). En modo local no hace nada. */
+  reportError(report: ErrorReport): Promise<void>;
   /** Token de identidad (JWT) para que el Worker de avisos sepa quién eres. null en modo local. */
   idToken(): Promise<string | null>;
 }

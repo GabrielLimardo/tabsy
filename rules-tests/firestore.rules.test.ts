@@ -226,6 +226,25 @@ describe('tokens de avisos', () => {
   });
 });
 
+describe('informes de fallos', () => {
+  const ok = { at: 1, kind: 'error', message: 'TypeError: x', stack: 'at f (index.js:1:2)', version: '1.3.0', platform: 'web' };
+
+  it('quien tiene sesión puede crear un informe, pero nadie lo lee, edita ni borra', async () => {
+    const col = (u: string) => doc(db(u), 'errorReports', `r-${u}`);
+    await assertSucceeds(setDoc(col(BOB), ok));
+    await assertFails(getDoc(col(BOB)));
+    await assertFails(updateDoc(col(BOB), { message: 'otro' }));
+    await assertFails(deleteDoc(col(BOB)));
+  });
+
+  it('rechaza campos extra, textos largos y sin sesión', async () => {
+    await assertFails(setDoc(doc(db(BOB), 'errorReports', 'a'), { ...ok, uid: BOB }));
+    await assertFails(setDoc(doc(db(BOB), 'errorReports', 'b'), { ...ok, message: 'x'.repeat(301) }));
+    await assertFails(setDoc(doc(db(BOB), 'errorReports', 'c'), { ...ok, kind: 'otro' }));
+    await assertFails(setDoc(doc(env.unauthenticatedContext().firestore(), 'errorReports', 'd'), ok));
+  });
+});
+
 describe('borrar entre todos', () => {
   it('un miembro pone y saca su voto; el de afuera no toca nada', async () => {
     const g = doc(db(BOB), 'groups/shared');

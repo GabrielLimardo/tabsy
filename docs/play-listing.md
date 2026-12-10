@@ -87,6 +87,7 @@ historial de cambios y estadísticas. Sin datos reales de nadie: usar un grupo d
 | Fotos (comprobantes que adjunta el usuario) | Sí | No | Funcionalidad de la app |
 | ID de dispositivo u otros (token de notificaciones FCM, en la app o en el navegador) | Sí | No (solo si activa avisos) | Funcionalidad de la app |
 | Interacciones en la app (solo si activa Estadísticas en Perfil) | Sí | No | Analítica |
+| Registros de fallos y diagnósticos (solo si activa Informes de fallos en Perfil; error técnico sin contenido ni identificadores) | Sí | No | Análisis / Funcionalidad de la app |
 
 No se recopila email (ya no hay inicio de sesión con Google). Si el build de producción no lleva `VITE_FIREBASE_MEASUREMENT_ID`,
 quita la última fila y la opción "Estadísticas" de Perfil.

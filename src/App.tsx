@@ -13,6 +13,7 @@ import { Welcome } from './screens/Welcome';
 import { CelebrationHost, Loading, ToastHost } from './ui/ui';
 import { Onboarding, needsOnboarding } from './ui/Onboarding';
 import { useEffect, useState } from 'react';
+import { initErrorReports } from './app/errorReports';
 import { initPush } from './app/push';
 import { t } from './i18n/i18n';
 
@@ -21,6 +22,7 @@ export function App() {
   const route = useRoute();
   const [onboarding, setOnboarding] = useState(needsOnboarding);
   useEffect(() => {
+    if (session) initErrorReports(repo);
     if (session) void initPush(repo).catch((e) => console.warn('push', e));
   }, [repo, session]);
   if (session === undefined) return <Loading />;

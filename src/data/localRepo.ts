@@ -29,6 +29,7 @@ export class LocalRepo implements Repo {
   readonly mode = 'local' as const;
   // Modo local: no hay servidor, así que no hay avisos push.
   async savePushToken() {}
+  async reportError() {}
   async idToken() {
     return null;
   }

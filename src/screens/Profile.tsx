@@ -7,6 +7,7 @@ import { isNative, nativeShareFile } from '../app/native';
 import { isAndroid, useInstall } from '../app/install';
 import { OCR_SIZE_MB, installOcr, removeOcr, useOcr } from '../app/ocr';
 import { PUSH_AVAILABLE, PUSH_NEEDS_INSTALL, disablePush, enablePush, usePushOn } from '../app/push';
+import { ERROR_REPORTS_AVAILABLE, setReportsConsent, useReportsConsent } from '../app/errorReports';
 import { ANALYTICS_AVAILABLE, setAnalyticsConsent, useAnalyticsConsent } from '../app/analytics';
 import { useSession, useStore } from '../app/store';
 import { t } from '../i18n/i18n';
@@ -21,6 +22,7 @@ export function Profile() {
   const groups = useGroups();
   const pushOn = usePushOn();
   const statsOn = useAnalyticsConsent();
+  const reportsOn = useReportsConsent();
   const [theme, setThemeState] = useState<Theme>(getTheme);
   const [backupBusy, setBackupBusy] = useState('');
   const importInput = useRef<HTMLInputElement>(null);
@@ -194,6 +196,15 @@ export function Profile() {
               <span className="muted small"> · {t('Qué funciones se usan, sin nombres, títulos ni importes. Ayuda a mejorar Tabsy.')}</span>
             </span>
             <input type="checkbox" checked={statsOn} onChange={(e) => setAnalyticsConsent(e.target.checked)} />
+          </label>
+        )}
+        {ERROR_REPORTS_AVAILABLE && repo.mode === 'cloud' && (
+          <label className="card check toggle-row">
+            <span className="grow">
+              <b>🐞 {t('Informes de fallos')}</b>
+              <span className="muted small"> · {t('Si la app falla, manda el error técnico, sin nombres, títulos ni importes. Ayuda a arreglarlo.')}</span>
+            </span>
+            <input type="checkbox" checked={reportsOn} onChange={(e) => setReportsConsent(e.target.checked)} />
           </label>
         )}
         <section className="card">

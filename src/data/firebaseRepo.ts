@@ -12,6 +12,7 @@ import {
   type User,
 } from 'firebase/auth';
 import {
+  addDoc,
   arrayRemove,
   arrayUnion,
   collection,
@@ -36,6 +37,7 @@ import {
   type Firestore,
 } from 'firebase/firestore';
 import { isNative } from '../app/native';
+import type { ErrorReport } from '../app/errorReports';
 import { queuePush } from '../app/push';
 import type { ActivityEvent, Expense, Group, Invite, StoredFile } from '../domain/types';
 import { spendInvite, type Write, everyoneAgreedToDelete} from './ops';
@@ -244,6 +246,11 @@ export class FirebaseRepo implements Repo {
     if (!uid) return;
     const field = kind === 'web' ? 'webTokens' : 'tokens';
     await setDoc(doc(this.db, 'pushTokens', uid), { [field]: on ? arrayUnion(token) : arrayRemove(token), lang, updatedAt: Date.now() }, { merge: true });
+  }
+
+  async reportError(report: ErrorReport) {
+    if (!this.auth.currentUser) return;
+    await addDoc(collection(this.db, 'errorReports'), report);
   }
 
   async idToken() {

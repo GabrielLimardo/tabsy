@@ -1,9 +1,13 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import { readFileSync } from 'node:fs';
 import { VitePWA } from 'vite-plugin-pwa';
+
+const version = (JSON.parse(readFileSync('package.json', 'utf-8')) as { version: string }).version;
 
 // Con --mode android (APK de Capacitor) no va el service worker: dentro del APK cachearía assets viejos.
 export default defineConfig(({ mode }) => ({
+  define: { 'import.meta.env.VITE_APP_VERSION': JSON.stringify(version) },
   plugins: [
     react(),
     mode !== 'android' &&
