@@ -52,13 +52,29 @@ export function balancesByPerson(groups: Group[], expensesByGroup: Record<string
 
 const maxAbs = (p: PersonBalance) => Math.max(...Object.values(p.net).map(Math.abs));
 
+const norm = (s: string) => s.trim().normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+
+/**
+ * Sugerencia (nunca vínculo): el único nombre sin cuenta que coincide EXACTAMENTE (ignorando
+ * mayúsculas y tildes) con el nombre de perfil de esta cuenta. Si la cuenta ya está vinculada,
+ * hay 0 o 2+ coincidencias, o el nombre ya lo ocupa otra cuenta, no se sugiere nada.
+ */
+export function suggestSeat(group: Group, uid: string, profileName: string | undefined): string | undefined {
+  if (group.links[uid] || !profileName || !norm(profileName)) return undefined;
+  const taken = new Set(Object.values(group.links));
+  const hits = group.members.filter((m) => !taken.has(m.id) && norm(m.name) === norm(profileName));
+  return hits.length === 1 ? hits[0].id : undefined;
+}
+
 /**
  * Quién aparece preseleccionado como pagador al cargar un gasto: el nombre que ocupa esta cuenta.
- * Si la cuenta todavía no eligió quién es (o su nombre ya no está), no se adivina: en un grupo de
- * varios queda sin elegir; en uno de una sola persona es esa persona.
+ * Si la cuenta todavía no eligió quién es no se vincula nada: se usa la sugerencia por nombre de
+ * perfil exacto (editable en el formulario); sin ella, en un grupo de varios queda sin elegir y en
+ * uno de una sola persona es esa persona.
  */
-export function defaultPayer(group: Group, uid: string): string | undefined {
+export function defaultPayer(group: Group, uid: string, profileName?: string): string | undefined {
   const seat = group.links[uid];
   if (seat && group.members.some((m) => m.id === seat)) return seat;
-  return group.members.length === 1 ? group.members[0].id : undefined;
+  if (group.members.length === 1) return group.members[0].id;
+  return suggestSeat(group, uid, profileName);
 }

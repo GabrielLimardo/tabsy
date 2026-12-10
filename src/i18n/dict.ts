@@ -679,6 +679,7 @@ export const DICT: Record<string, Row> = {
   'Link de invitación': ['Invitation link', 'Link di invito', 'Lien d’invitation', 'Einladungslink', 'Link de convite'],
 
   'ya en uso': ['already in use', 'già in uso', 'déjà utilisé', 'schon vergeben', 'já em uso'],
+  '¿eres tú?': ['is this you?', 'sei tu?', 'c’est toi ?', 'bist du das?', 'é você?'],
 
   'Grupo borrado': ['Group deleted', 'Gruppo eliminato', 'Groupe supprimé', 'Gruppe gelöscht', 'Grupo excluído'],
   'No se pudo borrar. Prueba de nuevo.': ['Could not delete it. Try again.', 'Non è stato possibile eliminarlo. Riprova.', 'Impossible de le supprimer. Réessayez.', 'Konnte nicht gelöscht werden. Versuche es erneut.', 'Não foi possível excluir. Tente de novo.'],

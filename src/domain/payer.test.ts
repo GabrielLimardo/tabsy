@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createGroup, linkEvent } from '../data/ops';
-import { defaultPayer } from './people';
+import { defaultPayer, suggestSeat } from './people';
 
 const gabo = { uid: 'uid-gabo', name: 'Gabo' };
 const alicia = { uid: 'uid-alicia', name: 'Alicia' };
@@ -27,4 +27,21 @@ describe('pagador por defecto', () => {
     const solo = { ...group, members: [g], links: {} };
     expect(defaultPayer(solo, alicia.uid)).toBe(g.id);
   });
+
+  it('sin vincular, sugiere por nombre de perfil exacto (sin tildes ni mayúsculas) sin vincular', () => {
+    expect(suggestSeat(group, alicia.uid, ' alícia ')).toBe(a.id);
+    expect(defaultPayer(group, alicia.uid, 'Alicia')).toBe(a.id);
+    expect(group.links[alicia.uid]).toBeUndefined();
+  });
+
+  it('no sugiere si no es exacto, está ocupado, es ambiguo o ya está vinculada', () => {
+    expect(suggestSeat(group, alicia.uid, 'Ali')).toBeUndefined();
+    expect(suggestSeat(group, alicia.uid, 'Gabo')).toBeUndefined();
+    expect(suggestSeat(group, alicia.uid, undefined)).toBeUndefined();
+    const dup = { ...group, members: [...group.members, { id: 'x', name: 'alicia' }] };
+    expect(suggestSeat(dup, alicia.uid, 'Alicia')).toBeUndefined();
+    const linked = { ...group, ...linkEvent(group, alicia, a.id).groupPatch };
+    expect(suggestSeat(linked, alicia.uid, 'Alicia')).toBeUndefined();
+  });
 });
+

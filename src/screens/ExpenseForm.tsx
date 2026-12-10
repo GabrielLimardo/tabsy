@@ -44,7 +44,7 @@ function Label({ text, required }: { text: string; required?: boolean }) {
 function Form({ group, expenses, editing, template }: { group: Group; expenses: Expense[]; editing?: Expense; template?: Expense }) {
   const { repo } = useStore();
   const session = useSession();
-  const me = defaultPayer(group, session.uid);
+  const me = defaultPayer(group, session.uid, session.name);
   const ids = group.members.map((m) => m.id);
   const solo = group.members.length === 1;
   const required = group.required ?? DEFAULT_REQUIRED;
