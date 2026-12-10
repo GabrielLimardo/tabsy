@@ -172,3 +172,20 @@ describe('importar desde Splitwise', () => {
     expect(() => parseSplitwise('Fecha;Título\n2026-01-01;x')).toThrow(/Splitwise/);
   });
 });
+
+import { planTransfer, TRANSFER_TTL_MS } from '../data/ops';
+
+describe('pasar la cuenta a otro móvil', () => {
+  const g = (id: string, links: Record<string, string>, uids: string[], members = [{ id: 'm1', name: 'Gabo' }, { id: 'm2', name: 'Ana' }]) =>
+    ({ id, name: id, emoji: '🍕', currency: 'EUR', members, links, memberUids: uids, createdAt: 0, updatedAt: 0 }) as unknown as import('./types').Group;
+
+  it('un link por grupo donde ocupo un nombre, y vence en 30 minutos', () => {
+    const groups = [g('a', { u1: 'm2' }, ['u1', 'u2']), g('b', {}, ['u1']), g('c', {}, ['u1'], [{ id: 'solo', name: 'Gabo' }]), g('d', { u1: 'm1' }, ['u9'])];
+    const { transfer, invites } = planTransfer(groups, 'u1', 'Gabo', 1000);
+    expect(transfer.seats.map((s) => [s.groupId, s.memberId])).toEqual([['a', 'm2'], ['c', 'solo']]);
+    expect(invites.map((i) => i.groupId)).toEqual(['a', 'c']);
+    expect(transfer.seats[0].inviteId).toBe(invites[0].id);
+    expect(transfer.expiresAt).toBe(1000 + TRANSFER_TTL_MS);
+    expect(transfer.id).toHaveLength(24);
+  });
+});

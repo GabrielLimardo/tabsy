@@ -39,7 +39,7 @@ import {
 import { isNative } from '../app/native';
 import type { ErrorReport } from '../app/errorReports';
 import { queuePush } from '../app/push';
-import type { ActivityEvent, Expense, Group, Invite, StoredFile } from '../domain/types';
+import type { AccountTransfer, ActivityEvent, Expense, Group, Invite, StoredFile } from '../domain/types';
 import { spendInvite, type Write, everyoneAgreedToDelete} from './ops';
 import type { Repo, Session, Unsub } from './repo';
 
@@ -280,6 +280,28 @@ export class FirebaseRepo implements Repo {
       // Escritura "a ciegas" sobre el grupo: las reglas solo dejan sumarse a uno mismo y con un link con usos libres.
       tx.update(groupRef, { memberUids: arrayUnion(uid), [`joinedVia.${uid}`]: inviteId, updatedAt: Date.now() });
     });
+  }
+
+  async createTransfer(transfer: AccountTransfer) {
+    await setDoc(doc(this.db, 'transfers', transfer.id), clean(transfer));
+  }
+
+  async getTransfer(id: string) {
+    try {
+      const snap = await getDoc(doc(this.db, 'transfers', id));
+      return snap.exists() ? (snap.data() as AccountTransfer) : null;
+    } catch {
+      return null; // vencido: las reglas no dejan leerlo
+    }
+  }
+
+  async deleteTransfer(id: string) {
+    await deleteDoc(doc(this.db, 'transfers', id));
+  }
+
+  async readGroup(groupId: string) {
+    const snap = await getDoc(doc(this.db, 'groups', groupId));
+    return snap.exists() ? (snap.data() as Group) : null;
   }
 
   async putFile(file: StoredFile) {

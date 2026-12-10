@@ -218,3 +218,26 @@ export interface Transfer {
   to: string;
   amount: Cents;
 }
+
+/**
+ * Pasar la cuenta a otro móvil: el móvil viejo crea un link de invitación por grupo y lo junta acá,
+ * con el nombre que ocupa en cada uno. El móvil nuevo entra con esos links y se sienta en el mismo nombre.
+ * El código (24 caracteres) es el secreto y vence en `expiresAt` (30 minutos).
+ */
+export interface AccountTransfer {
+  id: string;
+  createdBy: string;
+  createdAt: number;
+  expiresAt: number;
+  /** Nombre de perfil de quien lo creó (el móvil nuevo lo toma). */
+  name: string;
+  seats: TransferSeat[];
+}
+
+export interface TransferSeat {
+  groupId: string;
+  inviteId: string;
+  memberId: string;
+  groupName: string;
+  emoji: string;
+}

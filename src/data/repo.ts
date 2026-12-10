@@ -1,4 +1,4 @@
-import type { ActivityEvent, Expense, Group, Invite, StoredFile } from '../domain/types';
+import type { AccountTransfer, ActivityEvent, Expense, Group, Invite, StoredFile } from '../domain/types';
 import type { ErrorReport } from '../app/errorReports';
 import type { Write } from './ops';
 
@@ -53,6 +53,14 @@ export interface Repo {
    * Si ya era miembro no gasta nada. Tira error si el link no existe o ya se usó.
    */
   join(groupId: string, inviteId: string, uid: string): Promise<void>;
+
+  // Pasar la cuenta a otro móvil
+  createTransfer(transfer: AccountTransfer): Promise<void>;
+  /** null si no existe o ya venció. */
+  getTransfer(id: string): Promise<AccountTransfer | null>;
+  deleteTransfer(id: string): Promise<void>;
+  /** Lee el grupo una vez (ya siendo miembro). */
+  readGroup(groupId: string): Promise<Group | null>;
 
   // Comprobantes (foto o archivo de un gasto)
   putFile(file: StoredFile): Promise<void>;

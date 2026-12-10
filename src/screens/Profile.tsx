@@ -13,6 +13,9 @@ import { useSession, useStore } from '../app/store';
 import { t } from '../i18n/i18n';
 import { LangSelect } from '../ui/LangSelect';
 import { ImportSheet } from '../ui/ImportSheet';
+import { TransferSheet } from '../ui/TransferSheet';
+import { planTransfer } from '../data/ops';
+import type { AccountTransfer } from '../domain/types';
 import { parseSplitwise, type ImportResult } from '../domain/importCsv';
 import { APP_VERSION, CHANGELOG_URL, DONATE_URL, LICENSE_URL, PRIVACY_URL, SOURCE_URL } from '../app/links';
 import { BottomNav, TopBar, toast } from '../ui/ui';
@@ -30,6 +33,24 @@ export function Profile() {
   const [backupBusy, setBackupBusy] = useState('');
   const importInput = useRef<HTMLInputElement>(null);
   const csvInput = useRef<HTMLInputElement>(null);
+  const [transfer, setTransfer] = useState<AccountTransfer | null>(null);
+  const [transferBusy, setTransferBusy] = useState(false);
+  const startTransfer = async () => {
+    if (!groups) return;
+    setTransferBusy(true);
+    try {
+      const plan = planTransfer(groups, session.uid, session.name);
+      if (!plan.transfer.seats.length) return toast(t('No tienes grupos para pasar.'));
+      for (const inv of plan.invites) await repo.createInvite(inv);
+      await repo.createTransfer(plan.transfer);
+      setTransfer(plan.transfer);
+    } catch (e) {
+      console.warn(e);
+      toast(t('No se pudo crear el código. Revisa la conexión.'));
+    } finally {
+      setTransferBusy(false);
+    }
+  };
   const [imported, setImported] = useState<{ result: ImportResult; fileName: string } | null>(null);
   const readSplitwise = async (file: File | undefined) => {
     if (!file) return;
@@ -234,6 +255,16 @@ export function Profile() {
           </div>
           <input ref={importInput} type="file" accept="application/json,.json" hidden onChange={(e) => (void importBackup(e.target.files?.[0]), (e.target.value = ''))} />
         </section>
+        {repo.mode === 'cloud' && (
+          <section className="card">
+            <h3>📲 {t('Pasar a otro móvil')}</h3>
+            <p className="muted small">{t('Crea un código QR y escanéalo con el móvil nuevo: entra a tus mismos grupos, con tu mismo nombre, sin volver a invitar a nadie.')}</p>
+            <button className="btn primary wide" disabled={transferBusy || !groups?.length} onClick={() => void startTransfer()}>
+              {transferBusy ? t('Preparando…') : t('Crear código')}
+            </button>
+          </section>
+        )}
+        {transfer && <TransferSheet transfer={transfer} onClose={() => setTransfer(null)} />}
         <section className="card">
           <h3>📥 {t('Importar desde Splitwise')}</h3>
           <p className="muted small">{t('En Splitwise: grupo → Configuración → Exportar como hoja de cálculo. Elige ese archivo .csv y se crea un grupo con los mismos saldos.')}</p>
@@ -268,7 +299,7 @@ export function Profile() {
           <section className="card">
             <h3>{t('Cuenta sin login')}</h3>
             <p className="muted small">
-              {t('Tus grupos están atados a esta instalación. Para cambiar de móvil usa Exportar y Restaurar. Si desinstalas la app, borras sus datos o cierras sesión sin una copia, pierdes el acceso.')}
+              {t('Tus grupos están atados a esta instalación. Para cambiar de móvil usa "Pasar a otro móvil". Si desinstalas la app, borras sus datos o cierras sesión antes, pierdes el acceso.')}
             </p>
           </section>
         )}

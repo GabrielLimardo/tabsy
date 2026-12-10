@@ -578,3 +578,8 @@ a.btn { display: flex; align-items: center; justify-content: center; text-decora
   .two-col { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 24px; align-items: start; }
   .side-col { position: sticky; top: 12px; }
 }
+
+/* Pasar la cuenta a otro móvil */
+.qr-box { display: grid; place-items: center; min-height: 270px; background: #fff; border-radius: 16px; padding: 10px; }
+.qr-box img { image-rendering: pixelated; max-width: 100%; height: auto; }
+.plain-list { margin: 0; padding-left: 18px; }

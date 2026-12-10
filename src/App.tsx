@@ -9,6 +9,7 @@ import { Home } from './screens/Home';
 import { Join } from './screens/Join';
 import { Profile } from './screens/Profile';
 import { Search } from './screens/Search';
+import { ReceiveTransfer } from './screens/ReceiveTransfer';
 import { QuickAdd } from './screens/Home';
 import { Welcome } from './screens/Welcome';
 import { CelebrationHost, Loading, ToastHost } from './ui/ui';
@@ -43,6 +44,7 @@ function Screen({ route }: { route: ReturnType<typeof useRoute> }) {
   if (a === 'activity') return <Activity />;
   if (a === 'profile') return <Profile />;
   if (a === 'search') return <Search />;
+  if (a === 'transfer' && b) return <ReceiveTransfer code={b} />;
   if (a === 'add') return <QuickAdd />;
   if (a === 'new') return <NewGroup />;
   if (a === 'join' && b) return <Join groupId={b} code={c} />;

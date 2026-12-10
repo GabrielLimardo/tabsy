@@ -1,4 +1,4 @@
-import type { ActivityEvent, Expense, Group, Invite, StoredFile } from '../domain/types';
+import type { AccountTransfer, ActivityEvent, Expense, Group, Invite, StoredFile } from '../domain/types';
 import { newId, spendInvite, type Write, everyoneAgreedToDelete} from './ops';
 import type { Repo, Session, Unsub } from './repo';
 
@@ -14,6 +14,7 @@ interface Db {
   expenses: Record<string, Expense>;
   activity: Record<string, ActivityEvent>;
   invites: Record<string, Invite>;
+  transfers?: Record<string, AccountTransfer>;
 }
 
 const DB_KEY = 'tabsy:db:v1';
@@ -185,6 +186,27 @@ export class LocalRepo implements Repo {
     if (!this.db.groups[invite.groupId]) throw new Error('El grupo no existe');
     this.db.invites[invite.id] = invite;
     this.save();
+  }
+
+  // En modo local los datos viven en este navegador: el traspaso solo sirve dentro del mismo navegador.
+  async createTransfer(transfer: AccountTransfer) {
+    this.db.transfers = { ...(this.db.transfers ?? {}), [transfer.id]: transfer };
+    this.save();
+  }
+
+  async getTransfer(id: string) {
+    const tr = this.db.transfers?.[id];
+    return tr && tr.expiresAt > Date.now() ? tr : null;
+  }
+
+  async deleteTransfer(id: string) {
+    if (!this.db.transfers?.[id]) return;
+    delete this.db.transfers[id];
+    this.save();
+  }
+
+  async readGroup(groupId: string) {
+    return this.db.groups[groupId] ?? null;
   }
 
   async join(groupId: string, inviteId: string, uid: string) {

@@ -15,6 +15,7 @@ service cloud.firestore {
 
     function signedIn() { return request.auth != null; }
 
+
     // Informes de fallos (opcionales, ya limpiados en la app): solo se pueden crear; se leen desde la consola de Firebase.
     match /errorReports/{id} {
       allow read, update, delete: if false;
@@ -37,6 +38,22 @@ service cloud.firestore {
         && (!('members' in d) || (d.members is list && d.members.size() <= 100));
     }
     function expenseSizeOk(d) { return textOk(d, 'title', 300) && textOk(d, 'note', 2000); }
+
+    // Pasar la cuenta a otro móvil: quien tiene el código (24 caracteres, el secreto) lo lee mientras no venza
+    // (30 minutos). Lo crea y lo borra solo su dueño. Dentro van links de invitación normales, así que
+    // entrar a cada grupo sigue pasando por las reglas de los grupos.
+    match /transfers/{code} {
+      allow get: if signedIn() && resource.data.expiresAt > request.time.toMillis();
+      allow list, update: if false;
+      allow create: if signedIn()
+        && request.resource.data.id == code
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.expiresAt is number
+        && request.resource.data.expiresAt <= request.time.toMillis() + 3600000
+        && request.resource.data.seats is list && request.resource.data.seats.size() <= 200
+        && textOk(request.resource.data, 'name', 200);
+      allow delete: if signedIn() && resource.data.createdBy == request.auth.uid;
+    }
 
     match /groups/{groupId} {
       function isMember() { return signedIn() && request.auth.uid in resource.data.memberUids; }

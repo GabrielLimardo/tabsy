@@ -304,3 +304,28 @@ describe('topes de tamaño', () => {
     await assertFails(updateDoc(doc(db(OWNER), 'groups/shared/expenses/e1'), { note: 'x'.repeat(2001), updatedBy: { uid: OWNER, name: 'O' }, updatedAt: 6 }));
   });
 });
+
+describe('pasar la cuenta a otro móvil', () => {
+  const tr = (id: string, uid: string, expiresAt: number) => ({ id, createdBy: uid, createdAt: Date.now(), expiresAt, name: 'Owner', seats: [{ groupId: 'shared', inviteId: 'CODE1', memberId: 'm1', groupName: 'Casa', emoji: '🏠' }] });
+
+  it('solo se crea a nombre propio, con vencimiento corto', async () => {
+    const soon = Date.now() + 30 * 60 * 1000;
+    await assertSucceeds(setDoc(doc(db(OWNER), 'transfers/T1'), tr('T1', OWNER, soon)));
+    await assertFails(setDoc(doc(db(EVE), 'transfers/T2'), tr('T2', OWNER, soon)));
+    await assertFails(setDoc(doc(db(OWNER), 'transfers/T3'), tr('T3', OWNER, Date.now() + 2 * 3600 * 1000)));
+    await assertFails(setDoc(doc(db(OWNER), 'transfers/T4'), tr('OTRO', OWNER, soon)));
+  });
+
+  it('con el código se lee mientras no venza; no se listan ni se editan; lo borra solo el dueño', async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      const f = ctx.firestore() as unknown as Firestore;
+      await setDoc(doc(f, 'transfers/OK'), tr('OK', OWNER, Date.now() + 600000));
+      await setDoc(doc(f, 'transfers/OLD'), tr('OLD', OWNER, Date.now() - 1000));
+    });
+    await assertSucceeds(getDoc(doc(db(EVE), 'transfers/OK')));
+    await assertFails(getDoc(doc(db(EVE), 'transfers/OLD')));
+    await assertFails(updateDoc(doc(db(OWNER), 'transfers/OK'), { expiresAt: Date.now() + 9e9 }));
+    await assertFails(deleteDoc(doc(db(EVE), 'transfers/OK')));
+    await assertSucceeds(deleteDoc(doc(db(OWNER), 'transfers/OK')));
+  });
+});

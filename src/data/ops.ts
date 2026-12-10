@@ -1,6 +1,6 @@
 import { diffExpense } from '../domain/diff';
 import { dueRuns, recurringExpenseId } from '../domain/recurring';
-import { COMMENT_MAX, DEFAULT_REQUIRED, type CustomCategory, type UndoMode, type ActivityEvent, type Invite, type ActivitySummary, type Actor, type Expense, type Group, type Member, type RecurringExpense, type RepeatEvery, type RequiredFields } from '../domain/types';
+import { COMMENT_MAX, DEFAULT_REQUIRED, type CustomCategory, type UndoMode, type ActivityEvent, type Invite, type ActivitySummary, type AccountTransfer, type TransferSeat, type Actor, type Expense, type Group, type Member, type RecurringExpense, type RepeatEvery, type RequiredFields } from '../domain/types';
 
 /**
  * Operaciones puras: dado el estado actual y lo que quiere hacer el usuario, devuelven
@@ -389,4 +389,25 @@ export function unvoteDelete(group: Group, uid: string, now = Date.now()): { gro
   const name = group.members.find((m) => m.id === group.links[uid])?.name ?? 'Alguien';
   const ev = event(group.id, { uid, name }, now, { type: 'group.updated', title: `${name} ya no quiere borrar el grupo` });
   return { groupPatch: { deleteVotes: after, archived: false, lastActivity: summary(ev), updatedAt: now }, event: ev };
+}
+
+// ── Pasar la cuenta a otro móvil ────────────────────────────────────────
+
+export const TRANSFER_TTL_MS = 30 * 60 * 1000;
+
+/**
+ * Lo que crea el móvil viejo: un link de invitación por cada grupo donde ocupa un nombre, y el
+ * traspaso que los junta. Los grupos donde todavía no eligió quién es no se pasan.
+ */
+export function planTransfer(groups: Group[], uid: string, name: string, now = Date.now()): { transfer: AccountTransfer; invites: Invite[] } {
+  const invites: Invite[] = [];
+  const seats: TransferSeat[] = [];
+  for (const g of groups) {
+    const memberId = g.links[uid] ?? (g.members.length === 1 ? g.members[0].id : undefined);
+    if (!memberId || !g.memberUids.includes(uid)) continue;
+    const inv = createInvite(g, uid, now);
+    invites.push(inv);
+    seats.push({ groupId: g.id, inviteId: inv.id, memberId, groupName: g.name, emoji: g.emoji });
+  }
+  return { transfer: { id: newId(24), createdBy: uid, createdAt: now, expiresAt: now + TRANSFER_TTL_MS, name, seats }, invites };
 }
