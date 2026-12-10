@@ -23,11 +23,11 @@ Gratis para Android y web · sin anuncios · sin registrarte · por **Nimbo Labs
 <img src="site/img/vitrina.png" alt="Tabsy: saldos del grupo, lista de gastos e historial de cambios" width="100%">
 
 **[Sitio web](https://gabriellimardo.github.io/tabsy/)** ·
-**[Funciones](#-funciones)** ·
-**[Capturas](#-capturas)** ·
-**[Instalar](#-descargar-e-instalar)** ·
-**[Desarrollo](#%EF%B8%8F-para-desarrolladores)** ·
-**[Licencia](#-licencia-y-marca)**
+**[Funciones](#funciones)** ·
+**[Capturas](#capturas)** ·
+**[Instalar](#instalar)** ·
+**[Desarrollo](#desarrollo)** ·
+**[Licencia](#licencia)**
 
 </div>
 
@@ -38,6 +38,8 @@ Gratis para Android y web · sin anuncios · sin registrarte · por **Nimbo Labs
 Tabsy anota los gastos de tu grupo (la casa, un viaje, una cena, tu pareja) y te dice **quién le debe a quién**.
 Cada uno carga los gastos desde su móvil, y cada cambio queda en el historial: quién agregó, editó o borró qué, y cuándo.
 Funciona igual **en el navegador (PWA instalable) y en Android** (Capacitor): una sola base de código.
+
+<a id="funciones"></a>
 
 ## ✨ Funciones
 
@@ -174,18 +176,24 @@ es, en, it, fr, de y pt. Tema claro, oscuro o automático.
 
 </details>
 
+<a id="capturas"></a>
+
 ## 📱 Capturas
 
 <img src="site/img/tira-capturas.png" alt="Inicio, gastos, productos del ticket, saldos, actividad y estadísticas" width="100%">
 
 <table>
 <tr>
-<td width="25%" align="center"><img src="site/img/telefonos/7-home.png" alt="Inicio"><br><sub>Inicio</sub></td>
-<td width="25%" align="center"><img src="site/img/telefonos/1-gastos.png" alt="Gastos"><br><sub>Gastos</sub></td>
-<td width="25%" align="center"><img src="site/img/telefonos/4-saldos.png" alt="Saldos"><br><sub>Saldos</sub></td>
-<td width="25%" align="center"><img src="site/img/telefonos/5-actividad.png" alt="Actividad"><br><sub>Actividad</sub></td>
+<td width="50%" align="center"><img src="site/img/telefonos/7-home.png" width="210" alt="Inicio"><br><sub>Inicio</sub></td>
+<td width="50%" align="center"><img src="site/img/telefonos/1-gastos.png" width="210" alt="Gastos"><br><sub>Gastos</sub></td>
+</tr>
+<tr>
+<td width="50%" align="center"><img src="site/img/telefonos/4-saldos.png" width="210" alt="Saldos"><br><sub>Saldos</sub></td>
+<td width="50%" align="center"><img src="site/img/telefonos/5-actividad.png" width="210" alt="Actividad"><br><sub>Actividad</sub></td>
 </tr>
 </table>
+
+<a id="instalar"></a>
 
 ## 📥 Descargar e instalar
 
@@ -214,6 +222,8 @@ Tabsy es **software libre**. Puedes leer el código, abrir *issues* con ideas o 
 mira [CONTRIBUTING.md](CONTRIBUTING.md). Para reportar una vulnerabilidad, [SECURITY.md](SECURITY.md).
 
 ---
+
+<a id="desarrollo"></a>
 
 ## 🛠️ Para desarrolladores
 
@@ -379,6 +389,8 @@ Tabsy no usa servidor propio: cada copia necesita su proyecto de Firebase (grati
 **No uses el proyecto de Firebase de la app oficial**: crea el tuyo.
 
 ---
+
+<a id="licencia"></a>
 
 ## 📄 Licencia y marca
 
