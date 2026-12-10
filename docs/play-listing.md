@@ -85,7 +85,7 @@ historial de cambios y estadísticas. Sin datos reales de nadie: usar un grupo d
 | Otra información financiera (gastos que carga el usuario) | Sí | Sí | Funcionalidad de la app |
 | Otro contenido generado por el usuario (títulos, notas) | Sí | No | Funcionalidad de la app |
 | Fotos (comprobantes que adjunta el usuario) | Sí | No | Funcionalidad de la app |
-| ID de dispositivo u otros (token de notificaciones FCM) | Sí | No (solo si activa avisos) | Funcionalidad de la app |
+| ID de dispositivo u otros (token de notificaciones FCM, en la app o en el navegador) | Sí | No (solo si activa avisos) | Funcionalidad de la app |
 | Interacciones en la app (solo si activa Estadísticas en Perfil) | Sí | No | Analítica |
 
 No se recopila email (ya no hay inicio de sesión con Google). Si el build de producción no lleva `VITE_FIREBASE_MEASUREMENT_ID`,
