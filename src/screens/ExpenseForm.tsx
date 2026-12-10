@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { track } from '../app/analytics';
-import { actorFor, createExpense, editGroup, newId, newRecurring, updateExpense, type ExpenseDraft } from '../data/ops';
+import { actorFor, createExpense, editGroup, newId, newRecurring, updateExpense, withRepeat, type ExpenseDraft } from '../data/ops';
+import { parseRepeatCode, repeatCode } from '../domain/recurring';
+import { repeatLabel } from '../ui/repeat';
 import { rememberGroup } from '../app/lastGroup';
 import { back, go } from '../app/router';
 import { encodeFile, type Encoded } from '../app/files';
@@ -127,6 +129,7 @@ function Form({ group, expenses, editing, template }: { group: Group; expenses: 
   const ruleId = editing?.id.startsWith('rec_') ? editing.id.split('_')[1] : undefined;
   const rule = (group.recurring ?? []).find((r) => r.id === ruleId);
   const [repeat, setRepeat] = useState(!!rule);
+  const [repeatEvery, setRepeatEvery] = useState(() => repeatCode(rule));
 
   // El campo de importe suma: "12,50 + 3 + 8,20", como las partes de un ticket.
   const sum = parseSum(amountText);
@@ -229,8 +232,9 @@ function Form({ group, expenses, editing, template }: { group: Group; expenses: 
     const list = group.recurring ?? [];
     if (!repeat) return rule ? list.filter((r) => r.id !== rule.id) : undefined;
     const { receipt: _r, items: _i, date: _d, ...tpl } = final;
-    if (!rule) return [...list, newRecurring(tpl, final.date, actor)];
-    return list.map((r) => (r.id === rule.id ? { ...r, template: tpl, day: Math.min(Number(final.date.slice(8, 10)), 28) } : r));
+    const { every, interval } = parseRepeatCode(repeatEvery);
+    if (!rule) return [...list, newRecurring(tpl, final.date, actor, every, interval)];
+    return list.map((r) => (r.id === rule.id ? withRepeat({ ...r, template: tpl }, final.date, every, interval) : r));
   };
 
   const save = async () => {
@@ -284,7 +288,8 @@ function Form({ group, expenses, editing, template }: { group: Group; expenses: 
           // Gasto fijo: este mes ya quedó cargado; los próximos se cargan solos el mismo día.
           // Sin comprobante ni productos (son de este ticket puntual).
           const { receipt: _r, items: _i, date: _d, ...tpl } = final;
-          const r = editGroup(group, { name: group.name, emoji: group.emoji, members: group.members, recurring: [...(group.recurring ?? []), newRecurring(tpl, final.date, actor)] }, actor);
+          const { every, interval } = parseRepeatCode(repeatEvery);
+          const r = editGroup(group, { name: group.name, emoji: group.emoji, members: group.members, recurring: [...(group.recurring ?? []), newRecurring(tpl, final.date, actor, every, interval)] }, actor);
           if (r) await repo.patchGroup(group.id, r.groupPatch, r.event);
         }
         track('expense_added', { kind, split: final.splitMode, receipt: !!final.receipt, items: !!final.items?.length, foreign: !!final.currency, recurring: repeat });
@@ -634,13 +639,26 @@ function Form({ group, expenses, editing, template }: { group: Group; expenses: 
           <p className="hint future-hint">📅 {t('Gasto a futuro: no cuenta en el saldo hasta el {date}.', { date: formatShortDay(date) })}</p>
         )}
         {kind !== 'transfer' && (
-          <label className="check repeat-check">
-            <input type="checkbox" checked={repeat} onChange={(e) => setRepeat(e.target.checked)} />
-            <span>
-              🔁 {t('Repetir cada mes')}
-              {repeat && <span className="muted small"> · {t('se carga solo el día {d} de cada mes', { d: Math.min(Number(date.slice(8, 10)), 28) })}</span>}
-            </span>
-          </label>
+          <div className="repeat-row">
+            <label className="check repeat-check grow">
+              <input type="checkbox" checked={repeat} onChange={(e) => setRepeat(e.target.checked)} />
+              <span>
+                🔁 {t('Repetir')}
+                {repeat && <span className="muted small"> · {repeatLabel({ ...parseRepeatCode(repeatEvery), day: Math.min(Number(date.slice(8, 10)), 28), lastDate: date })}</span>}
+              </span>
+            </label>
+            {repeat && (
+              <select value={repeatEvery} onChange={(e) => setRepeatEvery(e.target.value)} aria-label={t('Cada cuánto')}>
+                <option value="week:1">{t('Cada semana')}</option>
+                <option value="week:2">{t('Cada 2 semanas')}</option>
+                <option value="month:1">{t('Cada mes')}</option>
+                <option value="month:2">{t('Cada 2 meses')}</option>
+                <option value="month:3">{t('Cada 3 meses')}</option>
+                <option value="month:6">{t('Cada 6 meses')}</option>
+                <option value="year:1">{t('Cada año')}</option>
+              </select>
+            )}
+          </div>
         )}
 
 

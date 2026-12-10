@@ -17,6 +17,7 @@ import { WhoAmI } from '../ui/WhoAmI';
 import { InviteSheet } from '../ui/InviteSheet';
 import { BudgetBar } from '../ui/BudgetBar';
 import { StatsTab } from './StatsTab';
+import { repeatLabel } from '../ui/repeat';
 import { Empty, Loading, MemberAvatar, MoreIcon, Money, Segmented, TopBar, celebrate, copyText, shareOrCopy, shareWhatsApp, toast } from '../ui/ui';
 
 type Tab = 'expenses' | 'balances' | 'stats' | 'activity';
@@ -295,9 +296,9 @@ function ExpensesTab({ group, expenses, me, seenAt }: { group: Group; expenses: 
    * un gasto fijo llevan su id dentro (rec_<idDelFijo>_<añoMes>), así que la fila puede decir
    * cuándo vuelve sin tener que entrar a Editar grupo a buscarlo.
    */
-  const repeatDay = (e: Expense): number | undefined => {
+  const repeatRule = (e: Expense) => {
     if (!e.id.startsWith('rec_')) return undefined;
-    return group.recurring?.find((r) => r.id === e.id.split('_')[1])?.day;
+    return group.recurring?.find((r) => r.id === e.id.split('_')[1]);
   };
 
   const renderDay = (day: string, list: Expense[]) => (
@@ -308,7 +309,7 @@ function ExpensesTab({ group, expenses, me, seenAt }: { group: Group; expenses: 
           const fresh = e.updatedBy.uid !== session.uid && e.updatedAt > seenAt;
           const edited = e.updatedAt > e.createdAt;
           const future = e.date > today;
-          const repeat = repeatDay(e);
+          const repeat = repeatRule(e);
           return (
             <li key={e.id}>
               <a className={`expense-row card ${fresh ? 'unseen' : ''} ${future ? 'future' : ''}`} href={`#/g/${group.id}/e/${e.id}`}>
@@ -333,7 +334,7 @@ function ExpensesTab({ group, expenses, me, seenAt }: { group: Group; expenses: 
                         {e.kind === 'income' ? t('Recibió') : t('Pagó')} <b>{Object.keys(e.payers).map(name).join(' + ')}</b>
                       </>
                     )}
-                    {repeat && <span className="muted"> · {t('se repite el {d} de cada mes', { d: repeat })}</span>}
+                    {repeat && <span className="muted"> · {repeatLabel(repeat)}</span>}
                     {e.currency && e.originalAmount != null && <span className="muted"> · {formatMoney(e.originalAmount, e.currency)}</span>}
                     {edited && (
                       <span className="muted"> · {t('editado por {name}', { name: e.updatedBy.uid === session.uid ? t('tú') : e.updatedBy.name })}</span>

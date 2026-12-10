@@ -53,12 +53,21 @@ export const GROUP_COLORS = ['#5b8cff', '#35d39a', '#ff8a5b', '#c77dff', '#ffd16
 export type RecurringTemplate = Pick<Expense, 'kind' | 'title' | 'category' | 'amount' | 'payers' | 'splitMode' | 'split'> &
   Partial<Pick<Expense, 'note' | 'currency' | 'originalAmount' | 'rate'>>;
 
+/** Cada cuánto se repite un gasto fijo. Sin `every` (los gastos fijos de antes) = cada mes. */
+export type RepeatEvery = 'week' | 'month' | 'year';
+
 export interface RecurringExpense {
   id: string;
   /** Día del mes en que se carga (1–28, así existe en todos los meses). */
   day: number;
-  /** Último mes ya cargado (YYYY-MM). */
+  /** Último mes ya cargado (YYYY-MM). En los semanales, el mes de `lastDate`. */
   lastMonth: string;
+  /** Cada cuánto: semana, mes o año (falta = mes). */
+  every?: RepeatEvery;
+  /** Cada cuántas semanas/meses/años (falta = 1). */
+  interval?: number;
+  /** Solo semanales: último día ya cargado (YYYY-MM-DD). */
+  lastDate?: string;
   template: RecurringTemplate;
   createdBy: Actor;
 }

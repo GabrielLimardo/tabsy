@@ -1,6 +1,6 @@
 import { diffExpense } from '../domain/diff';
-import { dueMonths, recurringDate, recurringExpenseId } from '../domain/recurring';
-import { DEFAULT_REQUIRED, type CustomCategory, type UndoMode, type ActivityEvent, type Invite, type ActivitySummary, type Actor, type Expense, type Group, type Member, type RecurringExpense, type RequiredFields } from '../domain/types';
+import { dueRuns, recurringExpenseId } from '../domain/recurring';
+import { DEFAULT_REQUIRED, type CustomCategory, type UndoMode, type ActivityEvent, type Invite, type ActivitySummary, type Actor, type Expense, type Group, type Member, type RecurringExpense, type RepeatEvery, type RequiredFields } from '../domain/types';
 
 /**
  * Operaciones puras: dado el estado actual y lo que quiere hacer el usuario, devuelven
@@ -153,16 +153,17 @@ export function materializeRecurring(group: Group, existingIds: Set<string>, act
   const writes: Write[] = [];
   let changed = false;
   const next = (group.recurring ?? []).map((r) => {
-    const months = dueMonths(r, today);
-    if (!months.length) return r;
+    const runs = dueRuns(r, today);
+    if (!runs.length) return r;
     changed = true;
-    for (const m of months) {
-      const id = recurringExpenseId(r.id, m);
+    for (const run of runs) {
+      const id = recurringExpenseId(r.id, run.key);
       if (existingIds.has(id)) continue;
-      const w = createExpense(group, { ...r.template, date: recurringDate(m, r.day) }, actor, now);
+      const w = createExpense(group, { ...r.template, date: run.date }, actor, now);
       writes.push({ ...w, expense: { ...w.expense!, id }, event: { ...w.event, expenseId: id } });
     }
-    return { ...r, lastMonth: months[months.length - 1] };
+    const lastRun = runs[runs.length - 1];
+    return r.every === 'week' ? { ...r, lastDate: lastRun.date, lastMonth: lastRun.date.slice(0, 7) } : { ...r, lastMonth: lastRun.key };
   });
   if (!changed || !writes.length) return [];
   const last = writes[writes.length - 1];
@@ -170,9 +171,23 @@ export function materializeRecurring(group: Group, existingIds: Set<string>, act
   return writes;
 }
 
-/** Nuevo gasto fijo a partir de un gasto recién cargado: este mes ya cuenta, sigue el próximo. */
-export function newRecurring(template: RecurringExpense['template'], date: string, actor: Actor): RecurringExpense {
-  return { id: newId(10), day: Math.min(Number(date.slice(8, 10)), 28), lastMonth: date.slice(0, 7), template, createdBy: actor };
+/**
+ * Nuevo gasto fijo a partir de un gasto recién cargado: esa vez ya cuenta, sigue la próxima.
+ * Sin frecuencia = cada mes (como los de antes, sin campos nuevos).
+ */
+export function newRecurring(template: RecurringExpense['template'], date: string, actor: Actor, every: RepeatEvery = 'month', interval = 1): RecurringExpense {
+  const base: RecurringExpense = { id: newId(10), day: Math.min(Number(date.slice(8, 10)), 28), lastMonth: date.slice(0, 7), template, createdBy: actor };
+  return withRepeat(base, date, every, interval);
+}
+
+/** Cambia la frecuencia de un gasto fijo tomando `date` como la última vez cargada. */
+export function withRepeat(r: RecurringExpense, date: string, every: RepeatEvery, interval: number): RecurringExpense {
+  const { every: _e, interval: _i, lastDate: _l, ...rest } = r;
+  const out: RecurringExpense = { ...rest, day: Math.min(Number(date.slice(8, 10)), 28) };
+  if (every !== 'month') out.every = every;
+  if (interval > 1) out.interval = interval;
+  if (every === 'week') out.lastDate = date;
+  return out;
 }
 
 // ── Deshacer desde Actividad ────────────────────────────────────────────

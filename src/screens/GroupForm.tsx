@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { repeatLabel } from '../ui/repeat';
 import { avatarFromFile } from '../app/files';
 import { formatMoney, parseAmount } from '../domain/money';
 import { actorFor, createGroup, editGroup, isGroupOwner, newId } from '../data/ops';
@@ -293,7 +294,7 @@ function EditGroupForm({ group, usedIds }: { group: Group; usedIds: Set<string> 
                   <span className="cat-emoji">{r.template.category}</span>
                   <span className="grow">
                     {r.template.title}
-                    <span className="muted small"> · {t('día {d}', { d: r.day })}</span>
+                    <span className="muted small"> · {repeatLabel(r)}</span>
                   </span>
                   <span className="small">{formatMoney(r.template.amount, group.currency)}</span>
                   <button type="button" className="icon-btn small-x" aria-label={t('Dejar de repetir')} onClick={() => setRecurring(recurring.filter((x) => x.id !== r.id))}>
@@ -302,7 +303,7 @@ function EditGroupForm({ group, usedIds }: { group: Group; usedIds: Set<string> 
                 </div>
               ))}
             </div>
-            <p className="hint">{t('Se cargan solos cada mes. Quitarlo no borra los gastos ya cargados.')}</p>
+            <p className="hint">{t('Se cargan solos. Quitarlo no borra los gastos ya cargados.')}</p>
           </>
         )}
         {group.members.length > 1 && (
