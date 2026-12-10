@@ -10,6 +10,7 @@ import { shareOf, validateExpense } from '../domain/balances';
 import { CATEGORIES, OTHER, categoryName, firstGrapheme, guessCategory, lastGrapheme } from '../domain/categories';
 import { CURRENCIES, convert, fetchRate, parseRate } from '../domain/currency';
 import { fillRemainder, formatMoney, parseAmount, parseSum } from '../domain/money';
+import { defaultPayer } from '../domain/people';
 import { itemsTotal, splitByItems } from '../domain/receipt';
 import { formatShortDay, suggestTitles, todayIso } from '../domain/text';
 import { DEFAULT_REQUIRED, type Actor, type Attachment, type Expense, type ExpenseKind, type Group, type ReceiptItem, type RecurringExpense, type SplitMode } from '../domain/types';
@@ -43,7 +44,7 @@ function Label({ text, required }: { text: string; required?: boolean }) {
 function Form({ group, expenses, editing, template }: { group: Group; expenses: Expense[]; editing?: Expense; template?: Expense }) {
   const { repo } = useStore();
   const session = useSession();
-  const me = group.links[session.uid] ?? group.members[0]?.id;
+  const me = defaultPayer(group, session.uid);
   const ids = group.members.map((m) => m.id);
   const solo = group.members.length === 1;
   const required = group.required ?? DEFAULT_REQUIRED;
@@ -71,7 +72,7 @@ function Form({ group, expenses, editing, template }: { group: Group; expenses: 
   const cameraInput = useRef<HTMLInputElement>(null);
   const amountInput = useRef<HTMLInputElement>(null);
   const [multiPayer, setMultiPayer] = useState(template ? Object.keys(template.payers).length > 1 : false);
-  const [payer, setPayer] = useState(template ? Object.keys(template.payers)[0] : me);
+  const [payer, setPayer] = useState<string | undefined>(template ? Object.keys(template.payers)[0] : me);
   const [payerAmounts, setPayerAmounts] = useState<Record<string, string>>(
     template ? Object.fromEntries(Object.entries(template.payers).map(([k, v]) => [k, centsToText(v)])) : {},
   );
@@ -585,7 +586,8 @@ function Form({ group, expenses, editing, template }: { group: Group; expenses: 
           {!multiPayer && !solo ? (
             <label className="field grow">
               <span>{kind === 'income' ? t('Lo recibió') : kind === 'transfer' ? t('De') : t('Pagó')}</span>
-              <select value={payer} onChange={(e) => setPayer(e.target.value)}>
+              <select value={payer ?? ''} onChange={(e) => setPayer(e.target.value)}>
+                {!payer && <option value="" disabled>{t('Elige quién')}</option>}
                 {group.members.map((m) => (
                   <option key={m.id} value={m.id}>
                     {m.name}

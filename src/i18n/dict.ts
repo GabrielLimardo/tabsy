@@ -425,6 +425,7 @@ export const DICT: Record<string, Row> = {
   'Elige una categoría.': ['Pick a category.', 'Scegli una categoria.', 'Choisis une catégorie.', 'Wähle eine Kategorie.', 'Escolhe uma categoria.'],
   'Agrega una nota.': ['Add a note.', 'Aggiungi una nota.', 'Ajoute une note.', 'Füge eine Notiz hinzu.', 'Adiciona uma nota.'],
   'El importe tiene que ser mayor que cero.': ['The amount must be greater than zero.', 'L’importo deve essere maggiore di zero.', 'Le montant doit être supérieur à zéro.', 'Der Betrag muss größer als null sein.', 'O valor tem de ser maior que zero.'],
+  'Elige quién': ['Choose who', 'Scegli chi', 'Choisis qui', 'Wähle wer', 'Escolhe quem'],
   'Elige quién pagó.': ['Choose who paid.', 'Scegli chi ha pagato.', 'Choisis qui a payé.', 'Wähle, wer bezahlt hat.', 'Escolhe quem pagou.'],
   'Lo pagado por cada uno no suma el importe total.': ['What each person paid doesn’t add up to the total.', 'Quanto pagato da ciascuno non somma il totale.', 'Les paiements de chacun ne font pas le total.', 'Die Zahlungen ergeben nicht den Gesamtbetrag.', 'O que cada um pagou não soma o total.'],
   'Elige al menos un participante.': ['Choose at least one participant.', 'Scegli almeno un partecipante.', 'Choisis au moins un participant.', 'Wähle mindestens eine Person.', 'Escolhe pelo menos um participante.'],

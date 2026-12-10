@@ -51,3 +51,14 @@ export function balancesByPerson(groups: Group[], expensesByGroup: Record<string
 }
 
 const maxAbs = (p: PersonBalance) => Math.max(...Object.values(p.net).map(Math.abs));
+
+/**
+ * Quién aparece preseleccionado como pagador al cargar un gasto: el nombre que ocupa esta cuenta.
+ * Si la cuenta todavía no eligió quién es (o su nombre ya no está), no se adivina: en un grupo de
+ * varios queda sin elegir; en uno de una sola persona es esa persona.
+ */
+export function defaultPayer(group: Group, uid: string): string | undefined {
+  const seat = group.links[uid];
+  if (seat && group.members.some((m) => m.id === seat)) return seat;
+  return group.members.length === 1 ? group.members[0].id : undefined;
+}
