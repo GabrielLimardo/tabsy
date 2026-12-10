@@ -1,7 +1,7 @@
 import type { Group } from '../domain/types';
 
 /** Último grupo donde se cargó un gasto: el acceso rápido "Nuevo gasto" va directo ahí. */
-const KEY = 'cc:lastGroup';
+const KEY = 'tabsy:lastGroup';
 
 export function rememberGroup(groupId: string) {
   localStorage.setItem(KEY, groupId);

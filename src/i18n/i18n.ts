@@ -18,7 +18,7 @@ export const LANGS: [Lang, string][] = [
 
 const LOCALE: Record<Lang, string> = { es: 'es-ES', en: 'en-GB', it: 'it-IT', fr: 'fr-FR', de: 'de-DE', pt: 'pt-PT' };
 const INDEX: Record<Exclude<Lang, 'es'>, number> = { en: 0, it: 1, fr: 2, de: 3, pt: 4 };
-const KEY = 'cc:lang';
+const KEY = 'tabsy:lang';
 
 function detect(): Lang {
   // Fuera del navegador (tests) siempre español.

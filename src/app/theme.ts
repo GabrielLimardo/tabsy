@@ -2,7 +2,7 @@ import { isNative } from './native';
 
 /** Tema de la app: automático (sigue al teléfono), oscuro o claro. Se guarda en el dispositivo. */
 export type Theme = 'auto' | 'dark' | 'light';
-const KEY = 'cc:theme';
+const KEY = 'tabsy:theme';
 
 export function getTheme(): Theme {
   const v = localStorage.getItem(KEY);

@@ -12,7 +12,7 @@ import { useEffect, useState } from 'react';
  * - Necesita VITE_FIREBASE_MEASUREMENT_ID (Analytics activado en el proyecto de Firebase). Sin eso,
  *   o en modo local, no hace nada.
  */
-const KEY = 'cc:analytics';
+const KEY = 'tabsy:analytics';
 export const ANALYTICS_AVAILABLE = Boolean(import.meta.env.VITE_FIREBASE_MEASUREMENT_ID && import.meta.env.VITE_FIREBASE_PROJECT_ID);
 
 /** Eventos permitidos: una lista cerrada, para no mandar por error algo que no corresponde. */

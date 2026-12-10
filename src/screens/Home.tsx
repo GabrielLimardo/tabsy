@@ -16,7 +16,7 @@ import { createDemoGroup } from '../app/demoGroup';
 import { JoinSheet } from '../ui/JoinSheet';
 import { cancelGroupDelete, scheduleGroupDelete, usePendingDeletes } from '../app/pendingDelete';
 
-const GROUP_ORDER_KEY = 'cc:group-order';
+const GROUP_ORDER_KEY = 'tabsy:group-order';
 /** Separación entre filas de `.list` (hace falta para calcular el arrastre). */
 const ROW_GAP = 8;
 /** Cuánto hay que mantener apretado para "levantar" una fila y moverla. */
@@ -354,7 +354,7 @@ export function Home() {
   const purging = useRef(new Set<string>());
 
   const inst = useInstall();
-  const [hideInstall, setHideInstall] = useState(() => localStorage.getItem('cc:hideInstall') === '1');
+  const [hideInstall, setHideInstall] = useState(() => localStorage.getItem('tabsy:hideInstall') === '1');
   const onBalance = useCallback((id: string, v: Cents) => setBalances((b) => (b[id] === v ? b : { ...b, [id]: v })), []);
   const activeGroups = useMemo(
     () => (groups ?? []).filter((g) => !g.archived && !swept.includes(g.id) && !pending.includes(g.id)),
@@ -515,7 +515,7 @@ export function Home() {
               className="icon-btn"
               aria-label={t('Cerrar')}
               onClick={() => {
-                localStorage.setItem('cc:hideInstall', '1');
+                localStorage.setItem('tabsy:hideInstall', '1');
                 setHideInstall(true);
               }}
             >

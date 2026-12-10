@@ -5,7 +5,7 @@ import { go } from '../app/router';
 import { useSession, useStore } from '../app/store';
 import { t } from '../i18n/i18n';
 
-const KEY = 'cc:onboarded';
+const KEY = 'tabsy:onboarded';
 export const needsOnboarding = () => localStorage.getItem(KEY) !== '1';
 
 /** Bienvenida de 3 pasos la primera vez: qué hace la app, en pocas palabras, y un ejemplo para probar. */

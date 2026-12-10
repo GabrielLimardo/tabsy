@@ -10,7 +10,7 @@ import { toast } from '../ui/ui';
  *  - "preview": se ven recuadros "Publicidad" donde irían los anuncios, para revisar dónde quedan.
  *  - "on": anuncios reales. Falta conectar AdMob (ver docs/publicidad-y-pro.md); hasta entonces se comporta como "off".
  *
- * Pro: por ahora se guarda en el dispositivo (`cc:pro`). Cuando esté la compra en Google Play,
+ * Pro: por ahora se guarda en el dispositivo (`tabsy:pro`). Cuando esté la compra en Google Play,
  * la compra confirmada es la que llama a setPro(true).
  */
 type AdsMode = 'off' | 'preview' | 'on';
@@ -29,7 +29,7 @@ export const PRO_FEATURES: string[] = ['Sin publicidad'];
 /** Precio a mostrar mientras no esté la compra en Play (null = "Próximamente"). */
 export const PRO_PRICE: string | null = null;
 
-const PRO_KEY = 'cc:pro';
+const PRO_KEY = 'tabsy:pro';
 const listeners = new Set<() => void>();
 
 export function isPro(): boolean {
