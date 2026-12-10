@@ -171,7 +171,8 @@ service cloud.firestore {
         allow create: if signedIn()
           && request.auth.uid in getAfter(/databases/$(database)/documents/groups/$(groupId)).data.memberUids
           && request.resource.data.actor.uid == request.auth.uid
-          && request.resource.data.groupId == groupId;
+          && request.resource.data.groupId == groupId
+          && textOk(request.resource.data, 'comment', 1000);
         allow update: if false;
         allow delete: if canPurgeParent();
       }

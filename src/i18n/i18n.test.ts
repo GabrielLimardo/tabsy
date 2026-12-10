@@ -10,7 +10,7 @@ const sources = import.meta.glob(['../**/*.ts', '../**/*.tsx', '!../**/*.test.ts
 const EXTRA = [
   ...CATEGORIES.map((c) => c.name),
   'Pagos entre ustedes',
-  'agregó', 'editó', 'borró', 'restauró', 'creó el grupo', 'cambió el grupo',
+  'agregó', 'editó', 'borró', 'restauró', 'comentó', 'comentaste', 'creó el grupo', 'cambió el grupo',
   'Ese archivo no es una copia de seguridad de Tabsy.', 'Color', 'Gastos fijos', 'Avatares y alias', 'Presupuesto',
   'agregaste', 'editaste', 'borraste', 'restauraste', 'creaste el grupo', 'cambiaste el grupo',
   'a partes iguales', 'por partes', 'por importes', 'por porcentaje', 'por días',

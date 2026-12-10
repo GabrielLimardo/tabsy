@@ -1,6 +1,6 @@
 import { diffExpense } from '../domain/diff';
 import { dueRuns, recurringExpenseId } from '../domain/recurring';
-import { DEFAULT_REQUIRED, type CustomCategory, type UndoMode, type ActivityEvent, type Invite, type ActivitySummary, type Actor, type Expense, type Group, type Member, type RecurringExpense, type RepeatEvery, type RequiredFields } from '../domain/types';
+import { COMMENT_MAX, DEFAULT_REQUIRED, type CustomCategory, type UndoMode, type ActivityEvent, type Invite, type ActivitySummary, type Actor, type Expense, type Group, type Member, type RecurringExpense, type RepeatEvery, type RequiredFields } from '../domain/types';
 
 /**
  * Operaciones puras: dado el estado actual y lo que quiere hacer el usuario, devuelven
@@ -219,6 +219,14 @@ export function undoEvent(group: Group, ev: ActivityEvent, current: Expense | un
     default:
       return null;
   }
+}
+
+/** Comentario en un gasto ("¿esto incluía la propina?"): queda en el historial del gasto y del grupo. */
+export function commentExpense(group: Group, expense: Expense, text: string, actor: Actor, now = Date.now()): Write | null {
+  const comment = text.trim().slice(0, COMMENT_MAX);
+  if (!comment) return null;
+  const ev = event(group.id, actor, now, { type: 'expense.commented', expenseId: expense.id, title: expense.title, comment });
+  return { event: ev, groupPatch: { lastActivity: summary(ev), updatedAt: now } };
 }
 
 export function linkEvent(group: Group, actor: Actor, memberId: string, now = Date.now()): { groupPatch: Partial<Group>; event: ActivityEvent } {

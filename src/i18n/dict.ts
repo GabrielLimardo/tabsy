@@ -720,4 +720,11 @@ export const DICT: Record<string, Row> = {
 
   'Pagar con {service}': ['Pay with {service}', 'Paga con {service}', 'Payer avec {service}', 'Mit {service} bezahlen', 'Pagar com {service}'],
   'Alias, Bizum, IBAN o enlace: paypal.me/…': ['Alias, Bizum, IBAN or link: paypal.me/…', 'Alias, Bizum, IBAN o link: paypal.me/…', 'Alias, Bizum, IBAN ou lien : paypal.me/…', 'Alias, Bizum, IBAN oder Link: paypal.me/…', 'Alias, Bizum, IBAN ou link: paypal.me/…'],
+
+  'comentó': ['commented on', 'ha commentato', 'a commenté', 'hat kommentiert:', 'comentou'],
+  'comentaste': ['commented on', 'hai commentato', 'avez commenté', 'hast kommentiert:', 'comentou'],
+  'No se pudo enviar el comentario.': ['Couldn\'t send the comment.', 'Impossibile inviare il commento.', 'Impossible d\'envoyer le commentaire.', 'Kommentar konnte nicht gesendet werden.', 'Não foi possível enviar o comentário.'],
+  'Escribe un comentario…': ['Write a comment…', 'Scrivi un commento…', 'Écrivez un commentaire…', 'Schreib einen Kommentar…', 'Escreva um comentário…'],
+  'Comentario': ['Comment', 'Commento', 'Commentaire', 'Kommentar', 'Comentário'],
+  'Enviar': ['Send', 'Invia', 'Envoyer', 'Senden', 'Enviar'],
 };

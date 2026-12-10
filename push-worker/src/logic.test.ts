@@ -40,6 +40,7 @@ describe('worker de avisos: lógica', () => {
     expect(es.body.replace(/\s/g, ' ')).toBe('Gabo agregó «Supermercado» · 30,00 €');
     expect(buildNotification(ev, g, 1, 'en')?.body).toBe('Gabo added “Supermercado” · €30.00');
     expect(buildNotification({ ...ev, type: 'expense.updated' }, g, 1, 'es')?.body).toBe('Gabo editó «Supermercado»');
+    expect(buildNotification({ ...ev, type: 'expense.commented' }, g, 1, 'es')?.body).toBe('Gabo comentó «Supermercado»');
     expect(buildNotification(ev, g, 4, 'de')?.body).toBe('Gabo hat 4 Änderungen gemacht');
     expect(buildNotification({ ...ev, type: 'member.joined', actorName: 'María' }, g, 1, 'pt')?.body).toBe('María entrou no grupo');
     expect(buildNotification({ ...ev, type: 'group.updated' }, g, 1, 'es')).toBeNull(); // sin cambios relevantes

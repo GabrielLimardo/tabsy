@@ -11,6 +11,7 @@ const VERB: Record<ActivityEvent['type'], string> = {
   'expense.updated': 'editó',
   'expense.deleted': 'borró',
   'expense.restored': 'restauró',
+  'expense.commented': 'comentó',
   'group.created': 'creó el grupo',
   'group.updated': 'cambió el grupo',
   'member.joined': '',
@@ -22,6 +23,7 @@ const VERB_YOU: Record<ActivityEvent['type'], string> = {
   'expense.updated': 'editaste',
   'expense.deleted': 'borraste',
   'expense.restored': 'restauraste',
+  'expense.commented': 'comentaste',
   'group.created': 'creaste el grupo',
   'group.updated': 'cambiaste el grupo',
   'member.joined': '',
@@ -69,7 +71,8 @@ export function ActivityList({
   const latest = new Set<string>();
   const seenExp = new Set<string>();
   for (const ev of events) {
-    if (ev.expenseId && !seenExp.has(ev.expenseId)) {
+    // Un comentario no cambia el gasto: no le quita el "Deshacer" a la última edición.
+    if (ev.expenseId && ev.type !== 'expense.commented' && !seenExp.has(ev.expenseId)) {
       seenExp.add(ev.expenseId);
       latest.add(ev.id);
     }
@@ -93,12 +96,13 @@ export function ActivityList({
                   ) : (
                     <>
                       <b>{who}</b> {t((ev.actor.uid === myUid ? VERB_YOU : VERB)[ev.type])} {ev.type.startsWith('expense') && <b>{ev.title}</b>}
-                      {ev.amount != null && ev.type !== 'expense.updated' && ev.type.startsWith('expense') && g && (
+                      {ev.amount != null && ev.type !== 'expense.updated' && ev.type !== 'expense.commented' && ev.type.startsWith('expense') && g && (
                         <span className={ev.type === 'expense.deleted' ? 'deleted-amount' : ''}> · {formatMoney(ev.amount, g.currency)}</span>
                       )}
                     </>
                   )}
                 </div>
+                {ev.comment && <p className="act-comment">“{ev.comment}”</p>}
                 {ev.changes?.length ? (
                   <ul className="changes">
                     {ev.changes.map((c) => (

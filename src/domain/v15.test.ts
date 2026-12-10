@@ -87,3 +87,18 @@ describe('enlaces de pago', () => {
     expect(payLink('javascript:alert(1)', 100, 'EUR')).toBeNull();
   });
 });
+
+import { commentExpense } from '../data/ops';
+
+describe('comentarios en un gasto', () => {
+  it('va al historial del gasto sin texto vacío y con tope de largo', () => {
+    const { group } = createGroup({ name: 'Casa', emoji: '🏠', currency: 'EUR', memberNames: ['Gabo', 'Ana'], meIndex: 0 }, gabo);
+    const [g] = group.members.map((m) => m.id);
+    const e = createExpense(group, { kind: 'expense', title: 'Cena', category: '🍽️', amount: 100, date: '2026-12-01', payers: { [g]: 100 }, splitMode: 'equal', split: { [g]: 1 } }, gabo).expense!;
+    expect(commentExpense(group, e, '   ', gabo)).toBeNull();
+    const w = commentExpense(group, e, ' ¿con propina? ', gabo, 7)!;
+    expect(w.expense).toBeUndefined();
+    expect(w.event).toMatchObject({ type: 'expense.commented', expenseId: e.id, title: 'Cena', comment: '¿con propina?', at: 7 });
+    expect(commentExpense(group, e, 'x'.repeat(2000), gabo)!.event.comment).toHaveLength(1000);
+  });
+});

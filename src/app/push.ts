@@ -31,7 +31,7 @@ export const PUSH_NEEDS_INSTALL =
 
 const ON_KEY = 'tabsy:push';
 const TOKEN_KEY = 'tabsy:pushToken';
-const NOTIFY: ActivityEvent['type'][] = ['expense.created', 'expense.updated', 'expense.deleted', 'expense.restored', 'member.joined', 'group.updated'];
+const NOTIFY: ActivityEvent['type'][] = ['expense.created', 'expense.updated', 'expense.deleted', 'expense.restored', 'expense.commented', 'member.joined', 'group.updated'];
 /** Ediciones del grupo que se avisan (misma regla que push-worker/src/logic.ts). Archivar, emoji, color, avatares y votos de borrado no. */
 const NOTIFY_GROUP_FIELDS = ['name', 'members', 'budget', 'recurring'];
 const notifies = (ev: ActivityEvent) => NOTIFY.includes(ev.type) && (ev.type !== 'group.updated' || (ev.changes ?? []).some((c) => NOTIFY_GROUP_FIELDS.includes(c.field)));

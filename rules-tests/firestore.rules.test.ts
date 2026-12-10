@@ -179,6 +179,13 @@ describe('historial', () => {
     await assertFails(setDoc(doc(db(OWNER), 'groups/shared/activity/n'), ev(BOB)));
     await assertSucceeds(setDoc(doc(db(OWNER), 'groups/shared/activity/n'), ev(OWNER)));
   });
+
+  it('un comentario de hasta 1000 caracteres, no más', async () => {
+    const c = (id: string, comment: string) => ({ id, groupId: 'shared', type: 'expense.commented', expenseId: 'e1', actor: { uid: BOB, name: 'Bob' }, at: 9, title: 'Super', comment });
+    await assertSucceeds(setDoc(doc(db(BOB), 'groups/shared/activity/c1'), c('c1', '¿Incluía la propina?')));
+    await assertFails(setDoc(doc(db(BOB), 'groups/shared/activity/c2'), c('c2', 'x'.repeat(1001))));
+    await assertFails(setDoc(doc(db(EVE), 'groups/shared/activity/c3'), { ...c('c3', 'hola'), actor: { uid: EVE, name: 'Eve' } }));
+  });
 });
 
 describe('comprobantes', () => {

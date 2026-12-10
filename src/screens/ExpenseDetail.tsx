@@ -6,6 +6,7 @@ import { formatDay, timeAgo, todayIso } from '../domain/text';
 import { ActivityList } from '../ui/ActivityList';
 import { MemberAvatar, Empty, Loading, Money, TopBar, toast } from '../ui/ui';
 import { ReceiptButton } from '../ui/ReceiptView';
+import { CommentBox } from '../ui/CommentBox';
 import { formatMoney } from '../domain/money';
 import { categoryName } from '../domain/categories';
 import { locale, t } from '../i18n/i18n';
@@ -157,6 +158,7 @@ export function ExpenseDetail({ groupId, expenseId }: { groupId: string; expense
         )}
 
         <h4 className="day">{t('Historial')}</h4>
+        {!e.deleted && <CommentBox group={group} expense={e} />}
         <ActivityList events={history} groups={{ [group.id]: group }} myUid={session.uid} expenses={expenses} />
 
         {e.deleted && (

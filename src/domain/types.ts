@@ -185,6 +185,7 @@ export type ActivityType =
   | 'expense.updated'
   | 'expense.deleted'
   | 'expense.restored'
+  | 'expense.commented'
   | 'group.created'
   | 'group.updated'
   | 'member.joined';
@@ -201,7 +202,12 @@ export interface ActivityEvent {
   changes?: FieldChange[];
   /** En una edición: cómo estaba el gasto antes (para poder deshacerla). */
   before?: Record<string, unknown>;
+  /** En un comentario: el texto (hasta COMMENT_MAX caracteres). */
+  comment?: string;
 }
+
+/** Largo máximo de un comentario (lo mismo exigen las reglas de Firestore). */
+export const COMMENT_MAX = 1000;
 
 export type ActivitySummary = Pick<ActivityEvent, 'type' | 'actor' | 'at' | 'title'>;
 
