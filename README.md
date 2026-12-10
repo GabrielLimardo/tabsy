@@ -184,8 +184,11 @@ apunta a `%LOCALAPPDATA%\Android\Sdk`; no se sube a git). Íconos y splash: gene
 
 ## Pendientes conocidos
 
-- **Avisos push apagados**: falta `VITE_PUSH_URL` en `.env.local`, así que ninguna build los lleva. Y la lista
-  `NOTIFY` no incluye `group.updated`, el evento de "editaron el grupo".
+- **Avisos push apagados**: falta `VITE_PUSH_URL` en `.env.local` (y desplegar el Worker de `push-worker/`),
+  así que ninguna build los lleva. La lista `NOTIFY` ya incluye `group.updated`, pero solo avisa si cambió
+  el nombre, los participantes, el presupuesto o los gastos fijos; archivar, emoji, color, avatares y los
+  votos de borrado no avisan (regla en `src/app/push.ts` y `push-worker/src/logic.ts`, mantener las dos iguales).
+  Recibir avisos funciona solo en el APK; en navegador/PWA no hay service worker ni FCM web.
 - **Agujero en las reglas**: `ownVoteOnly()` ya no puede exigir "solo tu uid", porque un voto para borrar toca
   todas las cuentas sentadas en el mismo nombre. Comprobar quién se sienta en qué nombre pediría recorrer el
   mapa `links`, y las reglas de Firestore no tienen bucles. Frena a los de afuera, no a un miembro decidido,
