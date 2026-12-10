@@ -172,7 +172,7 @@ es, en, it, fr, de y pt. Tema claro, oscuro o automático.
 - Estadísticas por categoría, por mes y por quién pagó. Informe en PDF, exportar a CSV y a Excel.
 - Copia de seguridad de todo en un JSON, y restaurarla.
 - Seis idiomas (es, en, it, fr, de, pt), tema claro / oscuro / automático.
-- Avisos push de los cambios del grupo (**solo en el APK**, y hace falta configurarlos: ver más abajo).
+- Avisos push de los cambios del grupo, en el APK y en el navegador (hace falta configurarlos: ver más abajo).
 
 </details>
 
@@ -327,8 +327,9 @@ compartido solo se borra cuando están todos los votos.
 
 Van por un Worker de Cloudflare (`push-worker/`), que comprueba quién eres y que estés en el grupo antes de
 mandar nada. La app solo los activa si existe **`VITE_PUSH_URL`**; sin esa variable no se manda ni se recibe
-nada, aunque todo lo demás funcione. **Recibirlos solo funciona en el APK** (hace falta `google-services.json`),
-nunca en el navegador. Qué eventos avisan está en la lista `NOTIFY` de `src/app/push.ts`.
+nada, aunque todo lo demás funcione. En el APK hace falta `google-services.json`; en el navegador,
+`VITE_FIREBASE_VAPID_KEY`, `VITE_FIREBASE_MESSAGING_SENDER_ID` y el service worker `public/firebase-messaging-sw.js`.
+Qué eventos avisan está en la lista `NOTIFY` de `src/app/push.ts`.
 
 ### Desarrollo
 
@@ -369,11 +370,9 @@ apunta a `%LOCALAPPDATA%\Android\Sdk`; no se sube a git). Íconos y splash: gene
 
 ### Pendientes conocidos
 
-- **Avisos push apagados**: falta `VITE_PUSH_URL` en `.env.local` (y desplegar el Worker de `push-worker/`),
-  así que ninguna build los lleva. La lista `NOTIFY` ya incluye `group.updated`, pero solo avisa si cambió
+- **Avisos push**: la lista `NOTIFY` incluye `group.updated`, pero solo avisa si cambió
   el nombre, los participantes, el presupuesto o los gastos fijos; archivar, emoji, color, avatares y los
   votos de borrado no avisan (regla en `src/app/push.ts` y `push-worker/src/logic.ts`, mantener las dos iguales).
-  Recibir avisos funciona solo en el APK; en navegador/PWA no hay service worker ni FCM web.
 - **Agujero en las reglas**: `ownVoteOnly()` ya no puede exigir "solo tu uid", porque un voto para borrar toca
   todas las cuentas sentadas en el mismo nombre. Comprobar quién se sienta en qué nombre pediría recorrer el
   mapa `links`, y las reglas de Firestore no tienen bucles. Frena a los de afuera, no a un miembro decidido,
