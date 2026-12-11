@@ -1,7 +1,7 @@
 {
   "name": "tabsy",
   "private": true,
-  "version": "1.5.2",
+  "version": "1.5.3",
   "description": "Gastos compartidos con historial de cada cambio. Web (PWA) y Android.",
   "license": "AGPL-3.0-only",
   "author": "Nimbo Labs",

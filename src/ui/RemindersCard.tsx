@@ -6,6 +6,7 @@ import { newId } from '../data/ops';
 import { REMINDER_NOTE_MAX, type Group, type Reminder } from '../domain/types';
 import { locale, t } from '../i18n/i18n';
 import { toast } from './ui';
+import { PlusBadge } from './PlusBadge';
 
 const EVERY: [Reminder['every'], string][] = [
   ['once', 'Una vez'],
@@ -40,7 +41,7 @@ export function RemindersCard({ group }: { group: Group }) {
   if (!plus)
     return (
       <button className="card plus-teaser" onClick={() => go('/profile')}>
-        ⏰ <span className="grow">{t('Programa recordatorios para saldar, con Tabsy+')}</span> <span className="badge">Tabsy+</span>
+        ⏰ <span className="grow">{t('Programa recordatorios para saldar, con Tabsy+')}</span> <PlusBadge />
       </button>
     );
 
@@ -66,7 +67,7 @@ export function RemindersCard({ group }: { group: Group }) {
   return (
     <details className="card reminders">
       <summary>
-        ⏰ {t('Recordatorios programados')} {list.length > 0 && <span className="badge">{list.length}</span>}
+        ⏰ {t('Recordatorios programados')} {list.length > 0 && <span className="badge">{list.length}</span>} <PlusBadge />
       </summary>
       {list.length > 0 && (
         <ul className="reminder-list">

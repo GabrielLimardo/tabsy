@@ -9,6 +9,7 @@ import { locale, t } from '../i18n/i18n';
 import { celebrate, toast } from './ui';
 import { ACCENTS, getAccent, setAccent, type Accent } from '../app/theme';
 import { ALT_ICONS_AVAILABLE, pinAltIcon } from '../app/tabsyNative';
+import { PlusBadge } from './PlusBadge';
 
 const ACCENT_NAMES: Record<Accent, string> = { blue: 'Azul', green: 'Verde', purple: 'Violeta', coral: 'Coral', amber: 'Ámbar', pink: 'Rosa' };
 
@@ -54,7 +55,7 @@ function AutoBackupBox({ code }: { code: string }) {
   return (
     <div className="plus-extras">
       <span className="small muted">
-        ☁️ {last ? t('Copia automática: {d}', { d: new Date(last).toLocaleString(locale()) }) : t('Copia automática: todavía ninguna')}
+        ☁️ {last ? t('Copia automática: {d}', { d: new Date(last).toLocaleString(locale()) }) : t('Copia automática: todavía ninguna')} <PlusBadge small />
       </span>
       {busy && <span className="small">{busy}</span>}
       <div className="row-btns">
@@ -81,7 +82,7 @@ function PlusExtras() {
   };
   return (
     <div className="plus-extras">
-      <span className="small muted">{t('Color de la app')}</span>
+      <span className="small muted">{t('Color de la app')} <PlusBadge small /></span>
       <div className="swatches" role="radiogroup" aria-label={t('Color de la app')}>
         {(Object.keys(ACCENTS) as Accent[]).map((a) => (
           <button
@@ -98,7 +99,7 @@ function PlusExtras() {
       </div>
       {ALT_ICONS_AVAILABLE && (
         <>
-          <span className="small muted">{t('Ícono alternativo en la pantalla de inicio')}</span>
+          <span className="small muted">{t('Ícono alternativo en la pantalla de inicio')} <PlusBadge small /></span>
           <div className="row-btns">
             <button className="btn wide" onClick={() => void pin('light')}>
               <span className="icon-prev" style={{ background: '#f5f6fa' }} aria-hidden="true" /> {t('Claro')}
@@ -148,7 +149,7 @@ export function PlusCard() {
           {t('🎁 Tabsy+ sigue gratis hasta el {d}. Después, las ventajas se mantienen con un código.', { d: new Date(graceUntil).toLocaleDateString(locale(), { dateStyle: 'long' }) })}
         </p>
       ) : forAll && !entitlement ? (
-        <p className="muted small">{t('🎁 Por ahora Tabsy+ es gratis para todos. Disfruta los extras.')}</p>
+        <p className="muted small">{t('🎁 Por ahora Tabsy+ es gratis para todos. Las funciones marcadas con ⭐ Plus serán de Tabsy+ más adelante.')}</p>
       ) : plus ? (
         <p className="muted small">
           {t('Gracias por apoyar Tabsy. Tus ventajas están activas en esta instalación.')}

@@ -22,6 +22,7 @@ import { locale, t } from '../i18n/i18n';
 import { ItemsSheet } from '../ui/ItemsSheet';
 import { WhoAmI } from '../ui/WhoAmI';
 import { Loading, Segmented, TopBar, toast } from '../ui/ui';
+import { PlusBadge } from '../ui/PlusBadge';
 
 const centsToText = (c: number) => (c / 100).toFixed(2).replace('.', ',');
 const bpToText = (bp: number) => (bp / 100).toLocaleString('es-ES', { maximumFractionDigits: 2 });
@@ -571,6 +572,7 @@ function Form({ group, expenses, editing, template }: { group: Group; expenses: 
           )}
           <button type="button" className="tool-btn" onClick={() => fileInput.current?.click()}>
             <span>📎</span> {t('Comprobante')}
+            {plus && <PlusBadge small />}
           </button>
           <input ref={cameraInput} type="file" accept="image/*" capture="environment" hidden onChange={(e) => (void scan(e.target.files?.[0]), (e.target.value = ''))} />
           <input ref={fileInput} type="file" accept="image/*,application/pdf" hidden onChange={(e) => (void attach(e.target.files?.[0]), (e.target.value = ''))} />

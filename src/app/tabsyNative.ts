@@ -25,8 +25,7 @@ export async function pinAltIcon(variant: 'light' | 'night'): Promise<boolean> {
 
 /** Texto del widget: el saldo total (por moneda) y los grupos con más saldo. */
 export function widgetContent(groups: Group[], balances: Record<string, Cents | undefined>, plus: boolean): { title: string; subtitle: string; lines: string[] } {
-  const title = 'Tabsy';
-  if (!plus) return { title, subtitle: t('Widget de Tabsy+'), lines: [t('Activa Tabsy+ en Perfil para ver aquí tu saldo.')] };
+  if (!plus) return { title: 'Tabsy', subtitle: t('Widget de Tabsy+'), lines: [t('Activa Tabsy+ en Perfil para ver aquí tu saldo.')] };
   const active = groups.filter((g) => !g.archived && g.members.length > 1 && balances[g.id] !== undefined);
   const byCur = new Map<string, Cents>();
   for (const g of active) byCur.set(g.currency, (byCur.get(g.currency) ?? 0) + (balances[g.id] ?? 0));
@@ -39,7 +38,7 @@ export function widgetContent(groups: Group[], balances: Record<string, Cents | 
     .sort((a, b) => Math.abs(balances[b.id] ?? 0) - Math.abs(balances[a.id] ?? 0))
     .slice(0, 3)
     .map((g) => `${g.emoji} ${g.name} · ${formatMoney(balances[g.id] ?? 0, g.currency, true)}`);
-  return { title, subtitle, lines };
+  return { title: 'Tabsy · ⭐ Plus', subtitle, lines };
 }
 
 let last = '';

@@ -12,6 +12,7 @@ import { categoryBudgetStatus } from '../domain/categoryBudget';
 import { monthReport } from '../domain/report';
 import { formatMonthLong } from '../domain/text';
 import { Empty, MemberAvatar, Money, Segmented } from '../ui/ui';
+import { PlusBadge } from '../ui/PlusBadge';
 
 /** Dónde se va el dinero: por categoría, por mes, quién pagó y en qué se gasta más. */
 export function StatsTab({ group, expenses, me }: { group: Group; expenses: Expense[]; me?: string }) {
@@ -167,7 +168,7 @@ function YearCompareCard({ expenses, me, categories, currency }: { expenses: Exp
   if (!plus)
     return (
       <button className="card plus-teaser" onClick={() => go('/profile')}>
-        📈 <span className="grow">{t('Compara este año con el anterior, mes a mes, con Tabsy+')}</span> <span className="badge">Tabsy+</span>
+        📈 <span className="grow">{t('Compara este año con el anterior, mes a mes, con Tabsy+')}</span> <PlusBadge />
       </button>
     );
   if (!y.toDate && !y.prevToDate && y.months.every((m) => !m.prev)) return null;
@@ -177,7 +178,7 @@ function YearCompareCard({ expenses, me, categories, currency }: { expenses: Exp
   return (
     <section className="card year-compare">
       <h4>
-        📈 {t('{y} contra {p}', { y: y.year, p: y.year - 1 })} <span className="badge">Tabsy+</span>
+        📈 {t('{y} contra {p}', { y: y.year, p: y.year - 1 })} <PlusBadge />
       </h4>
       <p className="small">
         {t('Este año llevas {a}; el año pasado a esta altura, {b}.', { a: formatMoney(y.toDate, currency), b: formatMoney(y.prevToDate, currency) })}{' '}
