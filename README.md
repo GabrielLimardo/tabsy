@@ -147,15 +147,20 @@ es, en, it, fr, de y pt. Tema claro, oscuro o automático.
   cada uno. Por importes y por porcentaje se autocompletan, y aceptan cuentas: `10 + 5 - 2`.
 - **Gastos a futuro**: los que tienen fecha posterior a hoy no cuentan en el saldo, y Saldos avisa de cómo va
   a quedar cada uno cuando lleguen.
-- **Gastos fijos**: marcar "Repetir cada mes" y se cargan solos. Se puede marcar y desmarcar al editar.
-- **Otra moneda** con tipo de cambio: el gasto se guarda convertido a la del grupo y se ve lo que pagaste.
+- **Gastos fijos**: cada semana, cada 2 semanas, cada 1, 2, 3 o 6 meses, o cada año, y se cargan solos.
+  Se puede marcar y desmarcar al editar.
+- **Otra moneda** con tipo de cambio automático (se guarda el último para usarlo sin conexión): el gasto se
+  guarda convertido a la del grupo y se ve lo que pagaste.
 - **Ticket**: escanearlo con OCR offline (se descarga aparte desde Perfil, ~unos MB) o cargar los productos a
   mano y marcar quién se llevó cada cosa. Se puede adjuntar el comprobante.
 - Sugerencia de títulos ya usados, **Duplicar** un gasto, y **borrar con Deshacer** (borrado lógico).
+- **Comentarios** en cada gasto (con aviso a los demás) y **buscar** gastos en todos los grupos.
 
 **Saldos y cierre**
 - Saldos con barras, "Pagué yo" vs "Mi parte" separados, y **liquidación con el mínimo de pagos**.
 - Registrar un pago, compartir el resumen y **recordar por WhatsApp**.
+- **Pagar con un toque**: si el alias es un link de PayPal.me, Revolut, Mercado Pago o Wise, se abre con el
+  importe.
 - Saldo **con cada persona** cruzando todos los grupos, y "saldar todo" de una.
 
 **Historial**
@@ -169,10 +174,20 @@ es, en, it, fr, de y pt. Tema claro, oscuro o automático.
   "faltan N por confirmar". El voto es de la persona, no de la sesión (ver "Personas vs cuentas").
 
 **Lo demás**
-- Estadísticas por categoría, por mes y por quién pagó. Informe en PDF, exportar a CSV y a Excel.
-- Copia de seguridad de todo en un JSON, y restaurarla.
+- Estadísticas por categoría, por mes y por quién pagó, y **presupuesto por categoría** con aviso al 80 % y al
+  pasarse. Informe en PDF, exportar a CSV y a Excel.
+- Copia de seguridad de todo en un JSON, y restaurarla. **Importar un grupo de Splitwise** (su CSV) con los
+  mismos saldos.
+- **Pasar a otro móvil con un QR**: el móvil nuevo entra a los mismos grupos, con el mismo nombre.
+- En pantallas anchas, dos columnas (gastos y saldos lado a lado).
 - Seis idiomas (es, en, it, fr, de, pt), tema claro / oscuro / automático.
 - Avisos push de los cambios del grupo, en el APK y en el navegador (hace falta configurarlos: ver más abajo).
+
+**Tabsy+ (opcional, para apoyar el proyecto)** — todo lo anterior sigue gratis y sin anuncios. Tabsy+ suma:
+colores de la app, ícono alternativo, insignia de apoyo, comparar este año con el anterior, fotos de
+comprobantes en más calidad, copia automática para recuperar tus grupos en otra instalación, recordatorios
+programados para saldar y un widget de Android con tu saldo. Se activa con un código de compra (Perfil →
+Tabsy+); cada código sirve en 3 instalaciones.
 
 </details>
 
@@ -285,7 +300,16 @@ groups/{groupId}/activity/{eventId}
 groups/{groupId}/invites/{código}
 groups/{groupId}/files/{fileId}       ← comprobantes, aparte para no pesar la lista de gastos
 pushTokens/{uid}
+transfers/{código}                    ← pasar a otro móvil (vence a los 30 min)
+codes/{código}                        ← códigos de Tabsy+ (los crea el mantenedor)
+entitlements/{uid}                    ← Tabsy+ activo en esta cuenta
+backups/{código de Tabsy+}            ← copia automática (Tabsy+)
+reminders/{id}                        ← recordatorios programados (Tabsy+; los manda el Worker)
 ```
+
+**Códigos de Tabsy+**: `npm run plus:codes -- 5 "nota"` crea 5 códigos y los imprime (con `--dry` no guarda
+nada). Necesita la cuenta de servicio en `TABSY_SA_KEY` (ruta al JSON) o `SA_EMAIL` + `SA_PRIVATE_KEY`; nunca
+en el repositorio. `VITE_PLUS_URL` (opcional) es el enlace donde se compra un código.
 
 Reglas (`firestore.rules`, testeadas contra el emulador en `rules-tests/`): solo los miembros ven un grupo;
 quien tiene el link puede **sumarse a sí mismo** y nada más; nadie saca a otro, solo se sale uno mismo; el
@@ -329,7 +353,8 @@ Van por un Worker de Cloudflare (`push-worker/`), que comprueba quién eres y qu
 mandar nada. La app solo los activa si existe **`VITE_PUSH_URL`**; sin esa variable no se manda ni se recibe
 nada, aunque todo lo demás funcione. En el APK hace falta `google-services.json`; en el navegador,
 `VITE_FIREBASE_VAPID_KEY`, `VITE_FIREBASE_MESSAGING_SENDER_ID` y el service worker `public/firebase-messaging-sw.js`.
-Qué eventos avisan está en la lista `NOTIFY` de `src/app/push.ts`.
+Qué eventos avisan está en la lista `NOTIFY` de `src/app/push.ts`. El Worker también corre cada 15 minutos
+(`[triggers]` en `wrangler.toml`) para mandar los recordatorios programados de Tabsy+.
 
 ### Desarrollo
 
