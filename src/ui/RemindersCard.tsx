@@ -67,7 +67,7 @@ export function RemindersCard({ group }: { group: Group }) {
   return (
     <details className="card reminders">
       <summary>
-        ⏰ {t('Recordatorios programados')} {list.length > 0 && <span className="badge">{list.length}</span>} <PlusBadge />
+        ⏰ {t('Recordatorios programados')} {list.length > 0 && <span className="badge">{list.length}</span>} <PlusBadge small />
       </summary>
       {list.length > 0 && (
         <ul className="reminder-list">

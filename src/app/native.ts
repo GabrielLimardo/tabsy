@@ -70,6 +70,19 @@ export function closeTopOverlay(): boolean {
  * pantalla anterior, y en la primera pantalla minimiza la app (no la cierra: así no pierde el estado).
  * En la web, Escape hace lo mismo con menús y hojas.
  */
+/**
+ * En el APK no hay service worker. Si quedó uno de la 1.3.0 y esta versión llegó a cargarse, se quita
+ * (con sus cachés) para que la próxima apertura use los archivos del APK. Los datos no se tocan.
+ */
+export function removeStaleServiceWorker() {
+  if (!isNative() || typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return;
+  void navigator.serviceWorker.getRegistrations().then(async (regs) => {
+    if (regs.length === 0) return;
+    await Promise.all(regs.map((r) => r.unregister()));
+    if ('caches' in window) for (const key of await caches.keys()) await caches.delete(key);
+  });
+}
+
 export function listenBackButton() {
   if (typeof window === 'undefined') return;
   window.addEventListener('keydown', (e) => {
