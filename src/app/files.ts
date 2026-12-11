@@ -41,9 +41,15 @@ function photoName(original: string): string {
   return original.replace(/\.\w+$/, '') + '.jpg';
 }
 
-async function compressImage(file: File, maxSide = 1400): Promise<Encoded> {
+/** Pasos de tamaño y calidad: se usa el primero que entra en el tope. Tabsy+ empieza más grande y nítido. */
+export function compressionSteps(hq: boolean): readonly (readonly [number, number])[] {
+  const base = [[1400, 0.72], [1100, 0.62], [850, 0.55]] as const;
+  return hq ? [[2200, 0.86], [1800, 0.82], ...base] : base;
+}
+
+async function compressImage(file: File, hq: boolean): Promise<Encoded> {
   const img = await loadImage(await readDataUrl(file));
-  for (const [side, quality] of [[maxSide, 0.72], [1100, 0.62], [850, 0.55]] as const) {
+  for (const [side, quality] of compressionSteps(hq)) {
     const scale = Math.min(1, side / Math.max(img.naturalWidth, img.naturalHeight));
     const canvas = document.createElement('canvas');
     canvas.width = Math.round(img.naturalWidth * scale);
@@ -55,9 +61,9 @@ async function compressImage(file: File, maxSide = 1400): Promise<Encoded> {
   throw new Error('La foto es demasiado grande.');
 }
 
-/** Foto → JPEG comprimido; PDF u otro archivo → tal cual, si no es demasiado grande. */
-export async function encodeFile(file: File): Promise<Encoded> {
-  if (file.type.startsWith('image/')) return compressImage(file);
+/** Foto → JPEG comprimido (con Tabsy+, `hq`: más resolución); PDF u otro archivo → tal cual, si no es demasiado grande. */
+export async function encodeFile(file: File, hq = false): Promise<Encoded> {
+  if (file.type.startsWith('image/')) return compressImage(file, hq);
   const data = await readDataUrl(file);
   if (data.length > MAX_FILE_BYTES) throw new Error('El archivo es demasiado grande (máximo 500 KB).');
   return { data, type: file.type || 'application/octet-stream', size: data.length, name: file.name };

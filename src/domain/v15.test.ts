@@ -266,3 +266,14 @@ describe('estadísticas avanzadas: comparar años', () => {
     expect(y.movers[0]).toEqual({ emoji: '🍽️', now: 500, prev: 0 });
   });
 });
+
+import { compressionSteps } from '../app/files';
+
+describe('comprobantes en más calidad', () => {
+  it('Tabsy+ empieza con más resolución y calidad, y cae a los pasos normales si no entra', () => {
+    expect(compressionSteps(false)[0]).toEqual([1400, 0.72]);
+    const hq = compressionSteps(true);
+    expect(hq[0][0]).toBeGreaterThan(2000);
+    expect(hq.slice(-3)).toEqual(compressionSteps(false));
+  });
+});

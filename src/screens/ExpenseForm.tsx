@@ -9,6 +9,7 @@ import { back, go } from '../app/router';
 import { encodeFile, type Encoded } from '../app/files';
 import { readReceipt, useOcr } from '../app/ocr';
 import { useExpenses, useGroup, useSession, useStore } from '../app/store';
+import { usePlus } from '../app/plus';
 import { shareOf, validateExpense } from '../domain/balances';
 import { CATEGORIES, OTHER, categoryName, firstGrapheme, guessCategory, lastGrapheme } from '../domain/categories';
 import { CURRENCIES, convert, fetchRate, parseRate } from '../domain/currency';
@@ -59,6 +60,7 @@ function Label({ text, required }: { text: string; required?: boolean }) {
 function Form({ group, expenses, editing, template }: { group: Group; expenses: Expense[]; editing?: Expense; template?: Expense }) {
   const { repo } = useStore();
   const session = useSession();
+  const { plus } = usePlus();
   const me = defaultPayer(group, session.uid, session.name);
   const ids = group.members.map((m) => m.id);
   const solo = group.members.length === 1;
@@ -315,7 +317,7 @@ function Form({ group, expenses, editing, template }: { group: Group; expenses: 
   const attach = async (file: File | undefined) => {
     if (!file) return;
     try {
-      const enc = await encodeFile(file);
+      const enc = await encodeFile(file, plus);
       setPendingFile(enc);
       setReceipt(undefined);
       return enc;
