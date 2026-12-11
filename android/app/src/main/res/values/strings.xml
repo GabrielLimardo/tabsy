@@ -5,4 +5,6 @@
     <string name="title_activity_main">Tabsy</string>
     <string name="package_name">app.tabsy</string>
     <string name="custom_url_scheme">app.tabsy</string>
+    <string name="widget_description">Tu saldo en Tabsy</string>
+    <string name="widget_empty">Abre Tabsy para ver tu saldo</string>
 </resources>

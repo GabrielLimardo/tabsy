@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="ic_launcher_background">#0B0D12</color>
+    <!-- Íconos alternativos (Tabsy+) -->
+    <color name="ic_launcher_light_background">#F5F6FA</color>
+    <color name="ic_launcher_night_background">#1E1336</color>
 </resources>

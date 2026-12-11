@@ -35,6 +35,14 @@
 
         </activity>
 
+        <!-- Widget con tu saldo (Tabsy+): la app le pasa el texto con TabsyNative.setWidget. -->
+        <receiver android:name=".BalanceWidget" android:exported="false" android:label="@string/widget_description">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_balance_info" />
+        </receiver>
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

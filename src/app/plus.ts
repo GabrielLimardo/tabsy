@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { Entitlement } from '../domain/plus';
 import { useStore } from './store';
+import { applyAccent } from './theme';
 
 const KEY = 'tabsy:plus:v1';
 
@@ -19,6 +20,7 @@ export function usePlus(): { plus: boolean; entitlement: Entitlement | null | un
       setEnt(e);
       if (e?.plus) localStorage.setItem(KEY, '1');
       else localStorage.removeItem(KEY);
+      applyAccent(!!e?.plus);
       window.dispatchEvent(new Event('tabsy-plus'));
     });
   }, [repo, session]);

@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="shortcut_new_expense">Nova despesa</string>
+    <string name="widget_description">Seu saldo no Tabsy</string>
+    <string name="widget_empty">Abra o Tabsy para ver seu saldo</string>
 </resources>

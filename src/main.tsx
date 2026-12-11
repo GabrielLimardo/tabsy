@@ -5,12 +5,14 @@ import { App } from './App';
 import './app/install'; // registra el aviso de instalación antes de que llegue
 import { listenBackButton, listenDeepLinks } from './app/native';
 import { StoreProvider } from './app/store';
-import { applyTheme, watchSystemTheme } from './app/theme';
+import { applyAccent, applyTheme, watchSystemTheme } from './app/theme';
+import { cachedPlus } from './app/plus';
 import './styles.css';
 
 listenDeepLinks();
 listenBackButton();
 applyTheme();
+applyAccent(cachedPlus());
 watchSystemTheme();
 
 createRoot(document.getElementById('root')!).render(

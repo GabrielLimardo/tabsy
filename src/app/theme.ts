@@ -39,3 +39,39 @@ export function watchSystemTheme() {
     if (getTheme() === 'auto') applyTheme('auto');
   });
 }
+
+// ── Color de acento (Tabsy+) ────────────────────────────────────────────
+
+export const ACCENTS = {
+  blue: ['#5b8cff', '#3d6cf0'],
+  green: ['#22b07d', '#15935f'],
+  purple: ['#9b6bff', '#7f4ff0'],
+  coral: ['#ff6b5b', '#ec4f3e'],
+  amber: ['#f0a020', '#d4880c'],
+  pink: ['#ec5fa8', '#d6408f'],
+} as const;
+export type Accent = keyof typeof ACCENTS;
+const ACCENT_KEY = 'tabsy:accent';
+
+export function getAccent(): Accent {
+  const v = localStorage.getItem(ACCENT_KEY);
+  return v && v in ACCENTS ? (v as Accent) : 'blue';
+}
+
+/** Pinta el acento elegido; sin Tabsy+ siempre el azul de siempre (la elección queda guardada). */
+export function applyAccent(plus: boolean, accent = getAccent()) {
+  const a = plus ? accent : 'blue';
+  const s = document.documentElement.style;
+  if (a === 'blue') {
+    s.removeProperty('--accent');
+    s.removeProperty('--accent-2');
+  } else {
+    s.setProperty('--accent', ACCENTS[a][0]);
+    s.setProperty('--accent-2', ACCENTS[a][1]);
+  }
+}
+
+export function setAccent(accent: Accent) {
+  localStorage.setItem(ACCENT_KEY, accent);
+  applyAccent(true, accent);
+}

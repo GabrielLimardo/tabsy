@@ -5,6 +5,8 @@ import { isUnseen, useSeen } from '../app/seen';
 import { useExpenses, useGroups, useSession, useStore } from '../app/store';
 import { actorFor, deleteVotesMissing, editGroup, everyoneAgreedToDelete, unvoteDelete, voteDelete } from '../data/ops';
 import { computeBalances } from '../domain/balances';
+import { updateWidget, widgetContent } from '../app/tabsyNative';
+import { usePlus } from '../app/plus';
 import { timeAgo, todayIso } from '../domain/text';
 import { t } from '../i18n/i18n';
 import { useInstall } from '../app/install';
@@ -472,6 +474,11 @@ export function Home() {
     if (a && b) reorder(a.id, b.id);
   }, [visible, reorder]);
 
+  const { plus } = usePlus();
+  // Widget de Android (Tabsy+): se actualiza cuando cambian los saldos.
+  useEffect(() => {
+    if (groups) updateWidget(widgetContent(groups, balances, plus));
+  }, [groups, balances, plus]);
   useListGestures(listRef, handleSwipe, handleReorder, (groups?.length ?? 0) > 0);
 
   if (!groups) return <Loading />;
@@ -495,7 +502,14 @@ export function Home() {
       <TopBar
         actions={
           <>
-            <span className="hello">{t('Hola, {name}', { name: session.name.split(' ')[0] })}</span>
+            <span className="hello">
+              {t('Hola, {name}', { name: session.name.split(' ')[0] })}
+              {plus && (
+                <span className="supporter" title={t('Apoya a Tabsy con Tabsy+')} aria-label={t('Apoya a Tabsy con Tabsy+')}>
+                  ⭐
+                </span>
+              )}
+            </span>
             {(groups?.length ?? 0) > 0 && (
               <a className="round-btn small" href="#/search" aria-label={t('Buscar gastos')} title={t('Buscar gastos')}>
                 <SearchIcon />

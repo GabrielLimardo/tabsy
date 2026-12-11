@@ -215,3 +215,16 @@ describe('Tabsy+', () => {
     expect(planTransfer([], 'u', 'G', 0, 'ABCD').transfer.plusCode).toBe('ABCD');
   });
 });
+
+import { widgetContent } from '../app/tabsyNative';
+
+describe('widget de saldo', () => {
+  const grp = (id: string, currency: string) => ({ id, name: id, emoji: '🏠', currency, members: [{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }], links: {}, memberUids: [], createdAt: 0, updatedAt: 0 }) as unknown as import('./types').Group;
+  it('sin Tabsy+ invita a activarlo; con Tabsy+ suma por moneda y ordena', () => {
+    expect(widgetContent([grp('x', 'EUR')], { x: 500 }, false).lines[0]).toMatch(/Tabsy\+/);
+    const w = widgetContent([grp('casa', 'EUR'), grp('viaje', 'EUR'), grp('usa', 'USD')], { casa: 1000, viaje: -3000, usa: 0 }, true);
+    expect(w.subtitle).toMatch(/^Debes 20/);
+    expect(w.lines.map((l) => l.split(' ')[1])).toEqual(['viaje', 'casa']);
+    expect(widgetContent([grp('casa', 'EUR')], { casa: 0 }, true).subtitle).toBe('Estás a mano ✓');
+  });
+});
