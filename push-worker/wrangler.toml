@@ -7,3 +7,7 @@ compatibility_date = "2026-12-01"
 PROJECT_ID = "tabsy-2b313"
 # SA_EMAIL y SA_PRIVATE_KEY van como secretos: npx wrangler secret put SA_EMAIL / SA_PRIVATE_KEY
 # ALLOWED_ORIGINS = "https://mi-dominio.com"
+
+# Recordatorios programados de Tabsy+ (cada 15 minutos; el plan gratis permite cron triggers).
+[triggers]
+crons = ["*/15 * * * *"]

@@ -257,3 +257,20 @@ export interface AutoBackup {
   /** Backup en JSON; se omite si pasa del tope de tamaño. */
   data?: string;
 }
+
+/**
+ * Recordatorio programado (Tabsy+), en reminders/{id}. Lo manda el Worker de avisos cuando llega `at`
+ * (y lo reprograma si se repite). `target`: "me" = solo a mí; "group" = al resto del grupo.
+ */
+export interface Reminder {
+  id: string;
+  uid: string;
+  groupId: string;
+  at: number;
+  every: 'once' | 'week' | 'month';
+  target: 'me' | 'group';
+  note?: string;
+  createdAt: number;
+}
+
+export const REMINDER_NOTE_MAX = 200;

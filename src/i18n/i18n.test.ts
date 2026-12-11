@@ -11,6 +11,7 @@ const sources = import.meta.glob(['../**/*.ts', '../**/*.tsx', '!../**/*.test.ts
 const EXTRA = [
   ...CATEGORIES.map((c) => c.name),
   ...PERKS,
+  'Una vez', 'Cada semana', 'Cada mes',
   'Azul', 'Verde', 'Violeta', 'Coral', 'Ámbar', 'Rosa',
   ...Object.values(REDEEM_ERRORS),
   'Pagos entre ustedes',

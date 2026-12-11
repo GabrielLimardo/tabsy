@@ -40,7 +40,7 @@ import { isNative } from '../app/native';
 import type { ErrorReport } from '../app/errorReports';
 import { queuePush } from '../app/push';
 import { REDEEM_ERRORS, redeemCheck, type Entitlement, type PlusCode } from '../domain/plus';
-import type { AutoBackup, AccountTransfer, ActivityEvent, Expense, Group, Invite, StoredFile } from '../domain/types';
+import type { AutoBackup, Reminder, AccountTransfer, ActivityEvent, Expense, Group, Invite, StoredFile } from '../domain/types';
 import { spendInvite, type Write, everyoneAgreedToDelete} from './ops';
 import type { Repo, Session, Unsub } from './repo';
 
@@ -334,6 +334,23 @@ export class FirebaseRepo implements Repo {
     } catch {
       return null;
     }
+  }
+
+  watchReminders(uid: string, groupId: string, cb: (r: Reminder[]) => void): Unsub {
+    const q = query(collection(this.db, 'reminders'), where('uid', '==', uid), where('groupId', '==', groupId));
+    return onSnapshot(
+      q,
+      (snap) => cb(snap.docs.map((d) => d.data() as Reminder).sort((a, b) => a.at - b.at)),
+      () => cb([]),
+    );
+  }
+
+  async saveReminder(r: Reminder) {
+    await setDoc(doc(this.db, 'reminders', r.id), clean(r));
+  }
+
+  async deleteReminder(id: string) {
+    await deleteDoc(doc(this.db, 'reminders', id));
   }
 
   async readGroup(groupId: string) {

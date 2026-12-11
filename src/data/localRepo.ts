@@ -1,5 +1,5 @@
 import { REDEEM_ERRORS, type Entitlement } from '../domain/plus';
-import type { AutoBackup, AccountTransfer, ActivityEvent, Expense, Group, Invite, StoredFile } from '../domain/types';
+import type { AutoBackup, Reminder, AccountTransfer, ActivityEvent, Expense, Group, Invite, StoredFile } from '../domain/types';
 import { newId, spendInvite, type Write, everyoneAgreedToDelete} from './ops';
 import type { Repo, Session, Unsub } from './repo';
 
@@ -221,6 +221,17 @@ export class LocalRepo implements Repo {
   async getAutoBackup(): Promise<AutoBackup | null> {
     return null;
   }
+
+  watchReminders(_uid: string, _groupId: string, cb: (r: Reminder[]) => void): Unsub {
+    cb([]);
+    return () => {};
+  }
+
+  async saveReminder(): Promise<void> {
+    throw new Error(REDEEM_ERRORS.local);
+  }
+
+  async deleteReminder(): Promise<void> {}
 
   async readGroup(groupId: string) {
     return this.db.groups[groupId] ?? null;

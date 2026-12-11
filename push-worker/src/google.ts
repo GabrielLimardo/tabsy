@@ -133,3 +133,34 @@ export async function sendPush(env: Env, token: string, to: string, n: { title: 
   const text = await res.text();
   return !(res.status === 404 || /UNREGISTERED|INVALID_ARGUMENT/.test(text));
 }
+
+/** Documentos de una colección con `field <= value` (para los recordatorios vencidos). */
+export async function queryDue(env: Env, token: string, collection: string, field: string, value: number, limit = 50): Promise<{ path: string; data: Record<string, unknown> }[]> {
+  const res = await fetch(`https://firestore.googleapis.com/v1/projects/${env.PROJECT_ID}/databases/(default)/documents:runQuery`, {
+    method: 'POST',
+    headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+    body: JSON.stringify({
+      structuredQuery: {
+        from: [{ collectionId: collection }],
+        where: { fieldFilter: { field: { fieldPath: field }, op: 'LESS_THAN_OR_EQUAL', value: { integerValue: String(value) } } },
+        limit,
+      },
+    }),
+  });
+  if (!res.ok) throw new Error(`runQuery ${res.status}`);
+  const rows = (await res.json()) as { document?: { name: string; fields?: Record<string, FsValue> } }[];
+  return rows.filter((r) => r.document).map((r) => ({ path: r.document!.name.split('/documents/')[1], data: decodeFields(r.document!.fields ?? {}) }));
+}
+
+export async function deleteDocument(env: Env, token: string, path: string) {
+  await fetch(docUrl(env, path), { method: 'DELETE', headers: { authorization: `Bearer ${token}` } });
+}
+
+/** Cambia un número de un documento (la próxima vez de un recordatorio). */
+export async function setNumber(env: Env, token: string, path: string, field: string, value: number) {
+  await fetch(`${docUrl(env, path)}?updateMask.fieldPaths=${field}`, {
+    method: 'PATCH',
+    headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+    body: JSON.stringify({ fields: { [field]: { integerValue: String(value) } } }),
+  });
+}

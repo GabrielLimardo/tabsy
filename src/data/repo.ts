@@ -1,4 +1,4 @@
-import type { AccountTransfer, AutoBackup, ActivityEvent, Expense, Group, Invite, StoredFile } from '../domain/types';
+import type { AccountTransfer, AutoBackup, Reminder, ActivityEvent, Expense, Group, Invite, StoredFile } from '../domain/types';
 import type { ErrorReport } from '../app/errorReports';
 import type { Write } from './ops';
 import type { Entitlement } from '../domain/plus';
@@ -71,6 +71,10 @@ export interface Repo {
   /** Copia automática guardada bajo el código de Tabsy+ (solo la leen y escriben sus instalaciones). */
   putAutoBackup(code: string, backup: AutoBackup): Promise<void>;
   getAutoBackup(code: string): Promise<AutoBackup | null>;
+  /** Mis recordatorios en un grupo (los manda el Worker de avisos; en modo local no hay). */
+  watchReminders(uid: string, groupId: string, cb: (r: Reminder[]) => void): Unsub;
+  saveReminder(r: Reminder): Promise<void>;
+  deleteReminder(id: string): Promise<void>;
 
   // Comprobantes (foto o archivo de un gasto)
   putFile(file: StoredFile): Promise<void>;

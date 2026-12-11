@@ -81,3 +81,26 @@ describe('worker de avisos: mensaje FCM', () => {
     expect(asStrings(undefined)).toEqual([]);
   });
 });
+
+import { buildReminder, nextReminderAt, parseReminder } from './logic';
+
+describe('recordatorios programados', () => {
+  it('lee solo recordatorios bien formados', () => {
+    expect(parseReminder({ uid: 'u', groupId: 'g', at: 5, every: 'week', target: 'group' })).toMatchObject({ every: 'week', target: 'group' });
+    expect(parseReminder({ uid: 'u', groupId: 'g', at: 5, every: 'daily', target: 'group' })).toBeNull();
+    expect(parseReminder(null)).toBeNull();
+  });
+
+  it('se reprograma siempre al futuro, o se termina si era de una vez', () => {
+    const at = Date.UTC(2026, 0, 31, 9);
+    expect(nextReminderAt(at, 'once', at)).toBeNull();
+    expect(nextReminderAt(at, 'week', at)).toBe(Date.UTC(2026, 1, 7, 9));
+    expect(nextReminderAt(at, 'week', at + 20 * 86400000)).toBe(Date.UTC(2026, 1, 21, 9));
+    expect(new Date(nextReminderAt(at, 'month', at)!).getUTCMonth()).toBe(2); // 31 ene + 1 mes → 3 de marzo
+  });
+
+  it('texto en el idioma de quien recibe', () => {
+    expect(buildReminder({ target: 'group' }, 'Gabo', { name: 'Casa', emoji: '🏠' }, 'es')).toEqual({ title: '🏠 Casa', body: '⏰ Gabo te recuerda saldar las cuentas' });
+    expect(buildReminder({ target: 'me', note: 'cobrar a Ana' }, 'Gabo', { name: 'Casa', emoji: '🏠' }, 'en').body).toBe('⏰ Reminder: cobrar a Ana');
+  });
+});

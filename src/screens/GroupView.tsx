@@ -19,6 +19,7 @@ import { BudgetBar } from '../ui/BudgetBar';
 import { StatsTab } from './StatsTab';
 import { repeatLabel } from '../ui/repeat';
 import { useWide } from '../app/wide';
+import { RemindersCard } from '../ui/RemindersCard';
 import { payLink } from '../domain/payLinks';
 import { Empty, Loading, MemberAvatar, MoreIcon, Money, Segmented, TopBar, celebrate, copyText, shareOrCopy, shareWhatsApp, toast } from '../ui/ui';
 
@@ -603,6 +604,7 @@ function BalancesTab({ group, expenses, me }: { group: Group; expenses: Expense[
           </button>
         </>
       )}
+      <RemindersCard group={group} />
     </>
   );
 }

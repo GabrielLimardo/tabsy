@@ -381,3 +381,31 @@ describe('copia automática (Tabsy+)', () => {
     await assertFails(deleteDoc(doc(db(OWNER), 'backups/MYCODE')));
   });
 });
+
+describe('recordatorios (Tabsy+)', () => {
+  const rem = (id: string, uid: string, groupId = 'shared') => ({ id, uid, groupId, at: Date.now() + 3600000, every: 'week', target: 'group', createdAt: 1 });
+  beforeEach(async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore() as unknown as Firestore, `entitlements/${BOB}`), { plus: true, code: 'X', since: 1 });
+    });
+  });
+
+  it('solo con Tabsy+, a nombre propio y en un grupo donde estoy', async () => {
+    await assertSucceeds(setDoc(doc(db(BOB), 'reminders/r1'), rem('r1', BOB)));
+    await assertFails(setDoc(doc(db(OWNER), 'reminders/r2'), rem('r2', OWNER))); // sin Tabsy+
+    await assertFails(setDoc(doc(db(BOB), 'reminders/r3'), rem('r3', OWNER)));
+    await assertFails(setDoc(doc(db(BOB), 'reminders/r4'), rem('r4', BOB, 'solo'))); // no es miembro
+    await assertFails(setDoc(doc(db(BOB), 'reminders/r5'), { ...rem('r5', BOB), every: 'daily' }));
+  });
+
+  it('cada uno ve y borra solo los suyos; nadie los edita', async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore() as unknown as Firestore, 'reminders/r1'), rem('r1', BOB));
+    });
+    await assertSucceeds(getDoc(doc(db(BOB), 'reminders/r1')));
+    await assertFails(getDoc(doc(db(OWNER), 'reminders/r1')));
+    await assertFails(updateDoc(doc(db(BOB), 'reminders/r1'), { at: 1 }));
+    await assertFails(deleteDoc(doc(db(OWNER), 'reminders/r1')));
+    await assertSucceeds(deleteDoc(doc(db(BOB), 'reminders/r1')));
+  });
+});

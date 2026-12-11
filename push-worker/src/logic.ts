@@ -141,3 +141,54 @@ export function buildFcmMessage(to: string, n: { title: string; body: string; gr
 
 /** Lista de tokens de un documento de Firestore (ignora lo que no sea texto). */
 export const asStrings = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
+
+// ── Recordatorios programados (Tabsy+) ──────────────────────────────────
+
+export interface ReminderInfo {
+  uid: string;
+  groupId: string;
+  at: number;
+  every: 'once' | 'week' | 'month';
+  target: 'me' | 'group';
+  note?: string;
+}
+
+export function parseReminder(d: Record<string, unknown> | null): ReminderInfo | null {
+  if (!d) return null;
+  const { uid, groupId, at, every, target, note } = d;
+  if (typeof uid !== 'string' || typeof groupId !== 'string' || typeof at !== 'number') return null;
+  if (every !== 'once' && every !== 'week' && every !== 'month') return null;
+  if (target !== 'me' && target !== 'group') return null;
+  return { uid, groupId, at, every, target, note: typeof note === 'string' ? note : undefined };
+}
+
+/** Próxima vez que suena (siempre en el futuro), o null si era de una sola vez. */
+export function nextReminderAt(at: number, every: ReminderInfo['every'], now: number): number | null {
+  if (every === 'once') return null;
+  const d = new Date(at);
+  let guard = 0;
+  while (d.getTime() <= now && guard++ < 1000) {
+    if (every === 'week') d.setUTCDate(d.getUTCDate() + 7);
+    else d.setUTCMonth(d.getUTCMonth() + 1);
+  }
+  return d.getTime();
+}
+
+const REMINDER_TEXTS: Record<Lang, { me: string; group: string }> = {
+  es: { me: '⏰ Recordatorio: {note}', group: '⏰ {who} te recuerda saldar las cuentas{note}' },
+  en: { me: '⏰ Reminder: {note}', group: '⏰ {who} reminds you to settle up{note}' },
+  it: { me: '⏰ Promemoria: {note}', group: '⏰ {who} ti ricorda di saldare i conti{note}' },
+  fr: { me: '⏰ Rappel : {note}', group: '⏰ {who} vous rappelle de régler les comptes{note}' },
+  de: { me: '⏰ Erinnerung: {note}', group: '⏰ {who} erinnert dich, die Schulden zu begleichen{note}' },
+  pt: { me: '⏰ Lembrete: {note}', group: '⏰ {who} lembra você de acertar as contas{note}' },
+};
+const DEFAULT_NOTE: Record<Lang, string> = { es: 'revisar quién debe en el grupo', en: 'check who owes in the group', it: 'controlla chi deve nel gruppo', fr: 'vérifier qui doit dans le groupe', de: 'prüfen, wer in der Gruppe schuldet', pt: 'ver quem deve no grupo' };
+
+export function buildReminder(r: Pick<ReminderInfo, 'target' | 'note'>, who: string, group: { name: string; emoji: string }, lang: Lang): { title: string; body: string } {
+  const note = r.note?.trim();
+  const body =
+    r.target === 'me'
+      ? REMINDER_TEXTS[lang].me.replace('{note}', clip(note || DEFAULT_NOTE[lang], 100))
+      : REMINDER_TEXTS[lang].group.replace('{who}', clip(who || '?', 40)).replace('{note}', note ? `: ${clip(note, 100)}` : '');
+  return { title: clip(`${group.emoji} ${group.name}`.trim(), 60), body };
+}

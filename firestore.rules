@@ -87,6 +87,25 @@ service cloud.firestore {
         && textOk(request.resource.data, 'data', 900000);
     }
 
+    // Recordatorios programados (Tabsy+): los crea y los ve solo su dueño, con Tabsy+ y dentro del grupo.
+    // Los manda y reprograma el Worker de avisos (con la cuenta de servicio, que no pasa por estas reglas).
+    match /reminders/{id} {
+      allow get, list: if signedIn() && resource.data.uid == request.auth.uid;
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+      allow update: if false;
+      allow create: if signedIn()
+        && request.resource.data.id == id
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['id', 'uid', 'groupId', 'at', 'every', 'target', 'note', 'createdAt'])
+        && request.resource.data.at is number
+        && request.resource.data.createdAt is number
+        && request.resource.data.every in ['once', 'week', 'month']
+        && request.resource.data.target in ['me', 'group']
+        && textOk(request.resource.data, 'note', 200)
+        && exists(/databases/$(database)/documents/entitlements/$(request.auth.uid))
+        && request.auth.uid in get(/databases/$(database)/documents/groups/$(request.resource.data.groupId)).data.memberUids;
+    }
+
     match /entitlements/{uid} {
       allow get: if signedIn() && request.auth.uid == uid;
       allow list, delete: if false;

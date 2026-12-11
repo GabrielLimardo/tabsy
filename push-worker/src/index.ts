@@ -1,5 +1,5 @@
-import { getDocument, sendPush, serviceToken, setTokens, verifyIdToken, type Env } from './google';
-import { asLang, asStrings, buildNotification, isFresh, parseNotifyRequest, recipientsOf, shouldNotify, type TokenKind } from './logic';
+import { deleteDocument, getDocument, queryDue, sendPush, serviceToken, setNumber, setTokens, verifyIdToken, type Env } from './google';
+import { asLang, asStrings, buildNotification, buildReminder, isFresh, nextReminderAt, parseNotifyRequest, parseReminder, recipientsOf, shouldNotify, type Lang, type TokenKind } from './logic';
 
 /**
  * Worker de avisos push de Tabsy (Cloudflare Workers, plan gratis: 100 000 pedidos por día).
@@ -49,31 +49,75 @@ export default {
     if (!shouldNotify({ type: String(ev.type), changedFields })) return json(200, { sent: 0 }, h);
 
     let sent = 0;
-    for (const to of recipientsOf(memberUids, uid)) {
-      const doc = await getDocument(env, sa, `pushTokens/${to}`);
-      const lists: { field: 'tokens' | 'webTokens'; kind: TokenKind; tokens: string[] }[] = [
-        { field: 'tokens', kind: 'native', tokens: asStrings(doc?.tokens) },
-        { field: 'webTokens', kind: 'web', tokens: asStrings(doc?.webTokens) },
-      ];
-      if (!lists.some((l) => l.tokens.length)) continue;
-      const n = buildNotification(
-        { type: String(ev.type), actorName: actor.name ?? '', title: String(ev.title ?? ''), amount: typeof ev.amount === 'number' ? ev.amount : undefined, changedFields },
-        { name: String(group.name ?? ''), emoji: String(group.emoji ?? ''), currency: String(group.currency ?? 'EUR') },
-        body.count,
-        asLang(doc?.lang),
+    for (const to of recipientsOf(memberUids, uid))
+      sent += await pushTo(env, sa, to, body.groupId, (lang) =>
+        buildNotification(
+          { type: String(ev.type), actorName: actor.name ?? '', title: String(ev.title ?? ''), amount: typeof ev.amount === 'number' ? ev.amount : undefined, changedFields },
+          { name: String(group.name ?? ''), emoji: String(group.emoji ?? ''), currency: String(group.currency ?? 'EUR') },
+          body.count,
+          lang,
+        ),
       );
-      if (!n) continue; // este evento no se avisa a nadie: no cortar el resto
-      for (const l of lists) {
-        const alive: string[] = [];
-        for (const t of l.tokens) {
-          if (await sendPush(env, sa, t, { ...n, groupId: body.groupId }, l.kind)) {
-            alive.push(t);
-            sent++;
-          }
-        }
-        if (alive.length !== l.tokens.length) await setTokens(env, sa, to, l.field, alive);
-      }
-    }
     return json(200, { sent }, h);
   },
+
+  /**
+   * Recordatorios programados (Tabsy+), cada 15 minutos (wrangler.toml → [triggers]).
+   * Lee reminders/* vencidos, comprueba que quien lo creó siga teniendo Tabsy+ y esté en el grupo,
+   * avisa (a sí mismo o al resto del grupo) y lo reprograma o lo borra si era de una vez.
+   */
+  async scheduled(_event: unknown, env: Env): Promise<void> {
+    const now = Date.now();
+    const sa = await serviceToken(env);
+    for (const { path, data } of await queryDue(env, sa, 'reminders', 'at', now)) {
+      const r = parseReminder(data);
+      try {
+        if (!r) {
+          await deleteDocument(env, sa, path);
+          continue;
+        }
+        const [ent, group] = await Promise.all([getDocument(env, sa, `entitlements/${r.uid}`), getDocument(env, sa, `groups/${r.groupId}`)]);
+        const memberUids = (group?.memberUids as string[] | undefined) ?? [];
+        if (!ent?.plus || !group || !memberUids.includes(r.uid)) {
+          await deleteDocument(env, sa, path);
+          continue;
+        }
+        const links = (group.links as Record<string, string> | undefined) ?? {};
+        const members = (group.members as { id: string; name: string }[] | undefined) ?? [];
+        const who = members.find((m) => m.id === links[r.uid])?.name ?? '';
+        const g = { name: String(group.name ?? ''), emoji: String(group.emoji ?? '') };
+        const to = r.target === 'me' ? [r.uid] : recipientsOf(memberUids, r.uid);
+        for (const u of to) await pushTo(env, sa, u, r.groupId, (lang) => buildReminder(r, who, g, lang));
+        const next = nextReminderAt(r.at, r.every, now);
+        if (next === null) await deleteDocument(env, sa, path);
+        else await setNumber(env, sa, path, 'at', next);
+      } catch (e) {
+        console.warn('reminder', path, e);
+      }
+    }
+  },
 };
+
+/** Manda un aviso a todos los teléfonos de una cuenta, en su idioma; limpia los tokens muertos. */
+async function pushTo(env: Env, sa: string, to: string, groupId: string, make: (lang: Lang) => { title: string; body: string } | null): Promise<number> {
+  const doc = await getDocument(env, sa, `pushTokens/${to}`);
+  const lists: { field: 'tokens' | 'webTokens'; kind: TokenKind; tokens: string[] }[] = [
+    { field: 'tokens', kind: 'native', tokens: asStrings(doc?.tokens) },
+    { field: 'webTokens', kind: 'web', tokens: asStrings(doc?.webTokens) },
+  ];
+  if (!lists.some((l) => l.tokens.length)) return 0;
+  const n = make(asLang(doc?.lang));
+  if (!n) return 0; // este evento no se avisa a nadie: no cortar el resto
+  let sent = 0;
+  for (const l of lists) {
+    const alive: string[] = [];
+    for (const t of l.tokens) {
+      if (await sendPush(env, sa, t, { ...n, groupId }, l.kind)) {
+        alive.push(t);
+        sent++;
+      }
+    }
+    if (alive.length !== l.tokens.length) await setTokens(env, sa, to, l.field, alive);
+  }
+  return sent;
+}
