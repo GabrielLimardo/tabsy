@@ -72,3 +72,15 @@ export const REDEEM_ERRORS = {
   full: 'Ese código ya se usó en {n} instalaciones, el máximo.',
   local: 'Tabsy+ necesita la sincronización en la nube.',
 } as const;
+
+/**
+ * Interruptor remoto en config/app (se edita desde la consola de Firebase, sin actualizar la app):
+ * - plusForAll: Tabsy+ activo para todos. Si el documento no existe, vale true (gratis para todos).
+ * - plusUrl: dónde se compra un código (botón "Conseguir un código").
+ */
+export interface RemoteConfig {
+  plusForAll?: boolean;
+  plusUrl?: string;
+}
+
+export const plusForAll = (cfg: RemoteConfig | null | undefined): boolean => cfg?.plusForAll !== false;

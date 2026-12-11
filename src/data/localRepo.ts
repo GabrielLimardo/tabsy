@@ -1,4 +1,4 @@
-import { REDEEM_ERRORS, type Entitlement } from '../domain/plus';
+import { REDEEM_ERRORS, type Entitlement, type RemoteConfig } from '../domain/plus';
 import type { AutoBackup, Reminder, AccountTransfer, ActivityEvent, Expense, Group, Invite, StoredFile } from '../domain/types';
 import { newId, spendInvite, type Write, everyoneAgreedToDelete} from './ops';
 import type { Repo, Session, Unsub } from './repo';
@@ -204,6 +204,11 @@ export class LocalRepo implements Repo {
     if (!this.db.transfers?.[id]) return;
     delete this.db.transfers[id];
     this.save();
+  }
+
+  watchConfig(cb: (c: RemoteConfig | null) => void): Unsub {
+    cb(null);
+    return () => {};
   }
 
   // Tabsy+ se canjea contra la nube: en modo local no hay dónde validar el código.

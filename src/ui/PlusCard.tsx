@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { track } from '../app/analytics';
-import { PLUS_URL } from '../app/links';
 import { usePlus } from '../app/plus';
 import { useGroups, useSession, useStore } from '../app/store';
 import { lastAutoBackup, restoreAutoBackup, runAutoBackup } from '../app/autoBackup';
@@ -119,7 +118,7 @@ function PlusExtras() {
 export function PlusCard() {
   const { repo } = useStore();
   const session = useSession();
-  const { plus, entitlement } = usePlus();
+  const { plus, entitlement, forAll, buyUrl } = usePlus();
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -144,7 +143,9 @@ export function PlusCard() {
       <h3>
         ⭐ Tabsy+ {plus && <span className="badge">{t('activo')}</span>}
       </h3>
-      {plus ? (
+      {forAll && !entitlement ? (
+        <p className="muted small">{t('🎁 Por ahora Tabsy+ es gratis para todos. Disfruta los extras.')}</p>
+      ) : plus ? (
         <p className="muted small">
           {t('Gracias por apoyar Tabsy. Tus ventajas están activas en esta instalación.')}
           {entitlement && <> {t('Código: {c}', { c: formatCode(entitlement.code) })}</>}
@@ -154,6 +155,7 @@ export function PlusCard() {
       )}
       {plus && <PlusExtras />}
       {plus && entitlement && repo.mode === 'cloud' && <AutoBackupBox code={entitlement.code} />}
+      {plus && !entitlement && <p className="hint">{t('La copia automática se guarda bajo un código de Tabsy+: se activa cuando canjees uno.')}</p>}
       <ul className="perks">
         {PERKS.map((p) => (
           <li key={p}>{t(p)}</li>
@@ -179,8 +181,8 @@ export function PlusCard() {
           ) : (
             <p className="hint">{t('Tabsy+ necesita la sincronización en la nube.')}</p>
           )}
-          {PLUS_URL && (
-            <a className="btn wide" href={PLUS_URL} target="_blank" rel="noopener noreferrer">
+          {buyUrl && (
+            <a className="btn wide" href={buyUrl} target="_blank" rel="noopener noreferrer">
               {t('Conseguir un código')}
             </a>
           )}

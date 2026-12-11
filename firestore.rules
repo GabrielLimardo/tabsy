@@ -87,6 +87,20 @@ service cloud.firestore {
         && textOk(request.resource.data, 'data', 900000);
     }
 
+    // Interruptor remoto de la app (Tabsy+ para todos, enlace de compra). Lo leen todos; se edita solo
+    // desde la consola de Firebase. Si no existe, Tabsy+ está activo para todos.
+    match /config/{id} {
+      allow get: if signedIn();
+      allow list, write: if false;
+    }
+    function plusForAll() {
+      let cfg = /databases/$(database)/documents/config/app;
+      return !exists(cfg) || get(cfg).data.get('plusForAll', true) != false;
+    }
+    function hasPlus() {
+      return plusForAll() || exists(/databases/$(database)/documents/entitlements/$(request.auth.uid));
+    }
+
     // Recordatorios programados (Tabsy+): los crea y los ve solo su dueño, con Tabsy+ y dentro del grupo.
     // Los manda y reprograma el Worker de avisos (con la cuenta de servicio, que no pasa por estas reglas).
     match /reminders/{id} {
@@ -102,7 +116,7 @@ service cloud.firestore {
         && request.resource.data.every in ['once', 'week', 'month']
         && request.resource.data.target in ['me', 'group']
         && textOk(request.resource.data, 'note', 200)
-        && exists(/databases/$(database)/documents/entitlements/$(request.auth.uid))
+        && hasPlus()
         && request.auth.uid in get(/databases/$(database)/documents/groups/$(request.resource.data.groupId)).data.memberUids;
     }
 

@@ -305,7 +305,12 @@ codes/{código}                        ← códigos de Tabsy+ (los crea el mante
 entitlements/{uid}                    ← Tabsy+ activo en esta cuenta
 backups/{código de Tabsy+}            ← copia automática (Tabsy+)
 reminders/{id}                        ← recordatorios programados (Tabsy+; los manda el Worker)
+config/app                            ← interruptor remoto (se edita en la consola de Firebase)
 ```
+
+**Interruptor remoto de Tabsy+** (`config/app`, sin actualizar la app): si el documento no existe, Tabsy+
+está activo para todos. Para empezar a cobrar, crear `config/app` con `plusForAll: false` (booleano) y
+`plusUrl: "https://…"` (texto, dónde se compra un código). Volver a `true` lo regala otra vez a todos.
 
 **Códigos de Tabsy+**: `npm run plus:codes -- 5 "nota"` crea 5 códigos y los imprime (con `--dry` no guarda
 nada). Necesita la cuenta de servicio en `TABSY_SA_KEY` (ruta al JSON) o `SA_EMAIL` + `SA_PRIVATE_KEY`; nunca

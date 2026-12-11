@@ -69,6 +69,8 @@ export default {
   async scheduled(_event: unknown, env: Env): Promise<void> {
     const now = Date.now();
     const sa = await serviceToken(env);
+    // Interruptor remoto: sin config/app, Tabsy+ es para todos (igual que en la app y en las reglas).
+    const config = await getDocument(env, sa, 'config/app');
     for (const { path, data } of await queryDue(env, sa, 'reminders', 'at', now)) {
       const r = parseReminder(data);
       try {
@@ -77,8 +79,9 @@ export default {
           continue;
         }
         const [ent, group] = await Promise.all([getDocument(env, sa, `entitlements/${r.uid}`), getDocument(env, sa, `groups/${r.groupId}`)]);
+        const forAll = config === null || config.plusForAll !== false;
         const memberUids = (group?.memberUids as string[] | undefined) ?? [];
-        if (!ent?.plus || !group || !memberUids.includes(r.uid)) {
+        if (!(ent?.plus || forAll) || !group || !memberUids.includes(r.uid)) {
           await deleteDocument(env, sa, path);
           continue;
         }

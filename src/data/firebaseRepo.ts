@@ -39,7 +39,7 @@ import {
 import { isNative } from '../app/native';
 import type { ErrorReport } from '../app/errorReports';
 import { queuePush } from '../app/push';
-import { REDEEM_ERRORS, redeemCheck, type Entitlement, type PlusCode } from '../domain/plus';
+import { REDEEM_ERRORS, redeemCheck, type Entitlement, type PlusCode, type RemoteConfig } from '../domain/plus';
 import type { AutoBackup, Reminder, AccountTransfer, ActivityEvent, Expense, Group, Invite, StoredFile } from '../domain/types';
 import { spendInvite, type Write, everyoneAgreedToDelete} from './ops';
 import type { Repo, Session, Unsub } from './repo';
@@ -298,6 +298,14 @@ export class FirebaseRepo implements Repo {
 
   async deleteTransfer(id: string) {
     await deleteDoc(doc(this.db, 'transfers', id));
+  }
+
+  watchConfig(cb: (c: RemoteConfig | null) => void): Unsub {
+    return onSnapshot(
+      doc(this.db, 'config', 'app'),
+      (s) => cb(s.exists() ? (s.data() as RemoteConfig) : null),
+      () => {}, // sin conexión: se queda con lo último conocido
+    );
   }
 
   watchEntitlement(uid: string, cb: (e: Entitlement | null) => void): Unsub {

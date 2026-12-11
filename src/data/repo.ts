@@ -1,7 +1,7 @@
 import type { AccountTransfer, AutoBackup, Reminder, ActivityEvent, Expense, Group, Invite, StoredFile } from '../domain/types';
 import type { ErrorReport } from '../app/errorReports';
 import type { Write } from './ops';
-import type { Entitlement } from '../domain/plus';
+import type { Entitlement, RemoteConfig } from '../domain/plus';
 
 export type Unsub = () => void;
 
@@ -64,6 +64,8 @@ export interface Repo {
   readGroup(groupId: string): Promise<Group | null>;
 
   // Tabsy+
+  /** Interruptor remoto config/app (null = no existe). */
+  watchConfig(cb: (c: RemoteConfig | null) => void): Unsub;
   /** Ventajas de esta cuenta (null = gratis). En modo local siempre null. */
   watchEntitlement(uid: string, cb: (e: Entitlement | null) => void): Unsub;
   /** Canjea un código ya normalizado. Tira error con un texto de REDEEM_ERRORS si no se puede. */

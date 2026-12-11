@@ -392,7 +392,21 @@ describe('recordatorios (Tabsy+)', () => {
     });
   });
 
+  const setForAll = (v: boolean) =>
+    env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore() as unknown as Firestore, 'config/app'), { plusForAll: v });
+    });
+
+  it('sin config/app (o con plusForAll), Tabsy+ es para todos', async () => {
+    await assertSucceeds(setDoc(doc(db(OWNER), 'reminders/a1'), rem('a1', OWNER)));
+    await setForAll(true);
+    await assertSucceeds(setDoc(doc(db(OWNER), 'reminders/a2'), rem('a2', OWNER)));
+    await assertSucceeds(getDoc(doc(db(EVE), 'config/app')));
+    await assertFails(setDoc(doc(db(EVE), 'config/app'), { plusForAll: true }));
+  });
+
   it('solo con Tabsy+, a nombre propio y en un grupo donde estoy', async () => {
+    await setForAll(false);
     await assertSucceeds(setDoc(doc(db(BOB), 'reminders/r1'), rem('r1', BOB)));
     await assertFails(setDoc(doc(db(OWNER), 'reminders/r2'), rem('r2', OWNER))); // sin Tabsy+
     await assertFails(setDoc(doc(db(BOB), 'reminders/r3'), rem('r3', OWNER)));

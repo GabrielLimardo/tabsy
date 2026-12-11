@@ -303,3 +303,14 @@ describe('copia automática', () => {
     expect('data' in big.doc).toBe(false);
   });
 });
+
+import { plusForAll } from './plus';
+
+describe('interruptor remoto de Tabsy+', () => {
+  it('sin config, Tabsy+ es para todos; solo plusForAll:false lo apaga', () => {
+    expect(plusForAll(null)).toBe(true);
+    expect(plusForAll({})).toBe(true);
+    expect(plusForAll({ plusForAll: true })).toBe(true);
+    expect(plusForAll({ plusForAll: false, plusUrl: 'https://x' })).toBe(false);
+  });
+});
