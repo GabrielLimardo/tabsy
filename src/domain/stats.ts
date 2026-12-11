@@ -82,3 +82,51 @@ export function spendingStats(expenses: Expense[], opts: { from?: string; to: st
     top: [...titles.values()].sort((a, b) => b.amount - a.amount).slice(0, 5),
   };
 }
+
+export interface YearCompare {
+  year: number;
+  /** Enero a diciembre: [este año, año pasado]. Los meses que todavía no llegaron valen null. */
+  months: { month: number; now: Cents | null; prev: Cents }[];
+  /** Lo gastado este año hasta hoy y el año pasado hasta el mismo día. */
+  toDate: Cents;
+  prevToDate: Cents;
+  /** Categorías que más cambiaron (mismo tramo del año). */
+  movers: { emoji: string; now: Cents; prev: Cents }[];
+}
+
+/** Tabsy+: este año contra el anterior, mes a mes y a la misma altura del año. */
+export function yearCompare(expenses: Expense[], today: string, me?: string): YearCompare {
+  const year = Number(today.slice(0, 4));
+  const curMonth = Number(today.slice(5, 7));
+  const sameDayPrev = `${year - 1}${today.slice(4)}`;
+  const value = (e: Expense): Cents => (me ? (shareOf(e)[me] ?? 0) : e.amount);
+  const valid = expenses.filter((e) => !e.deleted && e.kind === 'expense' && e.date <= today && value(e) > 0);
+  const months = Array.from({ length: 12 }, (_, i) => ({ month: i + 1, now: i + 1 <= curMonth ? 0 : null, prev: 0 }) as { month: number; now: Cents | null; prev: Cents });
+  let toDate = 0;
+  let prevToDate = 0;
+  const catNow = new Map<string, Cents>();
+  const catPrev = new Map<string, Cents>();
+  for (const e of valid) {
+    const y = Number(e.date.slice(0, 4));
+    const m = Number(e.date.slice(5, 7));
+    const v = value(e);
+    const category = e.category === OTHER ? (guessCategory(e.title) ?? OTHER) : e.category;
+    if (y === year) {
+      months[m - 1].now = (months[m - 1].now ?? 0) + v;
+      toDate += v;
+      catNow.set(category, (catNow.get(category) ?? 0) + v);
+    } else if (y === year - 1) {
+      months[m - 1].prev += v;
+      if (e.date <= sameDayPrev) {
+        prevToDate += v;
+        catPrev.set(category, (catPrev.get(category) ?? 0) + v);
+      }
+    }
+  }
+  const movers = [...new Set([...catNow.keys(), ...catPrev.keys()])]
+    .map((emoji) => ({ emoji, now: catNow.get(emoji) ?? 0, prev: catPrev.get(emoji) ?? 0 }))
+    .filter((c) => c.now !== c.prev)
+    .sort((a, b) => Math.abs(b.now - b.prev) - Math.abs(a.now - a.prev))
+    .slice(0, 3);
+  return { year, months, toDate, prevToDate, movers };
+}

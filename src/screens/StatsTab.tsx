@@ -1,7 +1,9 @@
 import { useMemo, useState } from 'react';
 import { categoryName } from '../domain/categories';
 import { formatMoney } from '../domain/money';
-import { periodRange, spendingStats, type Period } from '../domain/stats';
+import { periodRange, spendingStats, yearCompare, type Period } from '../domain/stats';
+import { usePlus } from '../app/plus';
+import { go } from '../app/router';
 import { formatMonth, todayIso } from '../domain/text';
 import type { Expense, Group } from '../domain/types';
 import { t } from '../i18n/i18n';
@@ -139,6 +141,8 @@ export function StatsTab({ group, expenses, me }: { group: Group; expenses: Expe
         </>
       )}
 
+      <YearCompareCard expenses={expenses} me={mine ? me : undefined} categories={group.categories} currency={cur} />
+
       <h4 className="day">{t('Últimos 6 meses')}</h4>
       <div className="card months">
         {s.byMonth.map((m) => (
@@ -152,6 +156,58 @@ export function StatsTab({ group, expenses, me }: { group: Group; expenses: Expe
         ))}
       </div>
     </>
+  );
+}
+
+/** Tabsy+: este año contra el anterior. Sin Tabsy+ se ve una muestra de qué trae. */
+function YearCompareCard({ expenses, me, categories, currency }: { expenses: Expense[]; me?: string; categories: Group['categories']; currency: string }) {
+  const { plus } = usePlus();
+  const today = todayIso();
+  const y = useMemo(() => yearCompare(expenses, today, me), [expenses, today, me]);
+  if (!plus)
+    return (
+      <button className="card plus-teaser" onClick={() => go('/profile')}>
+        📈 <span className="grow">{t('Compara este año con el anterior, mes a mes, con Tabsy+')}</span> <span className="badge">Tabsy+</span>
+      </button>
+    );
+  if (!y.toDate && !y.prevToDate && y.months.every((m) => !m.prev)) return null;
+  const max = Math.max(1, ...y.months.flatMap((m) => [m.now ?? 0, m.prev]));
+  const diff = y.prevToDate ? Math.round(((y.toDate - y.prevToDate) / y.prevToDate) * 100) : null;
+  const ym = (m: number) => `${y.year}-${String(m).padStart(2, '0')}`;
+  return (
+    <section className="card year-compare">
+      <h4>
+        📈 {t('{y} contra {p}', { y: y.year, p: y.year - 1 })} <span className="badge">Tabsy+</span>
+      </h4>
+      <p className="small">
+        {t('Este año llevas {a}; el año pasado a esta altura, {b}.', { a: formatMoney(y.toDate, currency), b: formatMoney(y.prevToDate, currency) })}{' '}
+        {diff !== null && diff !== 0 && <strong className={diff > 0 ? 'neg' : 'pos'}>{diff > 0 ? t('{p} % más', { p: diff }) : t('{p} % menos', { p: -diff })}</strong>}
+      </p>
+      <div className="yc-chart" role="img" aria-label={t('Gasto por mes, este año y el anterior')}>
+        {y.months.map((m) => (
+          <div key={m.month} className="yc-col" title={`${formatMonth(ym(m.month))}: ${formatMoney(m.now ?? 0, currency)} / ${formatMoney(m.prev, currency)}`}>
+            <div className="yc-bars">
+              <span className="prev" style={{ height: `${(m.prev / max) * 100}%` }} />
+              <span className="now" style={{ height: `${((m.now ?? 0) / max) * 100}%` }} />
+            </div>
+            <span className="month-label">{formatMonth(ym(m.month)).slice(0, 1)}</span>
+          </div>
+        ))}
+      </div>
+      <div className="yc-legend small muted">
+        <span><i className="now" /> {y.year}</span>
+        <span><i className="prev" /> {y.year - 1}</span>
+      </div>
+      {y.movers.length > 0 && (
+        <ul className="yc-movers small">
+          {y.movers.map((c) => (
+            <li key={c.emoji}>
+              {c.emoji} {t(categoryName(c.emoji, categories))}: {formatMoney(c.prev, currency)} → <strong>{formatMoney(c.now, currency)}</strong>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }
 

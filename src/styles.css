@@ -595,3 +595,17 @@ a.btn { display: flex; align-items: center; justify-content: center; text-decora
 .swatch.on { border-color: var(--text); }
 .icon-prev { display: inline-block; width: 20px; height: 20px; border-radius: 6px; vertical-align: middle; margin-right: 6px; box-shadow: inset 0 0 0 4px #5b8cff; border: 1px solid var(--line); }
 .supporter { margin-left: 6px; font-size: 0.85em; }
+
+/* Estadísticas avanzadas (Tabsy+) */
+.plus-teaser { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; color: inherit; font: inherit; cursor: pointer; margin: 12px 0; }
+.year-compare { margin: 12px 0; display: grid; gap: 8px; }
+.year-compare h4 { margin: 0; }
+.yc-chart { display: grid; grid-template-columns: repeat(12, 1fr); gap: 4px; align-items: end; }
+.yc-col { display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0; }
+.yc-bars { height: 90px; width: 100%; display: flex; gap: 2px; align-items: flex-end; justify-content: center; }
+.yc-bars span { flex: 1; max-width: 10px; border-radius: 4px 4px 0 0; min-height: 1px; }
+.yc-bars .now, .yc-legend i.now { background: var(--accent); }
+.yc-bars .prev, .yc-legend i.prev { background: color-mix(in srgb, var(--muted) 55%, transparent); }
+.yc-legend { display: flex; gap: 14px; }
+.yc-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; vertical-align: middle; }
+.yc-movers { margin: 0; padding-left: 18px; display: grid; gap: 2px; }

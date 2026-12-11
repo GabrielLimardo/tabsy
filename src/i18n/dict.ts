@@ -816,4 +816,9 @@ export const DICT: Record<string, Row> = {
   'Coral': ['Coral', 'Corallo', 'Corail', 'Koralle', 'Coral'],
   'Ámbar': ['Amber', 'Ambra', 'Ambre', 'Bernstein', 'Âmbar'],
   'Rosa': ['Pink', 'Rosa', 'Rose', 'Rosa', 'Rosa'],
+
+  'Compara este año con el anterior, mes a mes, con Tabsy+': ['Compare this year with last year, month by month, with Tabsy+', 'Confronta quest\'anno con il precedente, mese per mese, con Tabsy+', 'Comparez cette année à la précédente, mois par mois, avec Tabsy+', 'Vergleiche dieses Jahr mit dem letzten, Monat für Monat, mit Tabsy+', 'Compare este ano com o anterior, mês a mês, com o Tabsy+'],
+  '{y} contra {p}': ['{y} vs {p}', '{y} contro {p}', '{y} contre {p}', '{y} gegen {p}', '{y} contra {p}'],
+  'Este año llevas {a}; el año pasado a esta altura, {b}.': ['So far this year: {a}; by this point last year: {b}.', 'Quest\'anno finora {a}; l\'anno scorso a questo punto, {b}.', 'Cette année jusqu\'ici : {a} ; l\'an dernier à la même date : {b}.', 'Dieses Jahr bisher {a}; letztes Jahr zum selben Zeitpunkt {b}.', 'Este ano até agora {a}; no ano passado nesta altura, {b}.'],
+  'Gasto por mes, este año y el anterior': ['Spending per month, this year and last', 'Spesa per mese, quest\'anno e il precedente', 'Dépenses par mois, cette année et la précédente', 'Ausgaben pro Monat, dieses und letztes Jahr', 'Gasto por mês, este ano e o anterior'],
 };

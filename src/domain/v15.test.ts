@@ -250,3 +250,19 @@ describe('cotización sin conexión', () => {
     }
   });
 });
+
+import { yearCompare } from './stats';
+
+describe('estadísticas avanzadas: comparar años', () => {
+  const e = (date: string, amount: number, category = '🛒') => ({ id: date + amount, kind: 'expense', title: 'x', category, amount, date, payers: { a: amount }, splitMode: 'equal', split: { a: 1 } }) as unknown as import('./types').Expense;
+  it('mes a mes y a la misma altura del año', () => {
+    const y = yearCompare([e('2026-01-10', 1000), e('2026-03-01', 500, '🍽️'), e('2025-01-05', 800), e('2025-03-20', 900), e('2025-11-01', 4000), e('2024-01-01', 99)], '2026-03-15');
+    expect(y.year).toBe(2026);
+    expect(y.months[0]).toEqual({ month: 1, now: 1000, prev: 800 });
+    expect(y.months[3].now).toBeNull();
+    expect(y.months[10].prev).toBe(4000);
+    expect(y.toDate).toBe(1500);
+    expect(y.prevToDate).toBe(800); // el 20 de marzo de 2025 todavía no había llegado
+    expect(y.movers[0]).toEqual({ emoji: '🍽️', now: 500, prev: 0 });
+  });
+});
