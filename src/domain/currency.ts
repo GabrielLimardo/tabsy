@@ -21,18 +21,47 @@ export function convert(original: Cents, rate: number): Cents {
   return Math.round(original * rate);
 }
 
+type RateStore = Pick<Storage, 'getItem' | 'setItem'>;
+const RATES_KEY = 'tabsy:rates:v1';
+const store = (): RateStore | null => (typeof localStorage !== 'undefined' ? localStorage : null);
+
+/** Última cotización guardada (sirve sin conexión). */
+export function cachedRate(from: string, to: string, st: RateStore | null = store()): { rate: number; at: number } | null {
+  try {
+    const all = JSON.parse(st?.getItem(RATES_KEY) || '{}') as Record<string, { rate: number; at: number }>;
+    return all[`${from}>${to}`] ?? null;
+  } catch {
+    return null;
+  }
+}
+
+function saveRate(from: string, to: string, rate: number, st: RateStore | null, now: number) {
+  if (!st) return;
+  try {
+    const all = JSON.parse(st.getItem(RATES_KEY) || '{}') as Record<string, { rate: number; at: number }>;
+    all[`${from}>${to}`] = { rate, at: now };
+    st.setItem(RATES_KEY, JSON.stringify(all));
+  } catch {
+    /* sin espacio: no pasa nada, se vuelve a pedir */
+  }
+}
+
 /**
  * Cotización sugerida (Banco Central Europeo, vía frankfurter.dev). No manda ningún dato del usuario.
  * Algunas monedas (ARS, CLP, COP…) no están: devuelve null y la persona escribe el cambio a mano.
+ * Sin conexión usa la última guardada en el dispositivo.
  */
-export async function fetchRate(from: string, to: string): Promise<number | null> {
+export async function fetchRate(from: string, to: string, st: RateStore | null = store(), now = Date.now()): Promise<number | null> {
   if (from === to) return 1;
   try {
     const r = await fetch(`https://api.frankfurter.dev/v1/latest?base=${from}&symbols=${to}`);
-    if (!r.ok) return null;
+    if (!r.ok) return cachedRate(from, to, st)?.rate ?? null;
     const j = (await r.json()) as { rates?: Record<string, number> };
-    return j.rates?.[to] ?? null;
+    const rate = j.rates?.[to];
+    if (!rate) return cachedRate(from, to, st)?.rate ?? null;
+    saveRate(from, to, rate, st, now);
+    return rate;
   } catch {
-    return null;
+    return cachedRate(from, to, st)?.rate ?? null;
   }
 }

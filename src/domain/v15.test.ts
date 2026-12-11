@@ -228,3 +228,25 @@ describe('widget de saldo', () => {
     expect(widgetContent([grp('casa', 'EUR')], { casa: 0 }, true).subtitle).toBe('Estás a mano ✓');
   });
 });
+
+import { cachedRate, fetchRate } from './currency';
+
+describe('cotización sin conexión', () => {
+  it('guarda la última y la usa si falla la red', async () => {
+    const mem = new Map<string, string>();
+    const st = { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => void mem.set(k, v) };
+    const realFetch = globalThis.fetch;
+    try {
+      globalThis.fetch = (async () => new Response(JSON.stringify({ rates: { EUR: 0.9 } }))) as typeof fetch;
+      expect(await fetchRate('USD', 'EUR', st, 5)).toBe(0.9);
+      expect(cachedRate('USD', 'EUR', st)).toEqual({ rate: 0.9, at: 5 });
+      globalThis.fetch = (async () => {
+        throw new Error('offline');
+      }) as typeof fetch;
+      expect(await fetchRate('USD', 'EUR', st)).toBe(0.9);
+      expect(await fetchRate('USD', 'GBP', st)).toBeNull();
+    } finally {
+      globalThis.fetch = realFetch;
+    }
+  });
+});
