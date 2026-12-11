@@ -385,9 +385,11 @@ Las dos últimas necesitan `android\keystore.properties` (`scripts\crear-keystor
 apunta a `%LOCALAPPDATA%\Android\Sdk`; no se sube a git). Íconos y splash: generados desde
 `public/icon-maskable-512.png`.
 
-> **La APK firmada y la de depuración no se pueden instalar una encima de la otra**: Android las rechaza por
-> firma distinta y hay que desinstalar. Si la sesión de la app es anónima, al desinstalar se pierde el uid y
-> con él el acceso a los grupos; antes de cambiar, haz una copia de seguridad (Perfil → Exportar). Al restaurarla se crean grupos nuevos: a los demás hay que volver a invitarlos.
+> **Una sola firma para todo**: con `android/keystore.properties` presente, también `npm run apk` (depuración)
+> sale firmada con la clave de subida, así que cualquier APK se instala encima de otro (`adb install -r`) sin
+> desinstalar. Sin ese archivo (otra PC, CI) la de depuración usa la clave de depuración y no se puede instalar
+> encima de una Release: desinstalar borra el uid anónimo y con él el acceso a los grupos. Para cambiar de
+> instalación sin perder nada, usa Perfil → Pasar a otro móvil (o Exportar antes).
 
 > Los links de invitación usan `VITE_PUBLIC_URL` (la web publicada, p. ej. `https://<tu-proyecto>.web.app/`)
 > si existe; dentro del APK `location.origin` es `https://localhost`, que no le sirve a otra persona.

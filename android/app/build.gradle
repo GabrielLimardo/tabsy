@@ -39,6 +39,12 @@ android {
         }
     }
     buildTypes {
+        // También las compilaciones de prueba van firmadas con la clave de subida: así cualquier APK
+        // (de prueba o de una Release) se instala encima de otro sin desinstalar ni perder datos.
+        // Sin keystore.properties (otra PC, CI) se usa la clave de depuración de siempre.
+        debug {
+            if (keyProps['storeFile']) signingConfig signingConfigs.upload
+        }
         release {
             minifyEnabled true
             shrinkResources true
