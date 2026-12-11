@@ -71,6 +71,22 @@ service cloud.firestore {
         && getAfter(/databases/$(database)/documents/entitlements/$(request.auth.uid)).data.code == code;
     }
 
+    // Copia automática de Tabsy+: la leen y la escriben solo las instalaciones anotadas en ese código.
+    match /backups/{code} {
+      function holder() {
+        return signedIn() && request.auth.uid in get(/databases/$(database)/documents/codes/$(code)).data.uids;
+      }
+      allow get: if holder();
+      allow list, delete: if false;
+      allow create, update: if holder()
+        && request.resource.data.keys().hasOnly(['at', 'by', 'name', 'seats', 'data'])
+        && request.resource.data.by == request.auth.uid
+        && request.resource.data.at is number
+        && request.resource.data.seats is list && request.resource.data.seats.size() <= 200
+        && textOk(request.resource.data, 'name', 200)
+        && textOk(request.resource.data, 'data', 900000);
+    }
+
     match /entitlements/{uid} {
       allow get: if signedIn() && request.auth.uid == uid;
       allow list, delete: if false;

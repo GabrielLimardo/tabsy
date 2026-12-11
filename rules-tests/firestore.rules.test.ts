@@ -362,3 +362,22 @@ describe('Tabsy+', () => {
     await assertFails(getDocs(collection(db(EVE), 'codes')));
   });
 });
+
+describe('copia automática (Tabsy+)', () => {
+  beforeEach(async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore() as unknown as Firestore, 'codes/MYCODE'), { uids: [OWNER], createdAt: 1 });
+    });
+  });
+  const b = (by: string) => ({ at: 1, by, name: 'Owner', seats: [], data: '{}' });
+
+  it('solo la leen y la escriben las instalaciones del código', async () => {
+    await assertSucceeds(setDoc(doc(db(OWNER), 'backups/MYCODE'), b(OWNER)));
+    await assertSucceeds(getDoc(doc(db(OWNER), 'backups/MYCODE')));
+    await assertFails(getDoc(doc(db(EVE), 'backups/MYCODE')));
+    await assertFails(setDoc(doc(db(EVE), 'backups/MYCODE'), b(EVE)));
+    await assertFails(setDoc(doc(db(OWNER), 'backups/MYCODE'), b(BOB)));
+    await assertFails(setDoc(doc(db(OWNER), 'backups/MYCODE'), { ...b(OWNER), data: 'x'.repeat(900001) }));
+    await assertFails(deleteDoc(doc(db(OWNER), 'backups/MYCODE')));
+  });
+});

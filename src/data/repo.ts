@@ -1,4 +1,4 @@
-import type { AccountTransfer, ActivityEvent, Expense, Group, Invite, StoredFile } from '../domain/types';
+import type { AccountTransfer, AutoBackup, ActivityEvent, Expense, Group, Invite, StoredFile } from '../domain/types';
 import type { ErrorReport } from '../app/errorReports';
 import type { Write } from './ops';
 import type { Entitlement } from '../domain/plus';
@@ -68,6 +68,9 @@ export interface Repo {
   watchEntitlement(uid: string, cb: (e: Entitlement | null) => void): Unsub;
   /** Canjea un código ya normalizado. Tira error con un texto de REDEEM_ERRORS si no se puede. */
   redeemCode(code: string, uid: string): Promise<void>;
+  /** Copia automática guardada bajo el código de Tabsy+ (solo la leen y escriben sus instalaciones). */
+  putAutoBackup(code: string, backup: AutoBackup): Promise<void>;
+  getAutoBackup(code: string): Promise<AutoBackup | null>;
 
   // Comprobantes (foto o archivo de un gasto)
   putFile(file: StoredFile): Promise<void>;

@@ -1,5 +1,5 @@
 import { REDEEM_ERRORS, type Entitlement } from '../domain/plus';
-import type { AccountTransfer, ActivityEvent, Expense, Group, Invite, StoredFile } from '../domain/types';
+import type { AutoBackup, AccountTransfer, ActivityEvent, Expense, Group, Invite, StoredFile } from '../domain/types';
 import { newId, spendInvite, type Write, everyoneAgreedToDelete} from './ops';
 import type { Repo, Session, Unsub } from './repo';
 
@@ -214,6 +214,12 @@ export class LocalRepo implements Repo {
 
   async redeemCode(): Promise<void> {
     throw new Error(REDEEM_ERRORS.local);
+  }
+
+  async putAutoBackup(_code: string, _backup: AutoBackup): Promise<void> {}
+
+  async getAutoBackup(): Promise<AutoBackup | null> {
+    return null;
   }
 
   async readGroup(groupId: string) {

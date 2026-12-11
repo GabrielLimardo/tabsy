@@ -40,7 +40,7 @@ import { isNative } from '../app/native';
 import type { ErrorReport } from '../app/errorReports';
 import { queuePush } from '../app/push';
 import { REDEEM_ERRORS, redeemCheck, type Entitlement, type PlusCode } from '../domain/plus';
-import type { AccountTransfer, ActivityEvent, Expense, Group, Invite, StoredFile } from '../domain/types';
+import type { AutoBackup, AccountTransfer, ActivityEvent, Expense, Group, Invite, StoredFile } from '../domain/types';
 import { spendInvite, type Write, everyoneAgreedToDelete} from './ops';
 import type { Repo, Session, Unsub } from './repo';
 
@@ -321,6 +321,19 @@ export class FirebaseRepo implements Repo {
       const ent: Entitlement = { plus: true, code, since: Date.now() };
       tx.set(entRef, ent);
     });
+  }
+
+  async putAutoBackup(code: string, backup: AutoBackup) {
+    await setDoc(doc(this.db, 'backups', code), clean(backup));
+  }
+
+  async getAutoBackup(code: string) {
+    try {
+      const snap = await getDoc(doc(this.db, 'backups', code));
+      return snap.exists() ? (snap.data() as AutoBackup) : null;
+    } catch {
+      return null;
+    }
   }
 
   async readGroup(groupId: string) {

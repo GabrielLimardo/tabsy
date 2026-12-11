@@ -277,3 +277,29 @@ describe('comprobantes en más calidad', () => {
     expect(hq.slice(-3)).toEqual(compressionSteps(false));
   });
 });
+
+import { AUTO_BACKUP_EVERY_MS, AUTO_BACKUP_MAX_DATA, autoBackupDue, groupsKey, planAutoBackup } from './autoBackup';
+
+describe('copia automática', () => {
+  const g = (id: string, links: Record<string, string>) => ({ id, name: id, emoji: '🏠', currency: 'EUR', members: [{ id: 'm1', name: 'A' }, { id: 'm2', name: 'B' }], links, memberUids: ['u'], createdAt: 0, updatedAt: 0 }) as unknown as import('./types').Group;
+  const backup = (extra = '') => ({ app: 'tabsy', version: 1, exportedAt: 0, exportedBy: 'u', groups: [], extra }) as unknown as import('../data/backup').Backup;
+
+  it('una vez por día, o antes si cambian los grupos', () => {
+    const gs = [g('a', { u: 'm1' })];
+    expect(autoBackupDue(null, gs, 0)).toBe(true);
+    expect(autoBackupDue({ at: 0, groups: groupsKey(gs) }, gs, AUTO_BACKUP_EVERY_MS - 1)).toBe(false);
+    expect(autoBackupDue({ at: 0, groups: groupsKey(gs) }, gs, AUTO_BACKUP_EVERY_MS)).toBe(true);
+    expect(autoBackupDue({ at: 0, groups: 'otro' }, gs, 1)).toBe(true);
+  });
+
+  it('reusa los links ya creados y omite la copia si es demasiado grande', () => {
+    let n = 0;
+    const mk = (gr: import('./types').Group) => ({ id: `inv${++n}`, groupId: gr.id, createdBy: 'u', createdAt: 0, usedBy: [] });
+    const r = planAutoBackup([g('a', { u: 'm1' }), g('b', { u: 'm2' }), g('c', {})], backup(), 'u', 'Gabo', { a: 'viejo' }, mk, 7);
+    expect(r.doc.seats.map((s) => [s.groupId, s.inviteId, s.memberId])).toEqual([['a', 'viejo', 'm1'], ['b', 'inv1', 'm2']]);
+    expect(r.newInvites).toHaveLength(1);
+    expect(typeof r.doc.data).toBe('string');
+    const big = planAutoBackup([], backup('x'.repeat(AUTO_BACKUP_MAX_DATA)), 'u', 'G', {}, mk, 7);
+    expect('data' in big.doc).toBe(false);
+  });
+});

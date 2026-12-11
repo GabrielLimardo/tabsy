@@ -7,6 +7,7 @@ import { actorFor, deleteVotesMissing, editGroup, everyoneAgreedToDelete, unvote
 import { computeBalances } from '../domain/balances';
 import { updateWidget, widgetContent } from '../app/tabsyNative';
 import { usePlus } from '../app/plus';
+import { runAutoBackup } from '../app/autoBackup';
 import { timeAgo, todayIso } from '../domain/text';
 import { t } from '../i18n/i18n';
 import { useInstall } from '../app/install';
@@ -474,7 +475,11 @@ export function Home() {
     if (a && b) reorder(a.id, b.id);
   }, [visible, reorder]);
 
-  const { plus } = usePlus();
+  const { plus, entitlement } = usePlus();
+  // Copia automática (Tabsy+): como mucho una vez por día, o cuando cambia la lista de grupos.
+  useEffect(() => {
+    if (groups && entitlement?.code) void runAutoBackup(repo, session, groups, entitlement.code);
+  }, [groups, entitlement?.code, repo, session]);
   // Widget de Android (Tabsy+): se actualiza cuando cambian los saldos.
   useEffect(() => {
     if (groups) updateWidget(widgetContent(groups, balances, plus));

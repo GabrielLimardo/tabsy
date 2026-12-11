@@ -1,15 +1,77 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { track } from '../app/analytics';
 import { PLUS_URL } from '../app/links';
 import { usePlus } from '../app/plus';
-import { useSession, useStore } from '../app/store';
+import { useGroups, useSession, useStore } from '../app/store';
+import { lastAutoBackup, restoreAutoBackup, runAutoBackup } from '../app/autoBackup';
+import type { AutoBackup } from '../domain/types';
 import { PERKS, PLUS_MAX_DEVICES, formatCode, normalizeCode } from '../domain/plus';
-import { t } from '../i18n/i18n';
+import { locale, t } from '../i18n/i18n';
 import { celebrate, toast } from './ui';
 import { ACCENTS, getAccent, setAccent, type Accent } from '../app/theme';
 import { ALT_ICONS_AVAILABLE, pinAltIcon } from '../app/tabsyNative';
 
 const ACCENT_NAMES: Record<Accent, string> = { blue: 'Azul', green: 'Verde', purple: 'Violeta', coral: 'Coral', amber: 'Ámbar', pink: 'Rosa' };
+
+/** Copia automática: cuándo fue la última, hacerla ahora y recuperarla en una instalación nueva. */
+function AutoBackupBox({ code }: { code: string }) {
+  const { repo } = useStore();
+  const session = useSession();
+  const groups = useGroups();
+  const [remote, setRemote] = useState<AutoBackup | null | undefined>(undefined);
+  const [busy, setBusy] = useState('');
+  useEffect(() => {
+    let alive = true;
+    void repo.getAutoBackup(code).then((b) => alive && setRemote(b));
+    return () => {
+      alive = false;
+    };
+  }, [repo, code, busy]);
+
+  const now = async () => {
+    if (!groups) return;
+    setBusy(t('Guardando…'));
+    const ok = await runAutoBackup(repo, session, groups, code, true);
+    setBusy('');
+    toast(ok ? t('Copia guardada') : t('No se pudo guardar la copia. Revisa la conexión.'));
+  };
+
+  const recover = async (b: AutoBackup) => {
+    if (!confirm(t('¿Recuperar {n} grupos de la copia automática en esta instalación?', { n: b.seats.length }))) return;
+    try {
+      const r = await restoreAutoBackup(repo, session, b, (p) => setBusy(p.key === 'join' ? t('Entrando {i} de {n}…', p) : t('Restaurando {i} de {n}…', p)));
+      celebrate(t('Recuperados: {a} grupos ({b} recreados desde la copia)', { a: r.joined + r.recreated, b: r.recreated }));
+      if (r.lost) toast(t('{n} grupos no se pudieron recuperar.', { n: r.lost }));
+    } catch (e) {
+      toast(t((e as Error).message));
+    } finally {
+      setBusy('');
+    }
+  };
+
+  const mine = new Set((groups ?? []).map((g) => g.id));
+  const pending = remote && remote.by !== session.uid ? remote.seats.filter((s) => !mine.has(s.groupId)) : [];
+  const last = remote?.at ?? lastAutoBackup()?.at;
+  return (
+    <div className="plus-extras">
+      <span className="small muted">
+        ☁️ {last ? t('Copia automática: {d}', { d: new Date(last).toLocaleString(locale()) }) : t('Copia automática: todavía ninguna')}
+      </span>
+      {busy && <span className="small">{busy}</span>}
+      <div className="row-btns">
+        <button className="btn" disabled={!!busy || !groups?.length} onClick={() => void now()}>
+          {t('Copiar ahora')}
+        </button>
+        {remote && pending.length > 0 && (
+          <button className="btn primary" disabled={!!busy} onClick={() => void recover(remote)}>
+            {t('Recuperar {n} grupos', { n: pending.length })}
+          </button>
+        )}
+      </div>
+      <p className="hint">{t('Si pierdes el móvil, instala Tabsy, canjea el mismo código y recupera tus grupos desde aquí.')}</p>
+    </div>
+  );
+}
 
 /** Lo que se puede personalizar con Tabsy+: color de la app e ícono alternativo. */
 function PlusExtras() {
@@ -91,6 +153,7 @@ export function PlusCard() {
         <p className="muted small">{t('Todo lo de Tabsy sigue gratis. Tabsy+ suma extras para quien quiera apoyar el proyecto:')}</p>
       )}
       {plus && <PlusExtras />}
+      {plus && entitlement && repo.mode === 'cloud' && <AutoBackupBox code={entitlement.code} />}
       <ul className="perks">
         {PERKS.map((p) => (
           <li key={p}>{t(p)}</li>

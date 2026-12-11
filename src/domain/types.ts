@@ -243,3 +243,17 @@ export interface TransferSeat {
   groupName: string;
   emoji: string;
 }
+
+/**
+ * Copia automática (Tabsy+), guardada en backups/{código de Tabsy+}: con el mismo código, una instalación
+ * nueva vuelve a entrar a los mismos grupos (con links de invitación) y, si alguno ya no existe,
+ * lo recrea desde `data` (la copia en JSON, sin comprobantes).
+ */
+export interface AutoBackup {
+  at: number;
+  by: string;
+  name: string;
+  seats: TransferSeat[];
+  /** Backup en JSON; se omite si pasa del tope de tamaño. */
+  data?: string;
+}

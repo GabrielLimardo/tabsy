@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { go } from '../app/router';
 import { useSession, useStore } from '../app/store';
-import { linkEvent } from '../data/ops';
+import { joinSeats } from '../app/seats';
 import type { AccountTransfer } from '../domain/types';
 import { t } from '../i18n/i18n';
 import { Empty, Loading, TopBar, celebrate, toast } from '../ui/ui';
@@ -22,21 +22,8 @@ export function ReceiveTransfer({ code }: { code: string }) {
   }, [repo, code]);
 
   const receive = async (x: AccountTransfer) => {
-    let ok = 0;
-    for (const [i, seat] of x.seats.entries()) {
-      setBusy(t('Pasando {i} de {n}…', { i: i + 1, n: x.seats.length }));
-      try {
-        await repo.join(seat.groupId, seat.inviteId, session.uid);
-        const g = await repo.readGroup(seat.groupId);
-        if (g && g.links[session.uid] !== seat.memberId && g.members.some((m) => m.id === seat.memberId)) {
-          const r = linkEvent(g, { uid: session.uid, name: x.name }, seat.memberId);
-          await repo.patchGroup(g.id, r.groupPatch, r.event);
-        }
-        ok++;
-      } catch (e) {
-        console.warn('transfer', seat.groupId, e);
-      }
-    }
+    const failed = await joinSeats(repo, session, x.seats, x.name, (i, n) => setBusy(t('Pasando {i} de {n}…', { i, n })));
+    const ok = x.seats.length - failed.length;
     if (x.plusCode) await repo.redeemCode(x.plusCode, session.uid).catch((e) => console.warn('plus', e));
     if (x.name && x.name !== session.name) await repo.rename(x.name).catch(() => undefined);
     setBusy('');
