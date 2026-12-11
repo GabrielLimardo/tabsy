@@ -39,6 +39,7 @@ import {
 import { isNative } from '../app/native';
 import type { ErrorReport } from '../app/errorReports';
 import { queuePush } from '../app/push';
+import { REDEEM_ERRORS, redeemCheck, type Entitlement, type PlusCode } from '../domain/plus';
 import type { AccountTransfer, ActivityEvent, Expense, Group, Invite, StoredFile } from '../domain/types';
 import { spendInvite, type Write, everyoneAgreedToDelete} from './ops';
 import type { Repo, Session, Unsub } from './repo';
@@ -297,6 +298,29 @@ export class FirebaseRepo implements Repo {
 
   async deleteTransfer(id: string) {
     await deleteDoc(doc(this.db, 'transfers', id));
+  }
+
+  watchEntitlement(uid: string, cb: (e: Entitlement | null) => void): Unsub {
+    return onSnapshot(
+      doc(this.db, 'entitlements', uid),
+      (s) => cb(s.exists() ? (s.data() as Entitlement) : null),
+      () => cb(null),
+    );
+  }
+
+  async redeemCode(code: string, uid: string) {
+    const codeRef = doc(this.db, 'codes', code);
+    const entRef = doc(this.db, 'entitlements', uid);
+    await runTransaction(this.db, async (tx) => {
+      const snap = await tx.get(codeRef);
+      const c = snap.exists() ? (snap.data() as PlusCode) : null;
+      const check = redeemCheck(c, uid);
+      if (check === 'invalid') throw new Error(REDEEM_ERRORS.invalid);
+      if (check === 'full') throw new Error(REDEEM_ERRORS.full);
+      if (check === 'ok') tx.update(codeRef, { uids: arrayUnion(uid) });
+      const ent: Entitlement = { plus: true, code, since: Date.now() };
+      tx.set(entRef, ent);
+    });
   }
 
   async readGroup(groupId: string) {

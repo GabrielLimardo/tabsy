@@ -3,7 +3,7 @@
  * Correr con: npm run test:rules   (levanta el emulador, corre esto y lo apaga).
  */
 import { assertFails, assertSucceeds, initializeTestEnvironment, type RulesTestEnvironment } from '@firebase/rules-unit-testing';
-import { arrayRemove, arrayUnion, deleteDoc, doc, getDoc, runTransaction, setDoc, updateDoc, writeBatch, type Firestore } from 'firebase/firestore';
+import { arrayRemove, arrayUnion, collection, deleteDoc, doc, getDoc, getDocs, runTransaction, setDoc, updateDoc, writeBatch, type Firestore } from 'firebase/firestore';
 import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
 
@@ -327,5 +327,38 @@ describe('pasar la cuenta a otro móvil', () => {
     await assertFails(updateDoc(doc(db(OWNER), 'transfers/OK'), { expiresAt: Date.now() + 9e9 }));
     await assertFails(deleteDoc(doc(db(EVE), 'transfers/OK')));
     await assertSucceeds(deleteDoc(doc(db(OWNER), 'transfers/OK')));
+  });
+});
+
+describe('Tabsy+', () => {
+  beforeEach(async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      const f = ctx.firestore() as unknown as Firestore;
+      await setDoc(doc(f, 'codes/GOODCODE'), { uids: [], createdAt: 1 });
+      await setDoc(doc(f, 'codes/FULLCODE'), { uids: ['a', 'b', 'c'], createdAt: 1 });
+    });
+  });
+  const redeem = (uid: string, code: string) =>
+    runTransaction(db(uid), async (tx) => {
+      const ref = doc(db(uid), 'codes', code);
+      await tx.get(ref);
+      tx.update(ref, { uids: arrayUnion(uid) });
+      tx.set(doc(db(uid), 'entitlements', uid), { plus: true, code, since: 1 });
+    });
+
+  it('nadie se da ventajas sin un código', async () => {
+    await assertFails(setDoc(doc(db(EVE), 'entitlements', EVE), { plus: true, code: 'INVENTADO', since: 1 }));
+    await assertFails(setDoc(doc(db(EVE), 'entitlements', EVE), { plus: true, code: 'GOODCODE', since: 1 }));
+    await assertFails(setDoc(doc(db(EVE), 'codes/MIO'), { uids: [EVE], createdAt: 1 }));
+  });
+
+  it('canjear un código válido, una vez por instalación y hasta 3', async () => {
+    await assertSucceeds(redeem(EVE, 'GOODCODE'));
+    await assertSucceeds(getDoc(doc(db(EVE), 'entitlements', EVE)));
+    await assertFails(getDoc(doc(db(BOB), 'entitlements', EVE)));
+    await assertFails(redeem(BOB, 'FULLCODE'));
+    await assertFails(updateDoc(doc(db(EVE), 'codes/GOODCODE'), { uids: [] }));
+    await assertFails(deleteDoc(doc(db(EVE), 'entitlements', EVE)));
+    await assertFails(getDocs(collection(db(EVE), 'codes')));
   });
 });

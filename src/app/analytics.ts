@@ -31,7 +31,8 @@ export type UsageEvent =
   | 'receipt_scanned'
   | 'theme_changed'
   | 'push_enabled'
-  | 'import_done';
+  | 'import_done'
+  | 'plus_redeemed';
 
 type Params = Record<string, string | number | boolean>;
 

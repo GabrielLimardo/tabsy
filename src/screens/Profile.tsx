@@ -13,6 +13,8 @@ import { useSession, useStore } from '../app/store';
 import { t } from '../i18n/i18n';
 import { LangSelect } from '../ui/LangSelect';
 import { ImportSheet } from '../ui/ImportSheet';
+import { PlusCard } from '../ui/PlusCard';
+import { usePlus } from '../app/plus';
 import { TransferSheet } from '../ui/TransferSheet';
 import { planTransfer } from '../data/ops';
 import type { AccountTransfer } from '../domain/types';
@@ -33,13 +35,14 @@ export function Profile() {
   const [backupBusy, setBackupBusy] = useState('');
   const importInput = useRef<HTMLInputElement>(null);
   const csvInput = useRef<HTMLInputElement>(null);
+  const { entitlement } = usePlus();
   const [transfer, setTransfer] = useState<AccountTransfer | null>(null);
   const [transferBusy, setTransferBusy] = useState(false);
   const startTransfer = async () => {
     if (!groups) return;
     setTransferBusy(true);
     try {
-      const plan = planTransfer(groups, session.uid, session.name);
+      const plan = planTransfer(groups, session.uid, session.name, Date.now(), entitlement?.code);
       if (!plan.transfer.seats.length) return toast(t('No tienes grupos para pasar.'));
       for (const inv of plan.invites) await repo.createInvite(inv);
       await repo.createTransfer(plan.transfer);
@@ -255,6 +258,7 @@ export function Profile() {
           </div>
           <input ref={importInput} type="file" accept="application/json,.json" hidden onChange={(e) => (void importBackup(e.target.files?.[0]), (e.target.value = ''))} />
         </section>
+        <PlusCard />
         {repo.mode === 'cloud' && (
           <section className="card">
             <h3>📲 {t('Pasar a otro móvil')}</h3>

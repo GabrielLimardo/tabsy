@@ -232,6 +232,8 @@ export interface AccountTransfer {
   /** Nombre de perfil de quien lo creó (el móvil nuevo lo toma). */
   name: string;
   seats: TransferSeat[];
+  /** Código de Tabsy+ del móvil viejo: el nuevo lo canjea también (si quedan instalaciones libres). */
+  plusCode?: string;
 }
 
 export interface TransferSeat {

@@ -1,3 +1,4 @@
+import { REDEEM_ERRORS, type Entitlement } from '../domain/plus';
 import type { AccountTransfer, ActivityEvent, Expense, Group, Invite, StoredFile } from '../domain/types';
 import { newId, spendInvite, type Write, everyoneAgreedToDelete} from './ops';
 import type { Repo, Session, Unsub } from './repo';
@@ -203,6 +204,16 @@ export class LocalRepo implements Repo {
     if (!this.db.transfers?.[id]) return;
     delete this.db.transfers[id];
     this.save();
+  }
+
+  // Tabsy+ se canjea contra la nube: en modo local no hay dónde validar el código.
+  watchEntitlement(_uid: string, cb: (e: Entitlement | null) => void): Unsub {
+    cb(null);
+    return () => {};
+  }
+
+  async redeemCode(): Promise<void> {
+    throw new Error(REDEEM_ERRORS.local);
   }
 
   async readGroup(groupId: string) {

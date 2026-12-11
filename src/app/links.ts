@@ -10,3 +10,6 @@ export const CHANGELOG_URL = `${SOURCE_URL}/releases`;
  * En una build para Google Play conviene dejarla vacía: Play no deja mandar a pagos de fuera.
  */
 export const DONATE_URL: string = import.meta.env.VITE_DONATE_URL ?? '';
+
+/** Dónde se compra un código de Tabsy+ (tienda de Ko-fi, por ejemplo). Vacío = no se muestra el botón. */
+export const PLUS_URL: string = import.meta.env.VITE_PLUS_URL ?? '';

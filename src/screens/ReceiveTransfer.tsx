@@ -37,6 +37,7 @@ export function ReceiveTransfer({ code }: { code: string }) {
         console.warn('transfer', seat.groupId, e);
       }
     }
+    if (x.plusCode) await repo.redeemCode(x.plusCode, session.uid).catch((e) => console.warn('plus', e));
     if (x.name && x.name !== session.name) await repo.rename(x.name).catch(() => undefined);
     setBusy('');
     if (ok === x.seats.length) celebrate(t('¡Listo! Tus {n} grupos ya están en este móvil 🎉', { n: ok }));

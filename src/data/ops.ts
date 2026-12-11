@@ -399,7 +399,7 @@ export const TRANSFER_TTL_MS = 30 * 60 * 1000;
  * Lo que crea el móvil viejo: un link de invitación por cada grupo donde ocupa un nombre, y el
  * traspaso que los junta. Los grupos donde todavía no eligió quién es no se pasan.
  */
-export function planTransfer(groups: Group[], uid: string, name: string, now = Date.now()): { transfer: AccountTransfer; invites: Invite[] } {
+export function planTransfer(groups: Group[], uid: string, name: string, now = Date.now(), plusCode?: string): { transfer: AccountTransfer; invites: Invite[] } {
   const invites: Invite[] = [];
   const seats: TransferSeat[] = [];
   for (const g of groups) {
@@ -409,5 +409,7 @@ export function planTransfer(groups: Group[], uid: string, name: string, now = D
     invites.push(inv);
     seats.push({ groupId: g.id, inviteId: inv.id, memberId, groupName: g.name, emoji: g.emoji });
   }
-  return { transfer: { id: newId(24), createdBy: uid, createdAt: now, expiresAt: now + TRANSFER_TTL_MS, name, seats }, invites };
+  const transfer: AccountTransfer = { id: newId(24), createdBy: uid, createdAt: now, expiresAt: now + TRANSFER_TTL_MS, name, seats };
+  if (plusCode) transfer.plusCode = plusCode; // Firestore no acepta undefined
+  return { transfer, invites };
 }

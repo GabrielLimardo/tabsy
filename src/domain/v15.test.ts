@@ -189,3 +189,29 @@ describe('pasar la cuenta a otro móvil', () => {
     expect(transfer.id).toHaveLength(24);
   });
 });
+
+import { CODE_ALPHABET, PLUS_MAX_DEVICES, formatCode, newPlusCode, normalizeCode, redeemCheck } from './plus';
+
+describe('Tabsy+', () => {
+  it('códigos: se generan con el alfabeto sin confusiones y se normalizan', () => {
+    const c = newPlusCode();
+    expect(c).toHaveLength(16);
+    expect([...c].every((x) => CODE_ALPHABET.includes(x))).toBe(true);
+    expect(normalizeCode(formatCode(c).toLowerCase())).toBe(c);
+    expect(normalizeCode(` tabsy ${c.slice(0, 8)} ${c.slice(8)} `)).toBe(c);
+    expect(normalizeCode('TABSY-0000-1111-OOOO-IIII')).toBeNull();
+    expect(normalizeCode('ABC')).toBeNull();
+  });
+
+  it('canjear: hasta 3 instalaciones, y la misma no gasta otro lugar', () => {
+    expect(redeemCheck(null, 'u')).toBe('invalid');
+    expect(redeemCheck({ uids: [], createdAt: 0 }, 'u')).toBe('ok');
+    expect(redeemCheck({ uids: ['u'], createdAt: 0 }, 'u')).toBe('already');
+    expect(redeemCheck({ uids: Array.from({ length: PLUS_MAX_DEVICES }, (_, i) => `x${i}`), createdAt: 0 }, 'u')).toBe('full');
+  });
+
+  it('el traspaso lleva el código de Tabsy+ solo si hay', () => {
+    expect('plusCode' in planTransfer([], 'u', 'G', 0).transfer).toBe(false);
+    expect(planTransfer([], 'u', 'G', 0, 'ABCD').transfer.plusCode).toBe('ABCD');
+  });
+});

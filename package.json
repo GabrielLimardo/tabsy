@@ -24,7 +24,8 @@
     "apk": "npm run build:android && call scripts\\apk.cmd",
     "test:rules": "call scripts\\rules-test.cmd",
     "aab": "npm run build:android && call scripts\\aab.cmd",
-    "apk:release": "npm run build:android && call scripts\\apk-release.cmd"
+    "apk:release": "npm run build:android && call scripts\\apk-release.cmd",
+    "plus:codes": "node scripts/plus-codes.mjs"
   },
   "devDependencies": {
     "@capacitor/cli": "^9.1.0",

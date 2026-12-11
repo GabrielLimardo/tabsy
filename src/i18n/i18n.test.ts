@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
+import { PERKS, REDEEM_ERRORS } from '../domain/plus';
 import { CATEGORIES } from '../domain/categories';
 import { DICT } from './dict';
 import { setLangForTests, t } from './i18n';
@@ -9,6 +10,8 @@ const sources = import.meta.glob(['../**/*.ts', '../**/*.tsx', '!../**/*.test.ts
 /** Textos en español que no pasan por t('literal') pero se traducen igual (guardados en datos o en tablas). */
 const EXTRA = [
   ...CATEGORIES.map((c) => c.name),
+  ...PERKS,
+  ...Object.values(REDEEM_ERRORS),
   'Pagos entre ustedes',
   'agregó', 'editó', 'borró', 'restauró', 'comentó', 'comentaste', 'creó el grupo', 'cambió el grupo',
   'Ese archivo no es una copia de seguridad de Tabsy.', 'Ese archivo no parece una exportación de Splitwise.', 'Color', 'Gastos fijos', 'Avatares y alias', 'Presupuesto',

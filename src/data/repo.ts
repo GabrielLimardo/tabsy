@@ -1,6 +1,7 @@
 import type { AccountTransfer, ActivityEvent, Expense, Group, Invite, StoredFile } from '../domain/types';
 import type { ErrorReport } from '../app/errorReports';
 import type { Write } from './ops';
+import type { Entitlement } from '../domain/plus';
 
 export type Unsub = () => void;
 
@@ -61,6 +62,12 @@ export interface Repo {
   deleteTransfer(id: string): Promise<void>;
   /** Lee el grupo una vez (ya siendo miembro). */
   readGroup(groupId: string): Promise<Group | null>;
+
+  // Tabsy+
+  /** Ventajas de esta cuenta (null = gratis). En modo local siempre null. */
+  watchEntitlement(uid: string, cb: (e: Entitlement | null) => void): Unsub;
+  /** Canjea un código ya normalizado. Tira error con un texto de REDEEM_ERRORS si no se puede. */
+  redeemCode(code: string, uid: string): Promise<void>;
 
   // Comprobantes (foto o archivo de un gasto)
   putFile(file: StoredFile): Promise<void>;

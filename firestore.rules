@@ -55,6 +55,33 @@ service cloud.firestore {
       allow delete: if signedIn() && resource.data.createdBy == request.auth.uid;
     }
 
+    // Tabsy+: los códigos los crea el mantenedor (scripts/plus-codes.mjs, con la cuenta de servicio).
+    // Quien conoce el código (16 caracteres, el secreto) lo lee y se anota en él, hasta 3 instalaciones,
+    // en la misma escritura que crea sus ventajas. El cliente no puede darse ventajas sin un código.
+    match /codes/{code} {
+      allow get: if signedIn();
+      allow list, create, delete: if false;
+      allow update: if signedIn()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['uids'])
+        && !(request.auth.uid in resource.data.uids)
+        && request.resource.data.uids.hasAll(resource.data.uids)
+        && request.resource.data.uids.hasAll([request.auth.uid])
+        && request.resource.data.uids.size() == resource.data.uids.size() + 1
+        && request.resource.data.uids.size() <= 3
+        && getAfter(/databases/$(database)/documents/entitlements/$(request.auth.uid)).data.code == code;
+    }
+
+    match /entitlements/{uid} {
+      allow get: if signedIn() && request.auth.uid == uid;
+      allow list, delete: if false;
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['plus', 'code', 'since'])
+        && request.resource.data.plus == true
+        && request.resource.data.since is number
+        && request.resource.data.code is string
+        && request.auth.uid in getAfter(/databases/$(database)/documents/codes/$(request.resource.data.code)).data.uids;
+    }
+
     match /groups/{groupId} {
       function isMember() { return signedIn() && request.auth.uid in resource.data.memberUids; }
 
