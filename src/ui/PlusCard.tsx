@@ -118,7 +118,7 @@ function PlusExtras() {
 export function PlusCard() {
   const { repo } = useStore();
   const session = useSession();
-  const { plus, entitlement, forAll, buyUrl } = usePlus();
+  const { plus, entitlement, forAll, buyUrl, graceUntil } = usePlus();
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -143,7 +143,11 @@ export function PlusCard() {
       <h3>
         ⭐ Tabsy+ {plus && <span className="badge">{t('activo')}</span>}
       </h3>
-      {forAll && !entitlement ? (
+      {forAll && !entitlement && graceUntil ? (
+        <p className="small">
+          {t('🎁 Tabsy+ sigue gratis hasta el {d}. Después, las ventajas se mantienen con un código.', { d: new Date(graceUntil).toLocaleDateString(locale(), { dateStyle: 'long' }) })}
+        </p>
+      ) : forAll && !entitlement ? (
         <p className="muted small">{t('🎁 Por ahora Tabsy+ es gratis para todos. Disfruta los extras.')}</p>
       ) : plus ? (
         <p className="muted small">
@@ -161,7 +165,7 @@ export function PlusCard() {
           <li key={p}>{t(p)}</li>
         ))}
       </ul>
-      {!plus && (
+      {(!plus || (graceUntil && !entitlement)) && (
         <>
           {repo.mode === 'cloud' ? (
             <div className="redeem">

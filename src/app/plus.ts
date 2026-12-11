@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { plusForAll, type Entitlement, type RemoteConfig } from '../domain/plus';
+import { graceEnds, plusForAll, type Entitlement, type RemoteConfig } from '../domain/plus';
 import { PLUS_URL } from './links';
 import { useStore } from './store';
 import { applyAccent } from './theme';
@@ -24,7 +24,7 @@ export function cachedPlus(): boolean {
  * ¿Esta cuenta tiene Tabsy+? Sí si canjeó un código, o si el interruptor remoto (config/app)
  * lo tiene activo para todos. Se actualiza en vivo en ambos casos.
  */
-export function usePlus(): { plus: boolean; entitlement: Entitlement | null | undefined; forAll: boolean; buyUrl: string } {
+export function usePlus(): { plus: boolean; entitlement: Entitlement | null | undefined; forAll: boolean; buyUrl: string; graceUntil: number | null } {
   const { repo, session } = useStore();
   const [ent, setEnt] = useState<Entitlement | null | undefined>(undefined);
   const [cfg, setCfg] = useState<RemoteConfig | null>(cachedConfig);
@@ -47,5 +47,8 @@ export function usePlus(): { plus: boolean; entitlement: Entitlement | null | un
   const forAll = plusForAll(cfg);
   const plus = forAll || (ent === undefined ? localStorage.getItem(KEY) === '1' : !!ent?.plus);
   useEffect(() => applyAccent(plus), [plus]);
-  return { plus, entitlement: ent, forAll, buyUrl: cfg?.plusUrl || PLUS_URL };
+  // Gracia en curso: gratis para todos, pero con fecha de fin (se avisa en Perfil).
+  const end = graceEnds(cfg);
+  const graceUntil = forAll && end != null && cfg?.plusForAll !== true ? end : null;
+  return { plus, entitlement: ent, forAll, buyUrl: cfg?.plusUrl || PLUS_URL, graceUntil };
 }

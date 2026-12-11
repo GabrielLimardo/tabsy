@@ -309,8 +309,11 @@ config/app                            ← interruptor remoto (se edita en la con
 ```
 
 **Interruptor remoto de Tabsy+** (`config/app`, sin actualizar la app): si el documento no existe, Tabsy+
-está activo para todos. Para empezar a cobrar, crear `config/app` con `plusForAll: false` (booleano) y
-`plusUrl: "https://…"` (texto, dónde se compra un código). Volver a `true` lo regala otra vez a todos.
+está activo para todos. Para empezar a cobrar, crear `config/app` con `paidSince` (marca de tiempo: desde
+cuándo se cobra), `plusForAll: false` (booleano) y `plusUrl: "https://…"` (dónde se compra un código).
+Durante los 30 días siguientes a `paidSince` sigue gratis para todos (gracia, con aviso en Perfil); después,
+solo con código. `plusForAll: true` lo regala otra vez a todos. La app, `firestore.rules` y el Worker usan
+el mismo criterio.
 
 **Códigos de Tabsy+**: `npm run plus:codes -- 5 "nota"` crea 5 códigos y los imprime (con `--dry` no guarda
 nada). Necesita la cuenta de servicio en `TABSY_SA_KEY` (ruta al JSON) o `SA_EMAIL` + `SA_PRIVATE_KEY`; nunca

@@ -314,3 +314,18 @@ describe('interruptor remoto de Tabsy+', () => {
     expect(plusForAll({ plusForAll: false, plusUrl: 'https://x' })).toBe(false);
   });
 });
+
+import { PLUS_GRACE_MS, graceEnds } from './plus';
+
+describe('gracia de 30 días al empezar a cobrar', () => {
+  const since = Date.UTC(2027, 0, 1);
+  it('gratis para todos hasta 30 días después de paidSince, con o sin plusForAll:false', () => {
+    expect(graceEnds({ paidSince: since })).toBe(since + PLUS_GRACE_MS);
+    expect(plusForAll({ paidSince: since }, since + PLUS_GRACE_MS - 1)).toBe(true);
+    expect(plusForAll({ paidSince: since, plusForAll: false }, since + PLUS_GRACE_MS - 1)).toBe(true);
+    expect(plusForAll({ paidSince: since }, since + PLUS_GRACE_MS)).toBe(false);
+    expect(plusForAll({ paidSince: { toMillis: () => since } }, since)).toBe(true);
+    expect(plusForAll({ paidSince: '2027-01-01T00:00:00Z' }, since + PLUS_GRACE_MS)).toBe(false);
+    expect(plusForAll({ paidSince: since, plusForAll: true }, since + 10 * PLUS_GRACE_MS)).toBe(true);
+  });
+});

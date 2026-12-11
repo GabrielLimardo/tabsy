@@ -93,9 +93,16 @@ service cloud.firestore {
       allow get: if signedIn();
       allow list, write: if false;
     }
+    // Igual que plusForAll() en src/domain/plus.ts: gratis para todos si no hay config, si plusForAll es true,
+    // o durante 30 días desde paidSince (marca de tiempo). Sin paidSince, manda plusForAll.
     function plusForAll() {
       let cfg = /databases/$(database)/documents/config/app;
-      return !exists(cfg) || get(cfg).data.get('plusForAll', true) != false;
+      return !exists(cfg) || freeNow(get(cfg).data);
+    }
+    function freeNow(c) {
+      return c.get('plusForAll', null) == true
+        || (c.get('paidSince', null) != null && request.time < c.paidSince + duration.value(30, 'd'))
+        || (c.get('paidSince', null) == null && c.get('plusForAll', true) != false);
     }
     function hasPlus() {
       return plusForAll() || exists(/databases/$(database)/documents/entitlements/$(request.auth.uid));

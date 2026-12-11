@@ -303,7 +303,13 @@ export class FirebaseRepo implements Repo {
   watchConfig(cb: (c: RemoteConfig | null) => void): Unsub {
     return onSnapshot(
       doc(this.db, 'config', 'app'),
-      (s) => cb(s.exists() ? (s.data() as RemoteConfig) : null),
+      (s) => {
+        if (!s.exists()) return cb(null);
+        const d = s.data() as RemoteConfig;
+        // La marca de tiempo pasa a milisegundos: así se guarda bien en el dispositivo.
+        const p = d.paidSince;
+        cb(p && typeof p === 'object' ? { ...d, paidSince: p.toMillis() } : d);
+      },
       () => {}, // sin conexión: se queda con lo último conocido
     );
   }

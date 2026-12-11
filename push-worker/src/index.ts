@@ -1,5 +1,5 @@
 import { deleteDocument, getDocument, queryDue, sendPush, serviceToken, setNumber, setTokens, verifyIdToken, type Env } from './google';
-import { asLang, asStrings, buildNotification, buildReminder, isFresh, nextReminderAt, parseNotifyRequest, parseReminder, recipientsOf, shouldNotify, type Lang, type TokenKind } from './logic';
+import { asLang, asStrings, buildNotification, buildReminder, plusFreeForAll, isFresh, nextReminderAt, parseNotifyRequest, parseReminder, recipientsOf, shouldNotify, type Lang, type TokenKind } from './logic';
 
 /**
  * Worker de avisos push de Tabsy (Cloudflare Workers, plan gratis: 100 000 pedidos por día).
@@ -79,7 +79,7 @@ export default {
           continue;
         }
         const [ent, group] = await Promise.all([getDocument(env, sa, `entitlements/${r.uid}`), getDocument(env, sa, `groups/${r.groupId}`)]);
-        const forAll = config === null || config.plusForAll !== false;
+        const forAll = plusFreeForAll(config, now);
         const memberUids = (group?.memberUids as string[] | undefined) ?? [];
         if (!(ent?.plus || forAll) || !group || !memberUids.includes(r.uid)) {
           await deleteDocument(env, sa, path);

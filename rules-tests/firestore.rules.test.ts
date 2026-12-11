@@ -405,6 +405,18 @@ describe('recordatorios (Tabsy+)', () => {
     await assertFails(setDoc(doc(db(EVE), 'config/app'), { plusForAll: true }));
   });
 
+  it('gracia: 30 días desde paidSince sigue siendo para todos', async () => {
+    const { Timestamp } = await import('firebase/firestore');
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore() as unknown as Firestore, 'config/app'), { plusForAll: false, paidSince: Timestamp.fromMillis(Date.now() - 10 * 86400000) });
+    });
+    await assertSucceeds(setDoc(doc(db(OWNER), 'reminders/g1'), rem('g1', OWNER)));
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore() as unknown as Firestore, 'config/app'), { plusForAll: false, paidSince: Timestamp.fromMillis(Date.now() - 31 * 86400000) });
+    });
+    await assertFails(setDoc(doc(db(OWNER), 'reminders/g2'), rem('g2', OWNER)));
+  });
+
   it('solo con Tabsy+, a nombre propio y en un grupo donde estoy', async () => {
     await setForAll(false);
     await assertSucceeds(setDoc(doc(db(BOB), 'reminders/r1'), rem('r1', BOB)));

@@ -192,3 +192,12 @@ export function buildReminder(r: Pick<ReminderInfo, 'target' | 'note'>, who: str
       : REMINDER_TEXTS[lang].group.replace('{who}', clip(who || '?', 40)).replace('{note}', note ? `: ${clip(note, 100)}` : '');
   return { title: clip(`${group.emoji} ${group.name}`.trim(), 60), body };
 }
+
+/** Igual que plusForAll() de la app (src/domain/plus.ts) y de firestore.rules: 30 días de gracia desde paidSince. */
+export function plusFreeForAll(cfg: Record<string, unknown> | null, now: number): boolean {
+  if (!cfg || cfg.plusForAll === true) return true;
+  const p = cfg.paidSince;
+  const since = typeof p === 'number' ? p : typeof p === 'string' ? Date.parse(p) : NaN;
+  if (Number.isFinite(since)) return now < since + 30 * 24 * 60 * 60 * 1000;
+  return cfg.plusForAll !== false;
+}

@@ -104,3 +104,17 @@ describe('recordatorios programados', () => {
     expect(buildReminder({ target: 'me', note: 'cobrar a Ana' }, 'Gabo', { name: 'Casa', emoji: '🏠' }, 'en').body).toBe('⏰ Reminder: cobrar a Ana');
   });
 });
+
+import { plusFreeForAll } from './logic';
+
+describe('gracia de Tabsy+ en el Worker', () => {
+  it('30 días desde paidSince, como en la app', () => {
+    const since = Date.UTC(2027, 0, 1);
+    const day = 86400000;
+    expect(plusFreeForAll(null, since)).toBe(true);
+    expect(plusFreeForAll({ paidSince: '2027-01-01T00:00:00Z', plusForAll: false }, since + 29 * day)).toBe(true);
+    expect(plusFreeForAll({ paidSince: '2027-01-01T00:00:00Z', plusForAll: false }, since + 30 * day)).toBe(false);
+    expect(plusFreeForAll({ plusForAll: false }, since)).toBe(false);
+    expect(plusFreeForAll({ plusForAll: true, paidSince: '2020-01-01T00:00:00Z' }, since)).toBe(true);
+  });
+});

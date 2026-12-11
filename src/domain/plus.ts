@@ -75,12 +75,40 @@ export const REDEEM_ERRORS = {
 
 /**
  * Interruptor remoto en config/app (se edita desde la consola de Firebase, sin actualizar la app):
- * - plusForAll: Tabsy+ activo para todos. Si el documento no existe, vale true (gratis para todos).
+ * - paidSince: desde cuándo se cobra (marca de tiempo). Hasta 30 días después sigue gratis para todos (gracia).
+ * - plusForAll: true = gratis para todos siempre; false = solo con código (respetando la gracia).
+ *   Si el documento no existe, Tabsy+ es gratis para todos.
  * - plusUrl: dónde se compra un código (botón "Conseguir un código").
  */
 export interface RemoteConfig {
   plusForAll?: boolean;
   plusUrl?: string;
+  /** Timestamp de Firestore, milisegundos o texto ISO. */
+  paidSince?: number | string | { toMillis(): number };
 }
 
-export const plusForAll = (cfg: RemoteConfig | null | undefined): boolean => cfg?.plusForAll !== false;
+export const PLUS_GRACE_MS = 30 * 24 * 60 * 60 * 1000;
+
+const toMs = (v: RemoteConfig['paidSince']): number | null => {
+  if (v == null) return null;
+  if (typeof v === 'number') return v;
+  if (typeof v === 'string') {
+    const n = Date.parse(v);
+    return Number.isFinite(n) ? n : null;
+  }
+  return typeof v.toMillis === 'function' ? v.toMillis() : null;
+};
+
+/** Hasta cuándo es gratis para todos por la gracia (null si no hay fecha de cobro). */
+export function graceEnds(cfg: RemoteConfig | null | undefined): number | null {
+  const since = toMs(cfg?.paidSince);
+  return since == null ? null : since + PLUS_GRACE_MS;
+}
+
+/** ¿Tabsy+ es gratis para todos ahora? (la app, las reglas y el Worker usan el mismo criterio) */
+export function plusForAll(cfg: RemoteConfig | null | undefined, now = Date.now()): boolean {
+  if (!cfg || cfg.plusForAll === true) return true;
+  const end = graceEnds(cfg);
+  if (end != null) return now < end;
+  return cfg.plusForAll !== false;
+}
