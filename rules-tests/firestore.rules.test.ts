@@ -338,13 +338,15 @@ describe('Tabsy+', () => {
       await setDoc(doc(f, 'codes/FULLCODE'), { uids: ['a', 'b', 'c'], createdAt: 1 });
     });
   });
-  const redeem = (uid: string, code: string) =>
-    runTransaction(db(uid), async (tx) => {
-      const ref = doc(db(uid), 'codes', code);
+  const redeem = (uid: string, code: string) => {
+    const f = db(uid);
+    return runTransaction(f, async (tx) => {
+      const ref = doc(f, 'codes', code);
       await tx.get(ref);
       tx.update(ref, { uids: arrayUnion(uid) });
-      tx.set(doc(db(uid), 'entitlements', uid), { plus: true, code, since: 1 });
+      tx.set(doc(f, 'entitlements', uid), { plus: true, code, since: 1 });
     });
+  };
 
   it('nadie se da ventajas sin un código', async () => {
     await assertFails(setDoc(doc(db(EVE), 'entitlements', EVE), { plus: true, code: 'INVENTADO', since: 1 }));
