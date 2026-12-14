@@ -229,7 +229,10 @@ Necesita Android 8 o superior.<br>
 ## 🔒 Privacidad
 
 Sin anuncios, sin herramientas de seguimiento y sin vender datos. Puedes borrar tu cuenta desde la app
-(Perfil → Borrar mi cuenta). [Política de privacidad](https://gabriellimardo.github.io/tabsy/privacidad.html).
+(Perfil → Borrar mi cuenta). [Política de privacidad](https://gabriellimardo.github.io/tabsy/privacidad.html) ·
+[Términos de uso y aviso legal](https://gabriellimardo.github.io/tabsy/terminos.html) ·
+[Licencias de terceros](https://gabriellimardo.github.io/tabsy/licencias.html) (se regenera con `node scripts/licenses.mjs`).
+Al empezar, la app pide aceptar los términos y confirmar que tienes 14 años o más.
 
 ## 🤝 Código abierto
 

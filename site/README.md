@@ -241,6 +241,8 @@ Google Firebase). No tiene anuncios, no usa herramientas de seguimiento y no ven
 app, en Perfil → Borrar mi cuenta.
 
 [Política de privacidad](https://gabriellimardo.github.io/tabsy/privacidad.html) ·
+[Términos de uso y aviso legal](https://gabriellimardo.github.io/tabsy/terminos.html) ·
+[Licencias de terceros](https://gabriellimardo.github.io/tabsy/licencias.html) ·
 [Borrar la cuenta y los datos](https://gabriellimardo.github.io/tabsy/privacidad.html#borrar)
 
 ---

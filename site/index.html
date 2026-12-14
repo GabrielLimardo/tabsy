@@ -33,6 +33,7 @@
     --r: 18px; --max: 1120px;
   }
   * { box-sizing: border-box; }
+  :focus-visible { outline: 3px solid #8fb0ff; outline-offset: 3px; border-radius: 6px; }
   html { scroll-behavior: smooth; scroll-padding-top: 76px; }
   body { margin: 0; font: 17px/1.6 "Segoe UI", system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif; color: var(--fg); background: var(--bg); -webkit-font-smoothing: antialiased; }
   img { max-width: 100%; display: block; }
@@ -56,7 +57,7 @@
   .nav nav a:hover { color: var(--fg); }
   .btn { display: inline-flex; align-items: center; gap: 10px; border-radius: 14px; padding: 13px 22px; font-weight: 700; text-decoration: none; font-size: 16px; transition: transform .15s, box-shadow .15s, background .15s; white-space: nowrap; }
   .btn:hover { transform: translateY(-1px); }
-  .btn.primary { background: linear-gradient(135deg, #6d98ff, var(--accent2)); color: #fff; box-shadow: 0 10px 30px -10px rgba(91, 140, 255, .7); }
+  .btn.primary { background: linear-gradient(135deg, #3f6fee, #2f5fdc); color: #fff; box-shadow: 0 10px 30px -10px rgba(91, 140, 255, .7); }
   .btn.primary:hover { box-shadow: 0 14px 36px -10px rgba(91, 140, 255, .9); }
   .btn.ghost { background: var(--card); color: var(--fg); border: 1px solid var(--line); }
   .btn.ghost:hover { border-color: #39425a; }
@@ -413,6 +414,8 @@
     <div>Tabsy · por <b>Nimbo Labs</b></div>
     <div class="links">
       <a href="privacidad.html">Privacidad</a>
+      <a href="terminos.html">Términos y aviso legal</a>
+      <a href="licencias.html">Licencias</a>
       <a href="privacidad.html#borrar">Borrar mi cuenta</a>
       <a href="https://github.com/GabrielLimardo/tabsy/releases">Versiones</a>
       <a href="mailto:nimbolabs.apps@gmail.com">nimbolabs.apps@gmail.com</a>

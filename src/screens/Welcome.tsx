@@ -2,11 +2,13 @@ import { useState } from 'react';
 import { useStore } from '../app/store';
 import { LangSelect } from '../ui/LangSelect';
 import { t } from '../i18n/i18n';
+import { PRIVACY_URL, TERMS_URL } from '../app/links';
 
 export function Welcome() {
   const { repo } = useStore();
   const [name, setName] = useState('');
   const [error, setError] = useState('');
+  const [agreed, setAgreed] = useState(false);
   const cloud = repo.mode === 'cloud';
 
   const start = async () => {
@@ -34,14 +36,21 @@ export function Welcome() {
         className="stack"
         onSubmit={(e) => {
           e.preventDefault();
-          if (name.trim()) start();
+          if (name.trim() && agreed) start();
         }}
       >
         <label className="field">
           <span>{t('¿Cómo te llamas?')}</span>
           <input autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder={t('Tu nombre')} />
         </label>
-        <button className="btn primary big" disabled={!name.trim()}>
+        <label className="check consent">
+          <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />
+          <span className="small">{t('Tengo 14 años o más y acepto los términos de uso y la política de privacidad.')}</span>
+        </label>
+        <p className="hint legal-links">
+          <a href={TERMS_URL} target="_blank" rel="noopener noreferrer">{t('Términos de uso')}</a> · <a href={PRIVACY_URL} target="_blank" rel="noopener noreferrer">{t('Privacidad')}</a>
+        </p>
+        <button className="btn primary big" disabled={!name.trim() || !agreed}>
           {t('Empezar')}
         </button>
         {cloud ? (

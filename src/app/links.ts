@@ -3,6 +3,8 @@ export const APP_VERSION: string = import.meta.env.VITE_APP_VERSION ?? '';
 export const SOURCE_URL = 'https://github.com/GabrielLimardo/tabsy';
 export const LICENSE_URL = `${SOURCE_URL}/blob/main/LICENSE`;
 export const PRIVACY_URL = 'https://gabriellimardo.github.io/tabsy/privacidad.html';
+export const TERMS_URL = 'https://gabriellimardo.github.io/tabsy/terminos.html';
+export const LICENSES_URL = 'https://gabriellimardo.github.io/tabsy/licencias.html';
 export const CHANGELOG_URL = `${SOURCE_URL}/releases`;
 
 /**

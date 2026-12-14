@@ -19,7 +19,7 @@ import { TransferSheet } from '../ui/TransferSheet';
 import { planTransfer } from '../data/ops';
 import type { AccountTransfer } from '../domain/types';
 import { parseSplitwise, type ImportResult } from '../domain/importCsv';
-import { APP_VERSION, CHANGELOG_URL, DONATE_URL, LICENSE_URL, PRIVACY_URL, SOURCE_URL } from '../app/links';
+import { APP_VERSION, CHANGELOG_URL, DONATE_URL, LICENSES_URL, LICENSE_URL, PRIVACY_URL, SOURCE_URL, TERMS_URL } from '../app/links';
 import { BottomNav, TopBar, toast } from '../ui/ui';
 
 export function Profile() {
@@ -294,8 +294,10 @@ export function Profile() {
           </p>
           <div className="about-links small">
             <a href={PRIVACY_URL} target="_blank" rel="noopener noreferrer">{t('Privacidad')}</a>
+            <a href={TERMS_URL} target="_blank" rel="noopener noreferrer">{t('Términos de uso')}</a>
             <a href={SOURCE_URL} target="_blank" rel="noopener noreferrer">{t('Código fuente')}</a>
             <a href={LICENSE_URL} target="_blank" rel="noopener noreferrer">{t('Licencia')}</a>
+            <a href={LICENSES_URL} target="_blank" rel="noopener noreferrer">{t('Licencias de terceros')}</a>
             <a href={CHANGELOG_URL} target="_blank" rel="noopener noreferrer">{t('Novedades')}</a>
           </div>
         </section>
