@@ -765,7 +765,11 @@ function Form({ group, expenses, editing, template }: { group: Group; expenses: 
                         onFocus={(e) => auto && e.target.select()}
                         onChange={(e) => {
                           setWeights({ ...weights, [m.id]: e.target.value });
-                          setTouched({ ...touched, [m.id]: e.target.value.trim() !== '' });
+                          // Vacío mientras se escribe cuenta como 0 (el otro recibe el sobrante); al salir vacío vuelve a autocompletarse.
+                          setTouched({ ...touched, [m.id]: true });
+                        }}
+                        onBlur={(e) => {
+                          if (e.target.value.trim() === '') setTouched((tc) => ({ ...tc, [m.id]: false }));
                         }}
                       />
                     )}
