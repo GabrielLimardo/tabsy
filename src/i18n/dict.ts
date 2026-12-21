@@ -663,6 +663,7 @@ export const DICT: Record<string, Row> = {
 
   'Grupo borrado': ['Group deleted', 'Gruppo eliminato', 'Groupe supprimé', 'Gruppe gelöscht', 'Grupo excluído'],
   'No se pudo borrar. Prueba de nuevo.': ['Could not delete it. Try again.', 'Non è stato possibile eliminarlo. Riprova.', 'Impossible de le supprimer. Réessayez.', 'Konnte nicht gelöscht werden. Versuche es erneut.', 'Não foi possível excluir. Tente de novo.'],
+  '¿Eliminar "{name}" con todos sus gastos? No se puede deshacer.': ['Delete "{name}" with all its expenses? This can\'t be undone.', 'Eliminare "{name}" con tutte le sue spese? Non si può annullare.', 'Supprimer "{name}" avec toutes ses dépenses ? Cette action est irréversible.', '"{name}" mit allen Ausgaben löschen? Das lässt sich nicht rückgängig machen.', 'Excluir "{name}" com todas as despesas? Não dá para desfazer.'],
   'Eliminar grupo': ['Delete group', 'Elimina gruppo', 'Supprimer le groupe', 'Gruppe löschen', 'Excluir grupo'],
 
   'Borrar este grupo': ['Delete this group', 'Elimina questo gruppo', 'Supprimer ce groupe', 'Diese Gruppe löschen', 'Excluir este grupo'],

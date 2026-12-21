@@ -203,6 +203,7 @@ function GroupMenu({ group, expenses }: { group: Group; expenses: Expense[] }) {
 
   /** Grupo de una sola cuenta: se borra y listo. */
   const removeForever = async () => {
+    if (!confirm(t('¿Eliminar "{name}" con todos sus gastos? No se puede deshacer.', { name: group.name }))) return;
     try {
       await repo.removeGroups([group.id], session.uid);
       go('/', true);
